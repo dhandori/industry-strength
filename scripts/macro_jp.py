@@ -112,8 +112,10 @@ def mof_jgb() -> dict[str, dict[date, float]]:
 def fred(sid: str, start: date) -> dict[date, float]:
     # 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
     # 아카마이가 "Mozilla/5.0 (...)" 머리말을 끊어서 FRED 만은 봇 이름으로 받는다.
+    # 한 번만 20초 기다린다: 2026-11-16 fredgraph 가 60초×3번 시간 초과로 일본 매크로 단계가 3분 걸렸다.
+    # 늦으면 main() 이 야후 ^TNX 로 넘어간다(ALFRED 는 보통 10초 안에 온다, 2026-12-20 확인).
     r = requests.get(f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={sid}&cosd={start:%Y-%m-%d}",
-                     headers={"User-Agent": "industry-strength-bot/1.0 (+https://github.com/dhandori/industry-strength)"}, timeout=60)
+                     headers={"User-Agent": "industry-strength-bot/1.0 (+https://github.com/dhandori/industry-strength)"}, timeout=20)
     r.raise_for_status()
     out = {}
     for line in r.text.splitlines()[1:]:
