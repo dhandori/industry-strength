@@ -108,7 +108,9 @@
         b.addEventListener("click", () => { sec.dataset.clipOpen = "1"; sec.classList.toggle("clipped", false); b.hidden = true; });
         sec.appendChild(b);
       }
-      if (b) b.hidden = !want;
+      // 값이 바뀔 때만 건드린다. 같은 값이라도 다시 넣으면 아래 감시자가 변화로 보고 build 를 또 불러,
+      // 0.25초마다 바로가기 줄을 다시 그리며 깜박이던 고리가 생겼다(2026-11-30, 휴대폰에서 미국 탭).
+      if (b && b.hidden !== !want) b.hidden = !want;
     });
   }
   // 묶음 띠: 묶음의 첫 카드 바로 위에 '① 이름 — 이유' 한 줄. 카드가 다른 그릇(격자 order)에 있어도 그 카드의 order 를 따라간다.
