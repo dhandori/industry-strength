@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-01 05:29 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/46506576388",
- "trigger": "schedule",
+ "updated_at": "2026-12-01 06:12 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/46514199024",
+ "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
    "ok": true,
@@ -18,35 +18,16 @@
   },
   "US": {
    "ok": true,
-   "basis_date": "2026-11-27",
+   "basis_date": "2026-11-30",
    "n": 70,
    "warnings": [],
    "tradingview": {
-    "date": "2026-11-27",
+    "date": "2026-11-30",
     "asked": 316,
     "got": 314,
-    "filled": 1,
+    "filled": 0,
     "fixed": [
-     "AVGO 312.3→325.8",
-     "MRVL 140.5→145.8",
-     "MU 647→696.3",
-     "STX 509.7→558",
-     "WDC 292.1→322",
-     "AMAT 322→331.4",
-     "LRCX 192.7→196.8",
-     "ACMR 43.42→45.53",
-     "KLAC 140.9→144.8",
-     "NVMI 306.9→320.2",
-     "ONTO 178.4→188.8",
-     "CAMT 99.18→102.7",
-     "TER 223→236.4",
-     "FORM 74.39→80.36",
-     "COHU 39.17→41.3",
-     "AEHR 43.6→45.49",
-     "ENTG 136→144.9",
-     "MKSI 189.6→198.9",
-     "UCTT 36.29→38.42",
-     "ICHR 26.11→26.72"
+     "BE 193.4→189.5"
     ]
    }
   },
