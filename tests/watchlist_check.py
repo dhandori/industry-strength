@@ -660,6 +660,18 @@ def main():
                 pg.wait_for_timeout(600)
                 if pg.evaluate("window.scrollY") > 2 or pg.is_visible("#totop"):
                     problems.append(f"{label} 맨 위로 단추를 눌러도 맨 위로 안 감")
+                # 신고가 임박(아직 안 뚫고 다시 올라오는 중)과 52주 신고가권(20거래일 안에 신고가, 눌림 포함) 구분(2026-12-01)
+                hz = pg.evaluate("""() => {
+                  const mk = tail => { const c = Array(230).fill(80).concat(tail); const it = {c, k: "미국", h: c, l: c, e: {}, hi: Math.max(...c)};
+                    it.ph = (c[c.length - 1] / it.hi - 1) * 100; it.m = {}; trendMetrics(it); return [COND.hi[2](it), COND.hz[2](it)]; };
+                  return [mk([100, 99, 97, 96, 98]),           // 4일 전 신고가, 눌렸다 반등: 둘 다
+                          mk([100].concat(Array(25).fill(93), [97])), // 26일 전 신고가, 다시 올라옴: 임박만
+                          mk([100, 99, 98, 97]),               // 고점 뒤 계속 내려옴: 신고가권만
+                          mk([95, 100]),                       // 오늘 신고가: 신고가권만
+                          mk([100].concat(Array(25).fill(93), [92]))]; // 멀어지는 중: 둘 다 아님
+                }""")
+                if hz != [[True, True], [True, False], [False, True], [False, True], [False, False]]:
+                    problems.append(f"{label} 신고가 임박·52주 신고가권 판정 {hz}")
                 # 걸러 보기: 정배열 AND RS 80 이상 AND (한국 OR 미국)
                 pg.evaluate("setHidden(false)")
                 pg.click("#fbtn")
