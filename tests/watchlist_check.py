@@ -623,6 +623,11 @@ def main():
                     problems.append(f"{label} RS 딱지 '{[x for x in nv.split(chr(10)) if 'RS' in x]}'")
                 if "rl" not in (pg.locator(".card[data-y=NVDA] canvas").get_attribute("class") or ""):
                     problems.append(f"{label} RS선 칸 캔버스 없음")
+                # 2026-12-03 거래대금 칸: 종목 차트는 거래량 아래에 거래대금 칸이 붙고(캔버스 tv), 범례에 20일 평균이 나온다
+                if "tv" not in (pg.locator(".card[data-y=NVDA] canvas").get_attribute("class") or ""):
+                    problems.append(f"{label} 거래대금 칸 없음")
+                if "거래대금(달러)" not in pg.locator(".card[data-y=NVDA] .lg").inner_text():
+                    problems.append(f"{label} 거래대금 범례 없음")
                 # 딱지에 마우스를 올리면 풀이가 나온다(title)
                 tips = pg.evaluate("""() => { const c = [...document.querySelectorAll('.card')].find(e => e.textContent.includes('NVIDIA'));
                   return [...c.querySelectorAll('.bd span')].map(s => [s.textContent, s.title]); }""")

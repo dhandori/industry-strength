@@ -387,6 +387,12 @@
         <div class="sk-ch-head"><h4>📈 주가 차트</h4><div class="seg small" id="skRange" role="group" aria-label="차트 기간">${RANGES.map(([k, t]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${t}</button>`).join("")}</div></div>
         <div class="chart-legend sk-lg" id="skLgPrice"></div>
         <div id="skPrice" class="chart sk-price"><p class="sk-load">차트 불러오는 중…</p></div>
+        <div id="skVolWrap" hidden>
+          <h4 class="sk-h5">거래량 <span class="sub">막대 색 = 그날 오름·내림 · 점선 = 50일 평균</span></h4>
+          <div class="chart-legend" id="skLgVol"></div><div id="skVol" class="chart xs"></div>
+          <h4 class="sk-h5">거래대금 <span class="sub">종가 × 거래량 · 선 = 20일 평균</span></h4>
+          <div class="chart-legend" id="skLgVal"></div><div id="skVal" class="chart xs"></div>
+        </div>
         <div id="skCmpWrap" hidden>
           <h4 class="sk-h5">산업·시장과 비교 <span class="sub">기간 시작 = 100</span></h4>
           <div class="sk-cap" id="skCapCmp"></div>
@@ -448,7 +454,7 @@
   function drawCharts(ctx, X, SE) {
     const { key, KR, JP, m, inds, hx, d } = ctx;
     const rec = X && X.s && X.s[key];
-    ["#skPrice", "#skCmp", "#skRs", "#skFlow", "#skHold"].forEach((q) => { const e = $(q, box); if (e) e.innerHTML = ""; });
+    ["#skPrice", "#skVol", "#skVal", "#skCmp", "#skRs", "#skFlow", "#skHold"].forEach((q) => { const e = $(q, box); if (e) e.innerHTML = ""; });
     if (!rec || !hasLW()) { fallback(ctx); return; }
 
     const dates = X.dates, n = dates.length, c = rec.c, v = rec.v || [];
@@ -460,14 +466,10 @@
 
     // 1) 주가 + 이동평균 + 거래량
     const el = $("#skPrice", box);
-    const ch = baseChart(el, { fmt: (x) => x < 0 ? "" : fmtP(x), priceScale: { scaleMargins: { top: 0.06, bottom: 0.26 } } });   // 아래 거래량 자리까지 내려간 음수 눈금은 지운다
-    const vs = ch.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
-    ch.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    // 2026-12-03 사용자 요청: 거래량은 주가 차트 아래 20% 자리에 겹쳐 그리던 것을 따로 칸으로 떼고, 그 아래 거래대금 칸을 붙였다.
+    const ch = baseChart(el, { fmt: (x) => x < 0 ? "" : fmtP(x) });
     const up = css("--up"), dn = css("--down");
-    const vd = [];
-    for (let k = kStart; k < n; k++) if (v[k] != null) vd.push({ time: dates[k], value: v[k], color: (c[k] != null && c[k - 1] != null && c[k] < c[k - 1] ? dn : up) + "66" });
-    vs.setData(vd);
-    const vm = line(ch, dates, vma, css("--muted"), 1, { priceScaleId: "vol", lastValueVisible: false, lineStyle: 2, crosshairMarkerVisible: false }, kStart);
+    const dnDay = (k) => c[k] != null && c[k - 1] != null && c[k] < c[k - 1];
     const hiS = line(ch, dates, hi52, css("--good"), 1, { lineStyle: 2, lastValueVisible: false, crosshairMarkerVisible: false }, kStart);
     const m200 = line(ch, dates, ma[200], css("--ma200"), 1.5, { lastValueVisible: false }, kStart);
     const m150 = line(ch, dates, ma[150], css("--muted"), 1, { lastValueVisible: false, lineStyle: 1 }, kStart);
@@ -490,9 +492,43 @@
       { n: "150일", c: css("--muted"), s: m150, f: fmtP, last: lv(ma[150]) },
       { n: "200일", c: css("--ma200"), s: m200, f: fmtP, last: lv(ma[200]) },
       { n: "52주 최고 종가", c: css("--good"), s: hiS, f: fmtP, last: lv(hi52), dash: 1 },
-      { n: "거래량", c: up + "88", s: vs, f: (x, t) => { const k = t ? ix[t] : lastIdx(v); const r = vma[k] ? x / vma[k] : null; return `${volFmt(x)}${r ? ` <em class="${r >= 1.5 ? "up" : ""}">(${r.toFixed(1)}배)</em>` : ""}`; }, last: v[lastIdx(v)] },
     ], ch, (t) => t ? mdw(t) : "최근");
-    if (!$(".sk-cap-note", box)) $(".sk-price", box).insertAdjacentHTML("afterend", `<p class="sk-cap sk-cap-note">굵은 선이 종가, 색 선이 이동평균(주황 20일·파랑 50일·회색 150일·보라 200일), 초록 점선이 52주 최고 종가입니다. 아래 막대는 거래량이고 점선은 50일 평균 거래량입니다.${hx && hx.list.length ? " 빨간 ▼는 52주 신고가 탭에 기록된 날을 가리킵니다." : ""} 차트를 누르거나 손가락으로 움직이면 그날 값이 위에 나옵니다.</p>`);
+    if (!$(".sk-cap-note", box)) $(".sk-price", box).insertAdjacentHTML("afterend", `<p class="sk-cap sk-cap-note">굵은 선이 종가, 색 선이 이동평균(주황 20일·파랑 50일·회색 150일·보라 200일), 초록 점선이 52주 최고 종가입니다.${hx && hx.list.length ? " 빨간 ▼는 52주 신고가 탭에 기록된 날을 가리킵니다." : ""} 차트를 누르거나 손가락으로 움직이면 그날 값이 위에 나옵니다.</p>`);
+
+    // 1-1) 거래량 칸과 거래대금 칸. 둘 다 그날 오른 날은 빨강, 내린 날은 파랑.
+    const lowerCharts = [];
+    if (v.some((x) => x != null)) {
+      $("#skVolWrap", box).hidden = false;
+      const cv = baseChart($("#skVol", box), { fmt: (x) => x < 0 ? "" : volFmt(x), priceScale: { scaleMargins: { top: 0.1, bottom: 0 } } });
+      const vs = cv.addHistogramSeries({ priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+      const vd = [];
+      for (let k = kStart; k < n; k++) if (v[k] != null) vd.push({ time: dates[k], value: v[k], color: (dnDay(k) ? dn : up) + "99" });
+      vs.setData(vd);
+      const vm = line(cv, dates, vma, css("--muted"), 1, { lastValueVisible: false, lineStyle: 2, crosshairMarkerVisible: false }, kStart);
+      cv.timeScale().fitContent();
+      const ratio = (x, k, avg) => { const r = avg[k] ? x / avg[k] : null; return r ? ` <em class="${r >= 1.5 ? "up" : ""}">(${r.toFixed(1)}배)</em>` : ""; };
+      legend($("#skLgVol", box), [
+        { n: "거래량", c: up + "aa", s: vs, f: (x, t) => volFmt(x) + "주" + ratio(x, t ? ix[t] : lastIdx(v), vma), last: v[lastIdx(v)] },
+        { n: "50일 평균", c: css("--muted"), s: vm, f: (x) => volFmt(x) + "주", last: vma[lastIdx(vma)], dash: 1 },
+      ], cv, (t) => t ? mdw(t) : "최근");
+      // 거래대금 = 종가 × 거래량(그 나라 통화)
+      const tv = c.map((x, k) => x != null && v[k] != null ? x * v[k] : null);
+      const tma = sma(tv, 20);
+      const cur = KR ? "원" : JP ? "엔" : "달러";
+      const mf = (x) => moneyFmt(x) + " " + cur;
+      const cval = baseChart($("#skVal", box), { fmt: (x) => x < 0 ? "" : moneyFmt(x), priceScale: { scaleMargins: { top: 0.1, bottom: 0 } } });
+      const ts = cval.addHistogramSeries({ lastValueVisible: false, priceLineVisible: false, priceFormat: { type: "custom", formatter: moneyFmt } });
+      const td = [];
+      for (let k = kStart; k < n; k++) if (tv[k] != null) td.push({ time: dates[k], value: tv[k], color: (dnDay(k) ? dn : up) + "99" });
+      ts.setData(td);
+      const tm = line(cval, dates, tma, css("--ma20"), 1.3, { lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: { type: "custom", formatter: moneyFmt } }, kStart);
+      cval.timeScale().fitContent();
+      legend($("#skLgVal", box), [
+        { n: "거래대금", c: up + "aa", s: ts, f: (x, t) => mf(x) + ratio(x, t ? ix[t] : lastIdx(tv), tma), last: tv[lastIdx(tv)] },
+        { n: "20일 평균", c: css("--ma20"), s: tm, f: mf, last: tma[lastIdx(tma)] },
+      ], cval, (t) => t ? mdw(t) : "최근");
+      lowerCharts.push(cv, cval);
+    }
 
     // 2) 산업·시장과 비교 (기간 시작 = 100)
     const useB2 = rec.b && X.bench2;
@@ -537,7 +573,7 @@
         { n: "RS 50일 평균", c: css("--ma20"), s: r2, f: f1, last: rsM[lastIdx(rsM)] },
       ], c3);
       // 시간축 함께 움직이기
-      const all = [ch, c2, c3];
+      const all = [ch, ...lowerCharts, c2, c3];
       let syncing = false;
       all.forEach((x) => x.timeScale().subscribeVisibleTimeRangeChange((tr) => {
         if (!tr || syncing) return; syncing = true;
@@ -556,6 +592,16 @@
         ${rowR(esc(bName), (w) => ret(bf, w))}
         ${rowR("시장 대비 (%p)", (w) => { const a = ret(c, w), b = ret(bf, w); return a == null || b == null ? null : a - b; })}
       </tbody></table></div>`;
+    }
+    else if (lowerCharts.length) {
+      // 비교 차트가 없을 때도 주가·거래량·거래대금 시간축은 함께 움직인다
+      const all = [ch, ...lowerCharts];
+      let syncing = false;
+      all.forEach((x) => x.timeScale().subscribeVisibleTimeRangeChange((tr) => {
+        if (!tr || syncing) return; syncing = true;
+        all.forEach((o) => { if (o !== x) try { o.timeScale().setVisibleRange(tr); } catch (e) {} });
+        syncing = false;
+      }));
     }
 
     // 3) 추세 점검 (미너비니 추세 템플릿)
@@ -618,6 +664,8 @@
     }
   }
   const volFmt = (x) => x >= 1e8 ? (x / 1e8).toFixed(1) + "억" : x >= 1e4 ? Math.round(x / 1e4).toLocaleString("ko-KR") + "만" : Math.round(x).toLocaleString("ko-KR");
+  // 금액: 1조 이상은 조(소수 한 자리), 1억 이상은 억, 그 아래는 만
+  const moneyFmt = (x) => x == null ? "–" : x >= 1e12 ? (x / 1e12).toFixed(1) + "조" : x >= 1e8 ? Math.round(x / 1e8).toLocaleString("ko-KR") + "억" : x >= 1e4 ? Math.round(x / 1e4).toLocaleString("ko-KR") + "만" : Math.round(x).toLocaleString("ko-KR");
 
   // 이 판에 가격 이력이 없는 종목: 한국은 네이버 차트 그림, 미국은 TradingView 차트(바깥 자료)
   function fallback(ctx) {
