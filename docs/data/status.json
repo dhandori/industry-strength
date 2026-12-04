@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-05 04:17 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/47406766008",
- "trigger": "schedule",
+ "updated_at": "2026-12-05 06:12 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/47426249464",
+ "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
    "ok": true,
@@ -18,36 +18,17 @@
   },
   "US": {
    "ok": true,
-   "basis_date": "2026-12-03",
+   "basis_date": "2026-12-04",
    "n": 70,
-   "warnings": [],
+   "warnings": [
+    "최신 가격이 없는 종목 1개: 발라리스"
+   ],
    "tradingview": {
-    "date": "2026-12-03",
+    "date": "2026-12-04",
     "asked": 316,
     "got": 313,
     "filled": 0,
-    "fixed": [
-     "__bench2__ 672.2→655.7",
-     "__sec_XLK 167.1→161.2",
-     "NVDA 150.6→139.1",
-     "AVGO 344.1→317.2",
-     "AMD 490.4→450.9",
-     "MRVL 161.4→153.3",
-     "MU 761.1→730",
-     "SNDK 101.1→103.8",
-     "STX 581.7→544.5",
-     "WDC 329.8→319.1",
-     "ASML 1368→1333",
-     "AMAT 344.1→324.5",
-     "LRCX 210.9→199.1",
-     "ACMR 45.95→42.2",
-     "KLAC 154.3→146.6",
-     "NVMI 341.8→328.6",
-     "ONTO 203.1→191",
-     "CAMT 104.6→99.76",
-     "TER 254.9→240.1",
-     "FORM 86.63→80.72"
-    ]
+    "fixed": []
    }
   },
   "JP": {
