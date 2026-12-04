@@ -176,5 +176,19 @@
         ]
       }
     ]
-  }
+  },
+  "_보도_설명": "reports: 자동 판독이 비교 표현 때문에 거르는 런레이트 보도를 사람이 출처를 확인해 넣는 곳. date=보도일. 같은 숫자가 Epoch에 생기면 화면이 기사 줄을 알아서 뺀다.",
+  "reports": [
+    {
+      "company": "OpenAI",
+      "date": "2026-12-03",
+      "usd": 50000000000,
+      "title": "OpenAI ended November with $50 billion in annualized revenue, roughly flat from two months earlier and nearly 20% below its internal Q4 outlook",
+      "outlets": [
+        "WSJ (Reuters 인용)"
+      ],
+      "source": "https://www.investing.com/news/stock-market-news/openai-trails-internal-fourthquarter-revenue-targets-wsj-reports-5066184",
+      "note": "11월 말 연환산 매출 약 500억 달러로 두 달 전과 비슷, 내부 4분기 전망보다 20% 가까이 낮음(WSJ가 관계자 인용, Reuters 전재). 회사 공식 발표 아님"
+    }
+  ]
 }

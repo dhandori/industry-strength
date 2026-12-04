@@ -81,7 +81,7 @@
     for (const x of fresh) {
       const col = CO[x.company].c, cx = X(x.date), cy = Y(x.usd), lr = (series.find((s) => s.c === x.company) || { pts: [] }).pts.at(-1);
       if (lr) lines += `<line x1="${X(lr.date).toFixed(1)}" y1="${Y(lr.usd).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`;
-      dots += `<path d="M${cx.toFixed(1)} ${(cy - 6).toFixed(1)}l6 6-6 6-6-6z" fill="${col}" stroke="var(--surface)" stroke-width="1.5" ${tipAttr(`${x.company} · 기사 ${x.date} ${won(x.usd)} (${x.outlets.length}곳 보도, 미검증) · ${x.title}`)}/>`;
+      dots += `<path d="M${cx.toFixed(1)} ${(cy - 6).toFixed(1)}l6 6-6 6-6-6z" fill="${col}" stroke="var(--surface)" stroke-width="1.5" ${tipAttr(`${x.company} · 기사 ${x.date} ${won(x.usd)} (${x.manual ? "확인된 보도" : `${x.outlets.length}곳 보도, 미검증`}) · ${x.manual && x.note ? x.note : x.title}`)}/>`;
     }
     // 보충 점(회사가 투자자에게 밝힌 연말 목표 등): 마지막 실제 점에서 점선으로 잇고 속 빈 동그라미
     const sends = [];
@@ -1018,7 +1018,7 @@
     const inEpoch = (g) => (rv.companies[g.company] || []).concat((rv.supplements || []).filter((x) => x.company === g.company)).some((e) => Math.abs(e.usd - g.usd) <= 0.05 * g.usd && (ddays(e.date, g.date) <= 30 || ddays(e.report_date || e.date, g.date) <= 30));
     const newsOnly = (rv.news || []).filter((g) => CO[g.company] && g.metric === "run" && !inEpoch(g));
     const allRows = recent.map((x) => ({ k: x.date + (x.report_date || ""), h: repRow(x) }))
-      .concat(newsOnly.map((g) => ({ k: g.date + g.date, h: `<tr class="${g.superseded ? "ai-sup" : ""}"><td class="tnum">${ymd(g.date)} <small>(보도일)</small></td><td><span class="ai-dot" style="background:${CO[g.company].c}"></span>${g.company}</td><td class="num"><b>${won(g.usd)}</b></td><td>${NK[g.metric]}${g.kind === "target" ? ' <span class="ai-ntag target">전망</span>' : ""}${g.superseded ? ' <span class="ai-ntag">정정됨</span>' : ""}</td><td>기사 자동 판독 · ${g.outlets.length}곳 <small>(미검증)</small></td><td><a href="${esc(g.link)}" target="_blank" rel="noopener noreferrer" ${tipAttr(g.title + " · " + g.outlets.join(", "))}>${esc(g.outlets[0])} ↗</a></td></tr>` })))
+      .concat(newsOnly.map((g) => ({ k: g.date + g.date, h: `<tr class="${g.superseded ? "ai-sup" : ""}"><td class="tnum">${ymd(g.date)} <small>(보도일)</small></td><td><span class="ai-dot" style="background:${CO[g.company].c}"></span>${g.company}</td><td class="num"><b>${won(g.usd)}</b></td><td>${NK[g.metric]}${g.kind === "target" ? ' <span class="ai-ntag target">전망</span>' : ""}${g.superseded ? ' <span class="ai-ntag">정정됨</span>' : ""}</td><td>${g.manual ? "확인된 보도" : `기사 자동 판독 · ${g.outlets.length}곳 <small>(미검증)</small>`}</td><td><a href="${esc(g.link)}" target="_blank" rel="noopener noreferrer" ${tipAttr(g.title + " · " + g.outlets.join(", "))}>${esc(g.outlets[0])} ↗</a></td></tr>` })))
       .sort((a, b) => b.k.localeCompare(a.k)).slice(0, 10).map((r) => r.h).join("");
     const others = (rv.others || []).slice(0, 8).map((x) => `<span class="ai-chip" ${tipAttr(`${x.company} · ${x.date} 기준 · ${TYPE[x.type] || x.type || "매출"}`)}>${esc(x.company)} <b>${won(x.usd)}</b><em>${ymd(x.date)}</em></span>`).join("");
 

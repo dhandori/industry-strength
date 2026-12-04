@@ -317,6 +317,18 @@ def manual(rv):
         if not dup:
             sup.append(x)
     rv["supplements"] = sup
+    # 확인한 보도(2026-12-04): 자동 판독이 비교 표현('below'·'trails' 등) 때문에 거르는 런레이트 기사를 사람이 출처를 확인해 넣는다.
+    # 같은 회사·비슷한 금액(±3%)·14일 안의 자동 판독 기사가 이미 있으면 넣지 않는다.
+    news_ = list(rv.get("news") or [])
+    for x in m.get("reports") or []:
+        if any(g.get("company") == x["company"] and g.get("metric") == "run" and g.get("date")
+               and abs(g["usd"] - x["usd"]) <= 0.03 * x["usd"] and abs((day(g["date"]) - day(x["date"])).days) <= 14 for g in news_):
+            continue
+        news_.append({"company": x["company"], "metric": "run", "kind": "reported", "usd": x["usd"], "date": x["date"],
+                      "title": x["title"], "outlet": x["outlets"][0], "outlets": x["outlets"], "link": x["source"], "quarter": None,
+                      "n": len(x["outlets"]), "last": x["date"], "manual": True, "note": x.get("note")})
+    if news_:
+        rv["news"] = sorted(news_, key=lambda g: g["date"] or "", reverse=True)
     rv["_manual_q"] = m.get("quarters") or {}
     return rv
 
