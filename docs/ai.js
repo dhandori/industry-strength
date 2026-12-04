@@ -359,6 +359,11 @@
       out.push(tile(2, "③ 모델 경쟁 · 지출 점유율", `<span style="color:var(--ai-a)">${Math.round(a)}</span> : <span style="color:var(--ai-o)">${Math.round(100 - a)}</span>`, `${md(L.week)} 주 · Anthropic : OpenAI`,
         `<span class="bd-bar"><i style="width:${a}%;background:var(--ai-a)"></i><i style="width:${100 - a}%;background:var(--ai-o)"></i></span>`, `${a > 50 ? "Anthropic" : "OpenAI"} 우세 ${n}주째`, ""));
     }
+    // ③ 모델 경쟁: 미국 기업이 실제로 결제한 돈(Ramp, 2026-12-04)
+    const R = rampSum(d.ramp);
+    if (R) out.push(tile(2, "③ 모델 경쟁 · 기업 지출(Ramp)", `<span style="color:var(--ai-a)">${Math.round(R.a)}</span> : <span style="color:var(--ai-o)">${Math.round(R.o)}</span>`,
+      `${md(R.L.e)} 주 미국 기업 · 지출 4주 전보다 <b class="${R.mom >= 0 ? "up" : "down"}">${pc(R.mom)}</b>`,
+      spark(d.ramp.weeks.slice(-16).map((w) => rTot(w.spend)), "var(--ai-a)"), `${R.a > R.o ? "Anthropic" : "OpenAI"} 우세 ${R.n}주째`, ""));
     // ③ 모델 경쟁: 싼 모델로 얼마나 옮겨 가나
     if (x.openNow != null) {
       const est = (or.open_est || []).filter((e) => !e.partial && e.open_pct != null).slice(-12);
@@ -827,6 +832,131 @@
   }
 
   // ---------- 화면
+  // ---------- 1-3) 기업 토큰 지출: Ramp AI Index (2026-12-04 사용자 요청)
+  // Ramp(미국 기업 카드·청구서 결제 회사) 고객 기업이 AI API에 낸 돈과 쓴 토큰. 주간 지수(Ramp 기준값, 절대 금액은 비공개)를 회사별로 쌓는다.
+  // OpenRouter·Vercel이 '개발자'의 선택이라면 이 카드는 '기업이 실제로 결제한 돈'이다.
+  const RAMP = { metric: "spend", view: "vol", ptype: "all_tokens" };
+  const RMK = [["anthropic", "Anthropic", "var(--ai-a)"], ["openai", "OpenAI", "var(--ai-o)"], ["xai", "xAI", "var(--ink-2)"], ["google", "Google", "var(--ai-tok)"], ["etc", "기타", "var(--ai-other)"]];
+  const rTot = (o) => Object.values(o || {}).reduce((s, v) => s + v, 0);
+  const rShare = (w, k, mk) => { const t = rTot(w[k]); return t ? (w[k][mk] || 0) / t * 100 : null; };
+  const rWk = (w) => `${md(w.s)}~${md(w.e)}`;
+  const yq = (d) => { const [y, m] = d.split("-"); return `${y.slice(2)}.${+m}`; };
+  function rampChart(rp, W) {
+    const k = RAMP.metric, share = RAMP.view === "share";
+    const rows = (rp.weeks || []).slice(W < 520 ? -52 : -110), n = rows.length;
+    if (n < 2) return "";
+    const H = Math.round(Math.max(230, Math.min(320, W * 0.5))), P = { l: 38, r: 10, t: 18, b: 26 };
+    const vmax = share ? 100 : Math.max(...rows.map((w) => rTot(w[k]))), step = share ? 25 : vmax > 120 ? 50 : vmax > 60 ? 25 : 10, ymax = share ? 100 : Math.ceil(vmax / step) * step;
+    const bw = (W - P.l - P.r) / n, X = (i) => P.l + bw * (i + 0.5), Y = (v) => P.t + (1 - v / ymax) * (H - P.t - P.b), rw = Math.max(1.5, bw * 0.8);
+    let g = "", b = "";
+    for (let v = 0; v <= ymax + 1e-9; v += step) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ai-grid"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ai-tk">${v}${share ? "%" : ""}</text>`;
+    rows.forEach((w, i) => {
+      const t = rTot(w[k]); if (!t) return;
+      const tip = tipAttr(`${rWk(w)} 주 · ${k === "spend" ? "지출" : "처리량"} 지수 ${t.toFixed(1)} · ` + RMK.filter(([m]) => w[k][m]).map(([m, nm]) => `${nm} ${pct(w[k][m] / t * 100)}`).join(" · "));
+      let acc = 0;
+      for (const [m, , col] of RMK) {
+        const v = w[k][m] || 0; if (!v) continue;
+        const vv = share ? v / t * 100 : v, y0 = Y(acc + vv), h = Y(acc) - y0;
+        b += `<rect x="${(X(i) - rw / 2).toFixed(1)}" y="${y0.toFixed(1)}" width="${rw.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" fill="${col}" ${tip}/>`;
+        acc += vv;
+      }
+    });
+    if (share) b += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(50)}" y2="${Y(50)}" class="ai-wal-mid"/>`;
+    else { const L = rows.at(-1), t = rTot(L[k]); b += `<text x="${X(n - 1).toFixed(1)}" y="${(Y(t) - 5).toFixed(1)}" text-anchor="end" class="ai-wl tot">${t.toFixed(0)}</text>`; }
+    // 가로축: 분기 첫 주(1·4·7·10월)
+    let lastLab = -99;
+    rows.forEach((w, i) => { const [, m, d] = w.e.split("-"); if ([1, 4, 7, 10].includes(+m) && +d <= 7 && X(i) - lastLab > 40) { lastLab = X(i); g += `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${yq(w.e)}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${P.t}" y2="${H - P.b}" class="ai-grid"/>`; } });
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="ai-svg" role="img" aria-label="Ramp 기업 토큰 ${k === "spend" ? "지출" : "처리량"} 회사별 주간">${g}${b}</svg>`;
+  }
+  // 단가(100만 토큰당 달러) 선 그래프: Ramp 평균·OpenAI·Anthropic
+  function rampPriceChart(rp, W) {
+    const t = RAMP.ptype, rows = (rp.prices || []).slice(W < 520 ? -52 : -110), n = rows.length;
+    if (n < 2) return "";
+    const S = [["blend", "OpenAI+Anthropic 평균", "var(--ink)"], ["anthropic", "Anthropic", "var(--ai-a)"], ["openai", "OpenAI", "var(--ai-o)"]].map(([s, nm, c]) => ({ nm, c, v: rows.map((r) => r[`${s}_${t}`] ?? null) }));
+    const all = S.flatMap((s) => s.v).filter((v) => v != null), hi = Math.max(...all);
+    const step = hi > 20 ? 5 : hi > 8 ? 2 : hi > 3 ? 1 : hi > 1.2 ? 0.5 : 0.25, ymax = Math.ceil(hi * 1.05 / step) * step;
+    const H = Math.round(Math.max(200, Math.min(260, W * 0.42))), P = { l: 44, r: 64, t: 12, b: 26 };
+    const X = (i) => P.l + i / (n - 1) * (W - P.l - P.r), Y = (v) => P.t + (1 - v / ymax) * (H - P.t - P.b);
+    let g = "", s = "", hit = "";
+    for (let v = 0; v <= ymax + 1e-9; v += step) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ai-grid"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ai-tk">$${+v.toFixed(2)}</text>`;
+    let lastLab = -99;
+    rows.forEach((r, i) => { const [, m, d] = r.e.split("-"); if ([1, 4, 7, 10].includes(+m) && +d <= 7 && X(i) - lastLab > 40) { lastLab = X(i); g += `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${yq(r.e)}</text>`; } });
+    const ends = [];
+    for (const sr of S) {
+      const pts = sr.v.map((v, i) => (v == null ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean);
+      if (pts.length > 1) s += `<polyline fill="none" stroke="${sr.c}" stroke-width="${sr.nm.includes("평균") ? 2.6 : 2}" stroke-linejoin="round" points="${pts.join(" ")}"/>`;
+      const li = sr.v.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0).at(-1);
+      if (li != null) ends.push({ c: sr.c, y: Y(sr.v[li]), t: `$${sr.v[li].toFixed(2)}` });
+    }
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    for (const e of ends) s += `<text x="${W - P.r + 6}" y="${(e.y + 4).toFixed(1)}" class="ai-end" fill="${e.c}">${e.t}</text>`;
+    const bw = (W - P.l - P.r) / (n - 1);
+    rows.forEach((r, i) => { hit += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${P.t}" width="${bw.toFixed(1)}" height="${H - P.t - P.b}" fill="transparent" ${tipAttr(`${md(r.d)} · 100만 토큰당 ` + S.filter((x) => x.v[i] != null).map((x) => `${x.nm} $${x.v[i].toFixed(2)}`).join(" · "))}/>`; });
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="ai-svg" role="img" aria-label="Ramp 100만 토큰당 단가">${g}${s}${hit}</svg>`;
+  }
+  function rampAdoptChart(rp, W) {
+    const a = (rp.adoption || []).filter((r) => r.m >= "2024-01");
+    if (a.length < 2) return "";
+    return trendChart(a.map((r) => r.m), [
+      { label: "전체", color: "var(--ink)", vals: a.map((r) => r.all ?? null), w: 2.8 },
+      { label: "Anthropic", color: "var(--ai-a)", vals: a.map((r) => r.Anthropic ?? null) },
+      { label: "OpenAI", color: "var(--ai-o)", vals: a.map((r) => r.OpenAI ?? null) },
+      { label: "xAI", color: "var(--ink-2)", vals: a.map((r) => r.xAI ?? null) },
+    ], W, Math.round(Math.max(200, Math.min(260, W * 0.42))), (m) => yq(m));
+  }
+  // 한눈에 판·카드 결론에 쓰는 요약
+  function rampSum(rp) {
+    const W = (rp && rp.weeks) || []; if (W.length < 5) return null;
+    const L = W.at(-1), Pv = W.at(-2), M = W.at(-5), t = rTot(L.spend);
+    const a = rShare(L, "spend", "anthropic"), o = rShare(L, "spend", "openai");
+    let n = 0; for (let i = W.length - 1; i >= 0; i--) { const x = rShare(W[i], "spend", "anthropic"), y = rShare(W[i], "spend", "openai"); if ((x > y) === (a > o)) n++; else break; }
+    const av = (arr) => arr.reduce((s, w) => s + rTot(w.spend), 0) / arr.length;
+    const m4 = W.length >= 8 ? (av(W.slice(-4)) / av(W.slice(-8, -4)) - 1) * 100 : null;
+    return { L, t, a, o, n, wow: (t / rTot(Pv.spend) - 1) * 100, mom: (t / rTot(M.spend) - 1) * 100, m4, dA: a - rShare(M, "spend", "anthropic"),
+      va: rShare(L, "vol", "anthropic"), vo: rShare(L, "vol", "openai") };
+  }
+  function drawRamp(rp) {
+    if (!rp) return;
+    if ($("#aiRamp")) $("#aiRamp").innerHTML = rampChart(rp, width($("#aiRamp")));
+    if ($("#aiRampPx")) $("#aiRampPx").innerHTML = rampPriceChart(rp, width($("#aiRampPx")));
+    if ($("#aiRampAd")) $("#aiRampAd").innerHTML = rampAdoptChart(rp, width($("#aiRampAd")));
+  }
+  function rampCard(rp) {
+    const R = rampSum(rp); if (!R) return "";
+    const sg = (v, d = 1) => `<b class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v.toFixed(d)}%</b>`;
+    const P = (rp.prices || []).at(-1), P4 = (rp.prices || []).at(-5), A = (rp.adoption || []).at(-1), A12 = (rp.adoption || []).at(-13);
+    const seg = (key, cur, opts) => `<div class="seg small" role="group">${opts.map(([v, t]) => `<button type="button" data-aramp="${key}:${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
+    const mods = (rp.models || []).map((m, i) => { const co = m.maker === "anthropic" ? "var(--ai-a)" : m.maker === "openai" ? "var(--ai-o)" : "var(--ai-other)";
+      const d = m.spend_4w == null ? `<em>새로 등장</em>` : `<em>4주 전 ${pct(m.spend_4w)}</em>`;
+      return `<div class="ai-mrow ai-rm"><span class="ai-rk">${i + 1}</span><span class="ai-mn">${esc(m.name)}</span><b class="num">${pct(m.spend)}</b><span class="ai-mbar"><i style="width:${Math.min(100, m.spend / (rp.models[0].spend || 1) * 100)}%;background:${co}"></i></span><span class="ai-rmd">${d} · 처리량 ${pct(m.vol)}</span></div>`; }).join("");
+    const pAvg = P ? P.blend_all_tokens : null, pChg = P && P4 && P4.blend_all_tokens ? (P.blend_all_tokens / P4.blend_all_tokens - 1) * 100 : null;
+    return `<section class="card ai-o-ramp">
+      <div class="card-head wrap"><h2>기업 토큰 지출 <span class="sub">Ramp AI Index · 미국 기업이 카드·청구서로 결제한 AI API · 주간</span></h2></div>
+      ${lead(`${rWk(R.L)} 주 미국 기업 토큰 지출은 <b style="color:var(--ai-a)">Anthropic ${R.a.toFixed(1)}%</b> : <b style="color:var(--ai-o)">OpenAI ${R.o.toFixed(1)}%</b>로 나뉘었고, ${R.a > R.o ? "Anthropic" : "OpenAI"}가 ${R.n}주째 앞서 있습니다. 지출 총량(지수 ${R.t.toFixed(0)})은 4주 전보다 ${sg(R.mom)}${R.m4 != null ? `, 최근 4주 평균으로는 그 앞 4주보다 ${sg(R.m4)}` : ""}입니다.`)}
+      <div class="ai-slope-bar">${seg("metric", RAMP.metric, [["spend", "지출"], ["vol", "처리량(토큰)"]])}${seg("view", RAMP.view, [["vol", "지수"], ["share", "점유율"]])}</div>
+      <div class="chart-legend">${RMK.map(([, nm, c]) => `<span><i style="background:${c}"></i>${nm}</span>`).join("")}</div>
+      <div id="aiRamp"></div>
+      <div class="ai-oc">
+        <div class="ai-ock wal"><span>지출 점유율 vs 처리량 점유율 (Anthropic)</span><b>${pct(R.a)} vs ${pct(R.va)}</b><small>${R.a > R.va ? "토큰보다 돈을 더 많이 가져갑니다(단가가 높음)" : "토큰에 비해 돈은 덜 가져갑니다(단가가 낮음)"} · 4주 전보다 지출 점유율 ${R.dA >= 0 ? "▲" : "▼"}${Math.abs(R.dA).toFixed(1)}%p</small></div>
+        ${pAvg != null ? `<div class="ai-ock alt"><span>100만 토큰당 평균 단가</span><b>$${pAvg.toFixed(2)}</b><small>${md(P.d)} · OpenAI $${(P.openai_all_tokens ?? 0).toFixed(2)} · Anthropic $${(P.anthropic_all_tokens ?? 0).toFixed(2)}${pChg != null ? ` · 4주 전보다 ${pChg >= 0 ? "+" : ""}${pChg.toFixed(0)}%` : ""}</small></div>` : ""}
+        ${A ? `<div class="ai-ock"><span>AI에 돈을 쓰는 미국 기업 비율</span><b>${pct(A.all)}</b><small>${A.m.replace("-", "년 ")}월 · Anthropic ${pct(A.Anthropic)} · OpenAI ${pct(A.OpenAI)}${A12 ? ` · 1년 전 ${pct(A12.all)}` : ""}</small></div>` : ""}
+      </div>
+      ${more("ramp", "자세히 보기 · 모델별 순위, 토큰 단가, 기업 AI 도입률, 자료 설명", `
+        <h3 class="ai-h3">지출 상위 모델 <span class="sub">${rWk(R.L)} 주 · 모델에 귀속된 지출 가운데 비중 · 회색 글씨는 4주 전(${md(rp.models_back || R.L.e)} 주)</span></h3>
+        <div class="ai-mlist">${mods}</div>
+        <h3 class="ai-h3">100만 토큰당 단가 <span class="sub">실제 결제액 ÷ 쓴 토큰 · 주 마지막 날</span></h3>
+        <div class="ai-slope-bar">${seg("ptype", RAMP.ptype, [["all_tokens", "전체(캐시 포함)"], ["uncached_input", "입력"], ["output", "출력"]])}</div>
+        <div class="chart-legend"><span><i style="background:var(--ink)"></i>OpenAI+Anthropic 평균</span><span><i style="background:var(--ai-a)"></i>Anthropic</span><span><i style="background:var(--ai-o)"></i>OpenAI</span></div>
+        <div id="aiRampPx"></div>
+        <p class="foot-note">‘전체’는 캐시로 싸게 읽은 토큰까지 모두 넣은 평균이라 정가보다 훨씬 낮습니다. 입력·출력은 그 종류 토큰만 따로 계산한 값입니다. 단가가 내려가면 같은 일을 시켜도 기업이 내는 돈이 줄어서, 처리량이 늘어도 지출이 덜 늘 수 있습니다.</p>
+        <h3 class="ai-h3">기업 AI 도입률 <span class="sub">Ramp 고객 가운데 그달 AI 서비스에 돈을 낸 기업 비율 · 월간</span></h3>
+        <div class="chart-legend"><span><i style="background:var(--ink)"></i>전체</span><span><i style="background:var(--ai-a)"></i>Anthropic</span><span><i style="background:var(--ai-o)"></i>OpenAI</span><span><i style="background:var(--ink-2)"></i>xAI</span></div>
+        <div id="aiRampAd"></div>
+        <p class="foot-note"><b>다른 카드와 다른 점</b>: 위 ‘지출 점유율’ 카드(OpenRouter)와 ‘오픈웨이트 vs 클로즈드’(Vercel)는 개발자가 중개 서비스를 거쳐 쓴 양이고, 이 카드는 미국 기업이 OpenAI·Anthropic 등에 직접 결제한 돈입니다. 그래서 회사 매출과 더 가깝습니다. 막대 높이는 Ramp가 정한 기준값 대비 지수이고, 실제 금액은 공개하지 않습니다. 고객이 Ramp 카드로 결제한 API 사용분만 잡혀서 클라우드(아마존·구글·MS)를 거쳐 산 몫은 빠집니다.</p>
+        <p class="foot-note">자료: <a href="${esc(rp.url)}" target="_blank" rel="noopener">Ramp AI Index</a> · 주간 자료는 금요일까지의 한 주(토~금)이고, Ramp가 매주 갱신합니다. 도입률은 한 달 늦게 나옵니다.</p>`)}
+    </section>`;
+  }
+
   function render() {
     const d = st.data, box = $("#aiBody");
     if (!d) return;
@@ -959,6 +1089,7 @@
         <p class="foot-note">자료: <a href="https://epoch.ai/data/ai-companies" target="_blank" rel="noopener">Epoch AI, ‘Data on AI companies’</a>(CC BY 4.0). 언론 보도·회사 발표를 모은 표라 <b>새 보도가 날 때만</b> 점이 늘어납니다(최근엔 2~4주에 한 번). <b>속 빈 점과 점선</b>은 회사가 투자자에게 밝힌 연말 목표이고, 실제 실적이 아닙니다. <b>마름모</b>는 Epoch에 아직 없는 새 기사 숫자(자동 판독)입니다. 점에 손가락이나 마우스를 대면 원문 요약이 보입니다. 런레이트는 최근 한 달 매출 × 12이고, ARR은 반복 매출을 연환산한 값입니다.</p>`)}
       </section>
       ${walletCard(or)}
+      ${d.ramp ? rampCard(d.ramp) : ""}
       ${quarterCard(rv.quarterly, d.warnings, rv)}
       ${rcHtml}
       <section class="card ai-o-oc">
@@ -997,6 +1128,7 @@
           <tr><td>S-1 분기 매출</td><td><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=2130357&amp;type=S-1" target="_blank" rel="noopener">SEC EDGAR</a></td><td>서류가 올라올 때</td><td>하루 두 번 확인 · 새 서류면 자동 반영</td></tr>
           <tr><td>토큰 점유율</td><td><a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter</a></td><td>주간(월요일 09:00 KST 마감)</td><td>하루 두 번 확인 · 월요일에 주간 요약 알림</td></tr>
           <tr><td>지출 비중</td><td><a href="https://vercel.com/ai-gateway/leaderboards" target="_blank" rel="noopener">Vercel AI Gateway</a></td><td>매일</td><td>매일</td></tr>
+          <tr><td>기업 토큰 지출·단가·도입률</td><td><a href="https://ramp.com/data/ai-index" target="_blank" rel="noopener">Ramp AI Index</a></td><td>주간(금요일까지 한 주) · 도입률은 월간</td><td>하루 두 번 확인</td></tr>
           <tr><td>토큰 가격 지수</td><td><a href="https://www.silicondata.com/products/llm-token-index" target="_blank" rel="noopener">Silicon Data</a></td><td>매일(공개 페이지는 최근 7일)</td><td>하루 두 번 받아 쌓음</td></tr>
         </tbody></table></div>
         <p class="foot-note">투자 판단에 참고할 자료입니다. 보도 수치는 회사마다 기준이 달라서 그대로 비교하면 안 됩니다.</p>
@@ -1011,6 +1143,7 @@
     $("#aiWeek").innerHTML = weekChart(or, vc, width($("#aiWeek")));
     if ($("#aiPrice")) $("#aiPrice").innerHTML = priceChart(d.silicon, width($("#aiPrice")));
     if ($("#aiWal")) { $("#aiWal").innerHTML = walletChart(or, width($("#aiWal"))); $("#aiWalTok").innerHTML = walTokChart(or, width($("#aiWalTok"))); }
+    drawRamp(d.ramp);
     if ($("#aiQ")) $("#aiQ").innerHTML = quarterChart(rv.quarterly, width($("#aiQ")));
     if ($("#aiRank")) $("#aiRank").innerHTML = rankChart(or.rank_chart, width($("#aiRank")));
     bindTip(box);
@@ -1030,6 +1163,9 @@
       const sl = e.target.closest("[data-aislope]");
       if (sl) { SLOPE.mode = sl.dataset.aislope; $$("[data-aislope]", box).forEach((x) => x.setAttribute("aria-pressed", String(x === sl)));
         if (SLOPE.sd) $("#aiSlopeG").innerHTML = slopeChart(SLOPE.sd, width($("#aiSlopeG")), SLOPE.mode); return; }
+      const ra = e.target.closest("[data-aramp]");
+      if (ra) { const [k, v] = ra.dataset.aramp.split(":"); RAMP[k] = v;
+        $$(`[data-aramp^="${k}:"]`, box).forEach((x) => x.setAttribute("aria-pressed", String(x === ra))); drawRamp(st.data.ramp); return; }
       const b = e.target.closest("[data-aim]"); if (b) return modelPop(b.dataset.aim, b.dataset.k);
       const c = e.target.closest("[data-aco]"); if (c) companyPop(c.dataset.aco);
     }); }
