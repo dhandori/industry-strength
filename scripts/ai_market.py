@@ -676,6 +676,108 @@ def rank_chart(base, nice, cls, partial, keep=13, back=4):
     return {"weeks": weeks, "info": info, "risers": risers, "back": back}
 
 
+# ---------- 기업 토큰 지출: Ramp AI Index (2026-12-04 사용자 요청)
+# Ramp(미국 기업 카드·청구서 결제 회사)가 고객 기업의 AI API 결제를 모아 공개하는 지표. 화면이 부르는 원자료를 그대로 받는다.
+# - 주간 회사별 토큰 지출·처리량: /data/ai-index/token-data/tokenVolumes?version=<dataVersion> (지수, 절대 금액은 비공개)
+# - 100만 토큰당 단가(일별): tokenPrices → 주 마지막 날 값만 남긴다
+# - 월간 기업 AI 도입률(전체·회사별): 페이지에 박힌 adoptionOverall·adoptionVendor
+# dataVersion 은 페이지 HTML 안에 있고, 자료가 바뀌면 값이 바뀐다.
+RAMP_URL = "https://ramp.com/data/ai-index"
+RAMP_MAKERS = ("anthropic", "openai", "xai", "google")
+RAMP_VENDORS = ("Anthropic", "OpenAI", "xAI")
+
+
+def _json_after(s, key):
+    i = s.find(f'"{key}":[')
+    if i < 0:
+        return None
+    i = s.index("[", i)
+    depth, q, esc_ = 0, False, False
+    for j in range(i, len(s)):
+        c = s[j]
+        if q:
+            if esc_:
+                esc_ = False
+            elif c == "\\":
+                esc_ = True
+            elif c == '"':
+                q = False
+        elif c == '"':
+            q = True
+        elif c == "[":
+            depth += 1
+        elif c == "]":
+            depth -= 1
+            if depth == 0:
+                return json.loads(s[i:j + 1])
+    return None
+
+
+def ramp(prev):
+    s = get(RAMP_URL).decode("utf-8", "ignore").replace('\\"', '"')
+    m = re.search(r'"dataVersion":"([^"]+)"', s)
+    if not m:
+        raise RuntimeError("ramp: dataVersion 없음")
+    ver = m.group(1)
+    tok = lambda name: getj(f"https://ramp.com/data/ai-index/token-data/{name}?version={urllib.parse.quote(ver)}")
+    weeks = {}
+    models = {}
+    for r in tok("tokenVolumes"):
+        if r.get("period_grain") != "weekly" or not isinstance(r.get("metric_value"), (int, float)):
+            continue
+        k = "spend" if r["metric_key"] == "token_spend" else "vol" if r["metric_key"] == "token_volume" else None
+        if not k:
+            continue
+        if r["dimension_type"] == "maker":
+            w = weeks.setdefault(r["period_end"], {"s": r["period_start"], "e": r["period_end"], "spend": {}, "vol": {}})
+            mk = r["series_key"] if r["series_key"] in RAMP_MAKERS else "etc"
+            w[k][mk] = w[k].get(mk, 0) + r["metric_value"]
+        elif r["dimension_type"] == "model":
+            models.setdefault(r["period_end"], {}).setdefault(r["series_key"], {"name": r["series_label"], "maker": r["model_maker"]})[k] = r["metric_value"]
+    rows = [weeks[e] for e in sorted(weeks)]
+    for w in rows:
+        for k in ("spend", "vol"):
+            w[k] = {mk: round(v, 3) for mk, v in w[k].items() if v > 0}
+    if len(rows) < 20 or not rows[-1]["spend"]:
+        raise RuntimeError(f"ramp: 주간 자료가 모자람({len(rows)}주)")
+    # 최신 주 상위 모델(지출 비중 순) + 4주 전 비중
+    last, back = rows[-1]["e"], rows[-5]["e"] if len(rows) >= 5 else None
+
+    def share(e, k):
+        ms = models.get(e) or {}
+        t = sum(x.get(k, 0) for x in ms.values()) or 1
+        return {sk: x.get(k, 0) / t * 100 for sk, x in ms.items()}
+    sl, vl, sb = share(last, "spend"), share(last, "vol"), share(back, "spend") if back else {}
+    top = sorted(sl, key=lambda sk: -sl[sk])[:10]
+    mods = [{"key": sk, "name": models[last][sk]["name"], "maker": models[last][sk]["maker"], "spend": round(sl[sk], 2),
+             "vol": round(vl.get(sk, 0), 2), "spend_4w": round(sb[sk], 2) if sk in sb else None} for sk in top]
+    # 단가: 주 마지막 날(없으면 그 앞 가장 가까운 날)
+    px = {}
+    for r in tok("tokenPrices"):
+        if isinstance(r.get("price_per_million"), (int, float)):
+            px.setdefault(r["usage_date"], {})[f'{r["series_key"]}_{r["token_type"]}'] = round(r["price_per_million"], 4)
+    days = sorted(px)
+    prices = []
+    for w in rows:
+        d = next((x for x in reversed(days) if x <= w["e"]), None)
+        if d and d >= w["s"]:
+            prices.append({"e": w["e"], "d": d, **px[d]})
+    # 도입률(월간)
+    ov = _json_after(s, "adoptionOverall") or []
+    vd = _json_after(s, "adoptionVendor") or []
+    ad = {}
+    for r in ov:
+        ad.setdefault(r["date_month"][:7], {"m": r["date_month"][:7]})["all"] = round(r["adoption_rate_pct"], 2)
+    for r in vd:
+        if r.get("vendor") in RAMP_VENDORS:
+            ad.setdefault(r["date_month"][:7], {"m": r["date_month"][:7]})[r["vendor"]] = round(r["adoption_rate_pct"], 2)
+    adoption = [ad[k] for k in sorted(ad)]
+    if not adoption:
+        adoption = (prev or {}).get("adoption") or []
+    return {"url": RAMP_URL, "version": ver, "week": rows[-1]["e"], "weeks": rows, "models": mods, "models_back": back,
+            "prices": prices, "adoption": adoption}
+
+
 # ---------- 토큰 vs 지출: Vercel AI Gateway
 # ---------- 토큰 가격 지수: Silicon Data (2026-11-17 사용자 요청)
 # 정식 자료(API·블룸버그 SDLLMTK)는 유료라, 상품 페이지에 공개된 세 지수의 최신값과 최근 7일 일별 값을 읽어 우리 쪽에 쌓는다.
@@ -813,6 +915,14 @@ def main():
         data["sources"]["silicon"] = {**(prev.get("sources", {}).get("silicon") or {}), "ok": False, "error": type(e).__name__}
 
     try:
+        data["ramp"] = ramp(prev.get("ramp") or {})
+        data["sources"]["ramp"] = {"ok": True, "fetched_at": data["updated_at"]}
+    except Exception as e:  # noqa: BLE001
+        print(f"ramp: 실패 {type(e).__name__}: {e}")
+        data["ramp"] = prev.get("ramp")
+        data["sources"]["ramp"] = {**(prev.get("sources", {}).get("ramp") or {}), "ok": False, "error": type(e).__name__}
+
+    try:
         sec = sec_filings((prev.get("revenue") or {}).get("sec"))
         data["sources"]["sec"] = {"ok": True, "fetched_at": data["updated_at"]}
     except Exception as e:  # noqa: BLE001
@@ -863,6 +973,11 @@ def main():
     lt = orr.get("latest") or {}
     print(f"OpenRouter {lt.get('week')}: {lt.get('pct')}")
     print(f"Vercel {vc.get('day')}: {vc.get('share')}")
+    rp = data.get("ramp") or {}
+    if rp.get("weeks"):
+        w = rp["weeks"][-1]
+        t = sum(w["spend"].values()) or 1
+        print(f"Ramp {w['e']}: 지출 지수 {t:.1f} · " + " ".join(f"{k} {v / t * 100:.1f}%" for k, v in w["spend"].items()))
     if dry:
         return
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

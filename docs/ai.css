@@ -183,6 +183,13 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 #infraBody { order: 4; margin-top: 0 !important; } #chipBody { order: 5; margin-top: 0 !important; }
 #aiBody > .ai-o-wal { order: 6; } #aiBody > .ai-o-oc { order: 7; } #aiBody > .ai-o-rank { order: 8; } #aiBody > .ai-src { order: 9; } #aiBody > :not([class*="ai-o-"]):not(.ai-tiles):not(.ai-src):not(.ai-board):not(.grp-band) { order: 8; }
 #aiBody > .ai-board { order: 0; }
+/* 기업 토큰 지출 (Ramp AI Index, 2026-12-04): 지출 점유율(OpenRouter) 카드 바로 뒤 */
+#aiBody > .ai-o-ramp { order: 6; }
+.ai-o-ramp .ai-slope-bar { gap: 8px; flex-wrap: wrap; }
+.ai-mrow.ai-rm { grid-template-columns: 22px minmax(110px, 1.2fr) 52px minmax(50px, 1.4fr) minmax(120px, 1.2fr); }
+.ai-rmd { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ai-rmd em { font-style: normal; }
+@media (max-width: 560px) { .ai-o-ramp .ai-oc { grid-template-columns: 1fr; } .ai-mrow.ai-rm { grid-template-columns: 22px minmax(0, 1fr) 48px 70px; } .ai-mrow.ai-rm .ai-rmd { grid-column: 2 / -1; } }
 
 /* 2026-11-11 AI 연구소 분기 실적 카드 */
 .aq-sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
