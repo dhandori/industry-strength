@@ -5,6 +5,8 @@
 - 아직 장이 끝나지 않은 오늘 봉은 뺀다(종가 기준).
 - 받지 못한 종목은 이전자료폴더에 있던 어제 자료를 그대로 쓴다.
 - RS 등급(rs, 1~99): 지수·매크로 탭과 지수·금리·환율을 뺀 전체 종목 안에서 매긴 상대강도 순위.
+- 기간별 RS(rp: 1·3·6·12개월), 52주 저가대비 순위(plr, 상위 %), 지수 약세(bw: 비교 지수가 150일선 아래)도 붙인다.
+- 분기 실적(er): 야후 분기 재무를 캐시(er.json)에 쌓아 최근 두 분기의 전년 같은 분기 대비 증가율을 붙인다.
 """
 import datetime as dt
 import json
@@ -190,6 +192,30 @@ def rs_score(closes):
     return 0.4 * ret(63) + 0.2 * ret(126) + 0.2 * ret(189) + 0.2 * ret(n - 1)
 
 
+def period_ret(ln, k):
+    """RS선의 k거래일 변화율. k가 None이면 저장된 첫 값(약 1년 전)부터. 자료가 모자라면 None."""
+    pts = [x for x in ln if x]
+    if not pts:
+        return None
+    if k is None:
+        return pts[-1] / pts[0] - 1 if len(pts) >= 200 else None
+    if len(ln) <= k or not ln[-1 - k]:
+        return None
+    return ln[-1] / ln[-1 - k] - 1
+
+
+RS_PERIODS = (21, 63, 126, None)  # 기간별 RS 등급: 1·3·6·12개월(2026-12-04 사용자 요청)
+SMA_IDX = 150                      # 지수 약세 판정: 지수 종가가 150일 단순이동평균 아래
+
+
+def bench_weak(b):
+    """비교 지수 마지막 종가가 150일 단순이동평균 아래이면 True. 자료가 모자라면 None."""
+    c = [x for x in (b or {}).get("c") or [] if x]
+    if len(c) < SMA_IDX:
+        return None
+    return c[-1] < sum(c[-SMA_IDX:]) / SMA_IDX
+
+
 def _grade(pairs):
     pairs = sorted((p for p in pairs if p[0] is not None), key=lambda x: x[0])
     n = len(pairs)
@@ -207,7 +233,7 @@ def add_rs(tabs_out):
     for tab_id, sections in tabs_out:
         for s in sections:
             for it in s["items"]:
-                for k in ("rs", "rsd", "rsh", "rl", "rb", "rg"):
+                for k in ("rs", "rsd", "rsh", "rl", "rb", "rg", "rp", "plr", "bs", "bw"):
                     it.pop(k, None)
                 if is_stock(tab_id, it["y"]):
                     ln = rs_line(it, bench.get(bench_of(it["y"])))
@@ -217,6 +243,11 @@ def add_rs(tabs_out):
     old = _grade((rs_score(ln[:-RS_BACK]), it) for ln, it in lines)
     # 날짜별 등급: k 거래일 전까지의 RS선만으로 그날 전체 종목을 다시 줄 세운다(20일 전 등급과 같은 방식)
     hist = [now] + [_grade((rs_score(ln[:-k]), it) for ln, it in lines if len(ln) > k) for k in range(1, RS_HIST)]
+    # 기간별 RS(rp): RS선의 1·3·6·12개월 변화를 각각 전체 종목 안에서 1~99로 줄 세운다. 매길 수 없는 기간은 None
+    per = [_grade((period_ret(ln, k), it) for ln, it in lines) for k in RS_PERIODS]
+    # 52주 저가대비 순위(plr): 52주 최저 종가 대비 상승률(pl)이 전체 종목 가운데 상위 몇 %인지(작을수록 많이 오름)
+    pls = sorted((it["pl"] for _, it in lines if it.get("pl") is not None), reverse=True)
+    weak = {b: bench_weak(bench.get(b)) for b in set(bench_of(it["y"]) for _, it in lines)}
     for ln, it in lines:
         if id(it) not in now:
             continue
@@ -228,6 +259,16 @@ def add_rs(tabs_out):
         # rg: 최근 RS_HIST 거래일의 RS 등급(오래된 날 → 오늘, 마지막 값 = rs). 등급을 못 매긴 날은 None
         it["rg"] = [hist[k].get(id(it)) for k in range(min(RS_HIST, len(ln)) - 1, -1, -1)]
         it["rb"] = BENCH_NAME.get(bench_of(it["y"]), "")
+        it["bs"] = bench_of(it["y"])
+        rp = [g.get(id(it)) for g in per]
+        if any(x is not None for x in rp):
+            it["rp"] = rp
+        if it.get("pl") is not None and pls:
+            # 같은 값이 여럿이면 가장 앞 등수로 본다. 1등이면 상위 0.1%처럼 0보다 크게 남긴다
+            k = next(i for i, v in enumerate(pls) if v <= it["pl"])
+            it["plr"] = round(max(0.1, (k + 1) / len(pls) * 100), 1)
+        if weak.get(it["bs"]):
+            it["bw"] = True
     return len(now)
 
 
@@ -288,6 +329,115 @@ def add_ia(tabs_out, flow=None):
                 it["ia"] = dict(min(flow[it["y"]], key=lambda x: x["k"]))
                 found += 1
     return found
+
+
+# ── 분기 실적(2026-12-04 사용자 요청): 최근 두 분기의 매출·영업이익·순이익을 1년 전 같은 분기와 비교한다 ──
+# 야후 분기 재무(fundamentals-timeseries)는 최근 5개 분기만 줘서 직전 분기의 1년 전 값이 없다.
+# 그래서 받은 분기를 캐시(er.json, watchlist-data 브랜치)에 계속 쌓는다. 한 번 실적 시즌을 지나면 두 분기가 다 찬다.
+# 실적은 분기에 한 번 바뀌니 종목마다 ER_DAYS일에 한 번만 다시 받고, 한 회차에 ER_CAP개까지만 받는다.
+ER_TYPES = ("quarterlyTotalRevenue", "quarterlyOperatingIncome", "quarterlyNetIncome")
+ER_DAYS, ER_CAP, ER_KEEP = 7, 700, 12
+
+
+def fetch_fin(sym, session):
+    """야후 분기 재무 → {"YYYY-MM-DD": [매출, 영업이익, 순이익]}(없는 값은 None). 실패하면 예외."""
+    now = int(time.time())
+    r = session.get(f"https://{HOSTS[1]}/ws/fundamentals-timeseries/v1/finance/timeseries/{requests.utils.quote(sym)}",
+                    params={"type": ",".join(ER_TYPES), "period1": now - 86400 * 800, "period2": now},
+                    headers=UA, timeout=20)
+    r.raise_for_status()
+    out = {}
+    for res in r.json()["timeseries"]["result"] or []:
+        t = (res.get("meta") or {}).get("type", [""])[0]
+        if t not in ER_TYPES:
+            continue
+        for x in res.get(t) or []:
+            if x and x.get("asOfDate") and (x.get("reportedValue") or {}).get("raw") is not None:
+                out.setdefault(x["asOfDate"], [None, None, None])[ER_TYPES.index(t)] = x["reportedValue"]["raw"]
+    return out
+
+
+def growth(cur, old):
+    """전년 같은 분기 대비 증가율(%). 흑자에서 적자로 바뀌면 '적전', 적자에서 흑자로 바뀌면 '흑전', 둘 다 적자면 '적지'."""
+    if cur is None or old is None:
+        return None
+    if old > 0:
+        return round((cur / old - 1) * 100, 1) if cur > 0 else "적전"
+    if cur > 0:
+        return "흑전"
+    return "적지" if cur < 0 and old < 0 else None
+
+
+def q_label(day):
+    """분기 이름: 3·6·9·12월 결산이면 '26년 3분기', 아니면 결산 달로 '26년 7월 결산'."""
+    y, m = int(day[2:4]), int(day[5:7])
+    return f"{y}년 {m // 3}분기" if m % 3 == 0 else f"{y}년 {m}월 결산"
+
+
+def er_of(quarters):
+    """쌓인 분기 값으로 화면용 실적 칸을 만든다. 최근 분기와 직전 분기 각각 1년 전 같은 분기(350~380일 전)와 비교한다.
+    두 분기 모두 매출·영업이익 증가율이 숫자이고 둘 다 직전 분기보다 커졌으면 ac(실적 가속) = True."""
+    days = sorted(quarters)
+    rows = []
+    for d in reversed(days):
+        t = dt.date.fromisoformat(d)
+        base = next((b for b in days if 350 <= (t - dt.date.fromisoformat(b)).days <= 380), None)
+        if base is None:
+            rows.append({"q": q_label(d)})
+        else:
+            cur, old = quarters[d], quarters[base]
+            rows.append({"q": q_label(d), **{k: g for k, g in zip("son", (growth(cur[i], old[i]) for i in range(3)))
+                                             if g is not None}})
+        if len(rows) == 2:
+            break
+    if not rows or len(rows[0]) == 1:
+        return None
+    out = dict(rows[0])
+    if len(rows) > 1 and len(rows[1]) > 1:
+        out["p"] = rows[1]
+        a, b = rows[0], rows[1]
+        num = lambda x: isinstance(x, (int, float))
+        if all(num(a.get(k)) and num(b.get(k)) and a[k] > b[k] and a[k] > 0 for k in "so"):
+            out["ac"] = True
+    return out
+
+
+def refresh_er(syms, cache, session, today, cap=ER_CAP):
+    """캐시에서 오래된 종목부터 cap개까지 다시 받는다. 받은 분기는 캐시의 옛 분기와 합친다. 받은 수와 실패 수를 돌려준다."""
+    due = [y for y in syms if (cache.get(y) or {}).get("t", "") <= (today - dt.timedelta(days=ER_DAYS)).isoformat()]
+    due.sort(key=lambda y: (cache.get(y) or {}).get("t", ""))
+    got = bad = 0
+    for y in due[:cap]:
+        try:
+            q = fetch_fin(y, session)
+        except Exception as e:
+            bad += 1
+            print("실적 실패", y, str(e)[:60], file=sys.stderr)
+            time.sleep(1)
+            continue
+        old = (cache.get(y) or {}).get("q") or {}
+        merged = {**old, **{d: [v if v is not None else (old.get(d) or [None] * 3)[i] for i, v in enumerate(x)]
+                            for d, x in q.items()}}
+        cache[y] = {"t": today.isoformat(), "q": {d: merged[d] for d in sorted(merged)[-ER_KEEP:]}}
+        got += 1
+        time.sleep(0.2)
+    return got, bad
+
+
+def add_er(tabs_out, cache):
+    """캐시의 분기 값으로 종목마다 er(실적 칸)을 붙인다. 붙인 종목 수를 돌려준다."""
+    n = 0
+    for tab_id, sections in tabs_out:
+        for s in sections:
+            for it in s["items"]:
+                it.pop("er", None)
+                q = (cache.get(it["y"]) or {}).get("q")
+                if is_stock(tab_id, it["y"]) and q:
+                    e = er_of(q)
+                    if e:
+                        it["er"] = e
+                        n += 1
+    return n
 
 
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -411,6 +561,19 @@ def main():
     # RS 등급은 모든 탭을 다 받은 뒤 전체 종목 안에서 한 번에 매긴다
     print("RS 등급 대상", add_rs(tabs_out))
     print("인더스트리 액션 종목", add_ia(tabs_out))
+    # 분기 실적: 이전 회차 캐시를 이어받아 오래된 종목만 다시 받는다(NO_ER=1 이면 받지 않고 캐시만 쓴다)
+    cache = {}
+    if prev_dir and os.path.exists(os.path.join(prev_dir, "er.json")):
+        try:
+            cache = json.load(open(os.path.join(prev_dir, "er.json"), encoding="utf-8"))
+        except ValueError:
+            cache = {}
+    if os.environ.get("NO_ER") != "1":
+        syms = [it["y"] for tab_id, sections in tabs_out for s in sections for it in s["items"] if is_stock(tab_id, it["y"])]
+        print("실적 받음·실패", refresh_er(list(dict.fromkeys(syms)), cache, session, kst_now.date()))
+    print("실적 붙인 종목", add_er(tabs_out, cache))
+    with open(os.path.join(out_dir, "er.json"), "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
     for tab, (_, sections) in zip(tabs, tabs_out):
         with open(os.path.join(out_dir, f"{tab['id']}.json"), "w", encoding="utf-8") as f:
             json.dump({"id": tab["id"], "title": tab["title"],

@@ -63,6 +63,20 @@ class RsTest(unittest.TestCase):
         self.assertEqual(wf.add_rs(tabs), 0)
         self.assertTrue(all("rs" not in x for x in (eu, short, fx)))
 
+    def test_period_grades_low_rank_and_weak_index(self):
+        # 기간별 RS(rp): 1·3·6·12개월 각각 줄 세움. 저가대비 순위(plr): pl 이 가장 큰 종목이 상위. 지수 약세(bw)
+        a, b, c = item("AAA", 0.5), item("BBB", 0.0), item("CCC", -0.3)
+        for it, pl in ((a, 50.0), (b, 10.0), (c, 1.0)):
+            it["pl"] = pl
+        tabs, macro = self.tabs([a, b, c], us=-0.2)
+        macro[0]["c"][-1] = macro[0]["c"][0] * 0.5   # S&P500 마지막 날 급락 → 150일선 아래
+        wf.add_rs(tabs)
+        self.assertEqual(a["rp"][1:], [99, 99, 99])
+        self.assertEqual(c["rp"][1:], [1, 1, 1])
+        self.assertEqual((a["plr"], b["plr"], c["plr"]), (33.3, 66.7, 100.0))
+        self.assertTrue(a["bw"])
+        self.assertEqual(a["bs"], "^GSPC")
+
     def test_stale_rs_removed(self):
         it = {"y": "^VIX", "c": [1.0] * 100, "rs": 50, "rsd": 3, "rsh": True, "rl": [100.0], "rb": "S&P500"}
         wf.add_rs([("macro", [{"items": [it]}])])

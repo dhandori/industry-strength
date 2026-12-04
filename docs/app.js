@@ -290,9 +290,17 @@
       <div class="tile"><div class="k">50일선 위 산업 비율</div>
         <div class="v">${brNow == null ? "–" : brNow.toFixed(0) + "%"}</div>
         <div class="tile-bar" role="img" aria-label="50일선 위 산업 비율"><i class="s2" style="width:${brNow == null ? 0 : Math.min(100, brNow).toFixed(1)}%"></i></div>
-        <div class="d">20거래일 전 ${brPrev == null ? "–" : brPrev.toFixed(0) + "%"}${brNow != null && brPrev != null ? ` (${brNow >= brPrev ? "▲" : "▼"}${Math.abs(brNow - brPrev).toFixed(0)}%p)` : ""}</div></div>`;
+        <div class="d">20거래일 전 ${brPrev == null ? "–" : brPrev.toFixed(0) + "%"}${brNow != null && brPrev != null ? ` (${brNow >= brPrev ? "▲" : "▼"}${Math.abs(brNow - brPrev).toFixed(0)}%p)` : ""}</div>${rshLine(d)}</div>`;
     $$(".help", $("#tiles")).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showHelp(b, b.dataset.help); }));
     renderBreadthStrip();
+  }
+
+  // RS 신고가 산업 수(2026-12-04): 오늘 RS선 1년 신고가 산업과, 그 가운데 비교 지수가 150일선 아래인 산업. 옛 자료엔 없어 줄을 숨긴다
+  function rshLine(d) {
+    const n = (d.breadth.rs_high_n || []).at(-1), w = (d.breadth.rs_high_weak || []).at(-1);
+    if (n == null) return "";
+    const t = "RS선이 1년 신고가인 산업 수입니다. 괄호 안은 그 가운데 비교 지수가 150일선 아래(약세)인 산업으로, 시장이 약할 때 버틴 산업이라 다음 주도 산업 후보로 봅니다. 아래 ‘산업 폭’ 차트의 주황 선이 이 비율의 추이입니다.";
+    return `<div class="d">RS 신고가 산업 <b>${n}</b>개${w ? ` (지수 약세 속 <b>${w}</b>개)` : ""}<button class="help" type="button" aria-label="RS 신고가 산업 뜻" data-help="${esc(t)}">?</button></div>`;
   }
 
   // ---------- 마켓 브레스 한 줄(2026-11-28): 레이더 '시장 날씨'가 계산한 값(wamo_trend.json)을 받아 타일 아래 짧게 보여 준다.
@@ -350,6 +358,7 @@
         { t: "종목 확산", c: "var(--good)", help: "구성 종목의 70% 이상이 50일선 위인 산업" },
         { t: "52주 신고가", c: "var(--good)", help: "바구니 지수가 52주 고점을 넘긴 산업" },
         { t: "RS 신고가", c: "var(--good)", help: "시장 대비 강도(RS선)가 1년 중 최고인 산업" },
+        { t: "지수 약세 속 RS 신고가", c: "var(--accent)", help: "비교 지수가 150일선 아래로 약한데도 RS선이 1년 최고인 산업으로, 시장이 돌아서면 먼저 오르는 주도 산업 후보입니다" },
       ] },
       { title: "주의 신호", groups: [
         { t: "50일선 돌파", c: "var(--accent)", help: "바구니 지수가 오늘 50일선 위로 올라온 산업으로, 추세가 막 바뀌기 시작했을 수 있습니다" },
@@ -847,11 +856,12 @@
   function renderBreadth(d) {
     const el = $("#breadthChart");
     clearCharts(el); el.innerHTML = "";
-    if (!hasLW()) { el.classList.add("as-table"); chartFallback(el, d.breadth.dates, [["50일선 위 산업", d.breadth.above50, (v) => v.toFixed(0) + "%"], ["상승 추세 산업", d.breadth.stage2, (v) => v.toFixed(0) + "%"]]); return; }
+    if (!hasLW()) { el.classList.add("as-table"); chartFallback(el, d.breadth.dates, [["50일선 위 산업", d.breadth.above50, (v) => v.toFixed(0) + "%"], ["상승 추세 산업", d.breadth.stage2, (v) => v.toFixed(0) + "%"], ...(d.breadth.rs_high ? [["RS 신고가 산업", d.breadth.rs_high, (v) => v.toFixed(0) + "%"]] : [])]); return; }
     el.classList.remove("as-table");
     const ch = baseChart(el, { fmt: (v) => v.toFixed(0) + "%", priceScale: { autoScale: false } });
     const s1 = line(ch, d.breadth.dates, d.breadth.above50, css("--accent"), 2);
     const s2 = line(ch, d.breadth.dates, d.breadth.stage2, css("--good"), 2, { lineStyle: 0 });
+    const s3 = d.breadth.rs_high ? line(ch, d.breadth.dates, d.breadth.rs_high, "#ea580c", 2, { lineStyle: 0 }) : null;
     s1.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
     s1.createPriceLine({ price: 50, color: css("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: "" });
     ch.timeScale().fitContent();
@@ -860,6 +870,7 @@
     legend(lg, [
       { n: "50일선 위", c: css("--accent"), s: s1, f: (v) => v.toFixed(0) + "%", last: d.breadth.above50.at(-1) },
       { n: "상승 추세", c: css("--good"), s: s2, f: (v) => v.toFixed(0) + "%", last: d.breadth.stage2.at(-1) },
+      ...(s3 ? [{ n: "RS 신고가", c: "#ea580c", s: s3, f: (v) => v.toFixed(0) + "%", last: d.breadth.rs_high.at(-1) }] : []),
     ], ch);
   }
 

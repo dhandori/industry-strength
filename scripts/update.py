@@ -633,6 +633,10 @@ def compute(mkey: str, m: dict, close: pd.DataFrame, volume: pd.DataFrame, sourc
     rs_ma50 = rs.rolling(50, min_periods=50).mean()
     rs_hi = rs.rolling(252, min_periods=60).max()
     bret20 = bdf / bdf.shift(20) - 1
+    # RS 신고가 산업과 '지수 약세 속 RS 신고가'(2026-12-04 사용자 요청): 산업의 비교 지수가 150일선 아래인 날
+    # 산업 RS선이 1년 최고면, 시장이 약할 때 버틴 산업이다. 날마다 몇 개인지 세어 확산 차트에 함께 그린다.
+    rs_new = (rs >= rs_hi * 0.999).where(rs_hi.notna())
+    idx_weak = bdf < bdf.rolling(150, min_periods=150).mean()
     rs_ex20 = (1 + rets[20]) / (1 + bret20) - 1   # 20일 동안 시장 대비 초과수익
     # RS 지수(1~99): 오닐(IBD)식. 최근 3개월 40%, 6·9·12개월 각 20% 가중 수익률을 시장 안 산업끼리 백분위로.
     # 1년 이력이 없으면 있는 기간끼리 가중치를 다시 나눈다.
@@ -699,6 +703,8 @@ def compute(mkey: str, m: dict, close: pd.DataFrame, volume: pd.DataFrame, sourc
             tags.append("52주 신고가")
         if not pd.isna(rs_hi.at[last, i]) and rs.at[last, i] >= rs_hi.at[last, i] * 0.999:
             tags.append("RS 신고가")
+            if bool(idx_weak.at[last, i]):
+                tags.append("지수 약세 속 RS 신고가")
         a50 = above50[i]
         if a50.iloc[-1] == 1 and (a50.iloc[-6:-1] == 0).any():
             tags.append("50일선 돌파")
@@ -781,6 +787,9 @@ def compute(mkey: str, m: dict, close: pd.DataFrame, volume: pd.DataFrame, sourc
 
     breadth50 = above50.mean(axis=1) * 100
     breadth_s2 = stage2.mean(axis=1) * 100
+    rs_new_n = rs_new.fillna(False).astype(bool).sum(axis=1)
+    rs_new_weak_n = (rs_new.fillna(False).astype(bool) & idx_weak).sum(axis=1)
+    breadth_rsh = rs_new_n / rs_new.notna().sum(axis=1).replace(0, np.nan) * 100
 
     def ser(s, nd=2):
         return [r(v, nd) for v in s.reindex(hist_idx).values]
@@ -794,7 +803,9 @@ def compute(mkey: str, m: dict, close: pd.DataFrame, volume: pd.DataFrame, sourc
         "benchmark": index_info(bench, m["benchmark"]),
         "benchmark2": index_info(bench2, m["benchmark2"]) if bench2 is not None and bench2.notna().sum() > 210 else None,
         "breadth": {"dates": [d.strftime("%Y-%m-%d") for d in hist_idx],
-                    "above50": ser(breadth50, 1), "stage2": ser(breadth_s2, 1)},
+                    "above50": ser(breadth50, 1), "stage2": ser(breadth_s2, 1),
+                    # RS선 1년 신고가 산업 비율(%)과 개수, 그 가운데 비교 지수가 150일선 아래였던 산업 수
+                    "rs_high": ser(breadth_rsh, 1), "rs_high_n": ser(rs_new_n, 0), "rs_high_weak": ser(rs_new_weak_n, 0)},
         # 시장 RS 기준선(산업 잣대): 지수를 산업들 사이에 넣었을 때의 RS 지수. 이보다 높은 산업이 '시장보다 강한' 산업이다.
         "rs_base": {"industry": {"bench": rating_among(rs_perf.loc[last], oneil_last(bench)),
                                  "bench2": rating_among(rs_perf.loc[last], oneil_last(bench2)) if bench2 is not None else None}},

@@ -265,6 +265,14 @@ main > h2 small{display:block;margin:4px 0 0;font-size:12.5px;font-weight:500;co
 .bd .hb{background:#fff1e6;color:#9a3412;font-weight:700}
 .bd .pv{background:#6d28d9;color:#fff;font-weight:700}
 .bd .wn{background:#eef2f7;color:#334155;font-weight:600;box-shadow:inset 0 0 0 1px #94a3b8}
+.bd .ac{background:#7f1d1d;color:#fff;font-weight:700}
+.bd .iw{background:#e0f2fe;color:#075985;font-weight:600}
+.er{margin:5px 0 0;font-size:12.5px;color:#4b5563;font-variant-numeric:tabular-nums;line-height:1.55}
+.er div{display:flex;flex-wrap:wrap;gap:0 10px}
+.er .q{font-weight:700;color:var(--text);min-width:5.2em;cursor:help;text-decoration:underline dotted;text-decoration-color:rgba(55,65,81,.4);text-underline-offset:3px}
+.er b{font-weight:700}
+.er .pu{color:#c4161c}.er .pd{color:#1450b8}
+canvas.ixc{height:86px;margin-top:2px}
 /* 숫자 줄(종목만): 하루 변동폭, 10일 저점·50일선까지 거리, 거래대금. 누르면 풀이가 나온다 */
 .kv{display:flex;flex-wrap:wrap;gap:2px 12px;margin:6px 0 0;font-size:12.5px;color:#4b5563;font-variant-numeric:tabular-nums}
 .kv span{white-space:nowrap;cursor:help;text-decoration:underline dotted;text-decoration-color:rgba(55,65,81,.4);text-underline-offset:3px}
@@ -565,6 +573,61 @@ function draw(cv, it0){
   // RS선 칸의 위아래(차트 위 좌표): 이 칸을 누르면 'RS선 보는 법' 도움말을 연다
   cv.dataset.rs = rl ? Math.round(rsTop) + "," + Math.round(rsTop + rsH) : "";
   g.strokeStyle = "#e3e5ea"; g.strokeRect(0.5, padT + 0.5, pW - 1, H - xH - padT - 1);
+  // 아래 지수 칸(2026-12-04): 같은 기간 상장 시장 지수와 50·150일선. 매크로 탭 자료를 처음 한 번 받으면 다시 그린다
+  const ixc = cv.nextElementSibling;
+  if (ixc && ixc.classList.contains("ixc")){
+    if (MAC) drawIx(ixc, it0, it, X, n, pW, axW);
+    else loadMacro().then(m => { if (m && cv.isConnected) drawIx(ixc, it0, it, X, n, pW, axW); });
+  }
+}
+// ── 지수 칸(2026-12-04 사용자 요청): 종목이 시장 지수와 어떻게 달리 움직였는지 같은 날짜 축으로 본다 ──
+// 검은 선 = 지수 종가, 초록 = 50일 단순이동평균, 보라 = 150일 단순이동평균. 지수가 150일선 아래인데 종목 RS선이 신고가면
+// 시장이 약할 때 버틴 종목이다(걸러 보기 '지수 약세 속 RS선 신고가').
+let MAC = null, MACP = null;
+function loadMacro(){
+  if (!MACP) MACP = fetch(`${DATA}macro.json?t=${encodeURIComponent(META.updated)}`).then(r => r.json()).then(d => {
+    const m = {}; d.sections.forEach(s => s.items.forEach(x => { unpack(x); m[x.y] = x; })); return (MAC = m);
+  }).catch(() => { MACP = null; return null; });
+  return MACP;
+}
+const IXC = "#16181d", S50C = "#16a34a", S150C = "#7c3aed";
+function ixSeries(b){
+  if (!b._ix){
+    const sm = k => b.c.map((_, i) => sma(b.c, k, i));
+    b._ix = {at: Object.fromEntries(b.d.map((d, i) => [d, i])), s50: sm(50), s150: sm(150)};
+  }
+  return b._ix;
+}
+function drawIx(cv, it0, it, X, n, pW, axW){
+  const b = MAC && MAC[it0.bs];
+  const dpr = Math.min(window.devicePixelRatio || 1, 3), W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  if (!b || !b.d) return;
+  const S = ixSeries(b), pick = [];
+  // 종목의 날마다 같은 날(없으면 그 전 거래일) 지수 위치
+  let j = -1;
+  for (let i = 0; i < n; i++){ const d = it.d[i]; while (j + 1 < b.d.length && b.d[j + 1] <= d) j++; pick.push(j >= 0 ? j : null); }
+  const vals = [];
+  pick.forEach(k => { if (k == null) return; [b.c[k], S.s50[k], S.s150[k]].forEach(v => { if (v != null) vals.push(v); }); });
+  if (!vals.length) return;
+  let a = Math.min(...vals), c = Math.max(...vals); const pad = (c - a) * 0.08 || 1; a -= pad; c += pad;
+  const top = 4, h = H - 8, Y = v => top + (c - v) / (c - a) * h;
+  g.strokeStyle = "#e3e5ea"; g.lineWidth = 1; g.strokeRect(0.5, 0.5, pW - 1, H - 1);
+  g.lineWidth = 1.3; g.lineJoin = "round";
+  [[S.s150, S150C], [S.s50, S50C], [b.c, IXC]].forEach(([arr, col]) => {
+    g.strokeStyle = col; g.beginPath(); let on = false;
+    pick.forEach((k, i) => { const v = k == null ? null : arr[k]; if (v == null){ on = false; return; } on ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); on = true; });
+    g.stroke();
+  });
+  const k = pick[n - 1], last = k == null ? null : b.c[k], s150 = k == null ? null : S.s150[k];
+  g.font = "600 12px -apple-system,BlinkMacSystemFont,sans-serif"; g.textAlign = "left"; g.textBaseline = "top";
+  const weak = last != null && s150 != null && last < s150;
+  g.fillStyle = "#6b7280"; g.fillText((it0.rb || "지수") + (s150 == null ? "" : weak ? " · 150일선 아래" : " · 150일선 위"), 7, 3);
+  if (last != null){
+    g.fillStyle = weak ? DNW : UPW; g.fillText(fmt(last, last >= 1000 ? 0 : 2), pW + 5, 3);
+    if (s150 != null){ g.font = "12px -apple-system,BlinkMacSystemFont,sans-serif"; g.fillStyle = "#6b7280"; g.fillText(((last / s150 - 1) * 100).toFixed(1) + "%", pW + 5, 19); }
+  }
 }
 // 거래대금 칸: 막대 = 그날 종가 × 거래량(오른 날 빨강, 내린 날 파랑), 주황 선 = 20일 평균(1년 치 전체로 구해 보이는 기간만)
 const TVC = "#d97706";
@@ -605,7 +668,16 @@ function drawTv(g, it0, it, X, n, bw, pW, top, tvH, tgap){
   if (last != null){ g.fillStyle = "#374151"; g.fillText(money(last), pW + 5, top + 18); }
 }
 // RS선 칸: 선이 오르면 시장보다 강해지는 중. 점선은 1년 중 RS선 최고 자리, 파란 점은 오늘이 그 신고가일 때.
-const RSC = "#1d4ed8", RSC_HOT = "#ea580c", RSC_LOW = "#a3a9b5", RSC_OLD = "#9db4e8";
+const RSC = "#1d4ed8", RSC_HOT = "#ea580c", RSC_LOW = "#a3a9b5", RSC_OLD = "#9db4e8", RSDOT = "#e11d48";
+const RS_TOP_MIN = 120;
+function rsTops(it){
+  if (!it._rst){
+    const a = it.rl || [], out = new Array(a.length).fill(false); let mx = -Infinity, k = 0;
+    for (let i = 0; i < a.length; i++){ if (a[i] == null) continue; if (k >= RS_TOP_MIN && a[i] >= mx) out[i] = true; if (a[i] > mx) mx = a[i]; k++; }
+    it._rst = out;
+  }
+  return it._rst;
+}
 // RS 80 이상 연속 유지 일수(오늘부터 거꾸로). 기록(rg) 전체가 80 이상이면 기록 길이를 돌려준다. 기록이 없으면 null
 const rsStreak = it => { const rg = it.rg; if (!rg || !rg.length) return null; let k = 0; for (let i = rg.length - 1; i >= 0 && rg[i] >= 80; i--) k++; return k; };
 const streakTxt = it => { const k = rsStreak(it); return k == null || k < 1 ? "" : k >= it.rg.length ? `80 이상 ${k}일+` : `80 이상 ${k}일째`; };
@@ -632,6 +704,9 @@ function drawRs(g, it0, it, rl, X, n, pW, top, rsH, rgap){
     g.strokeStyle = colAt(i); g.beginPath(); g.moveTo(X(i - 1), Y(rl[i - 1])); g.lineTo(X(i), Y(rl[i])); g.stroke();
   }
   g.lineCap = "butt";
+  // 지난날 RS선 1년 신고가 자리(2026-12-04): 그날까지 저장된 RS선 가운데 최고. 앞쪽 120거래일은 비교할 기간이 짧아 찍지 않는다
+  { const tops = rsTops(it0); g.fillStyle = RSDOT;
+    for (let i = 0; i < n - 1; i++) if (tops[off + i] && rl[i] != null){ g.beginPath(); g.arc(X(i), Y(rl[i]), 2.3, 0, Math.PI * 2); g.fill(); } }
   if (it0.rsh && rl[n - 1] != null){ g.fillStyle = RSC; g.beginPath(); g.arc(X(n - 1), Y(rl[n - 1]), 3.2, 0, Math.PI * 2); g.fill(); }
   if (it0.rs != null){
     g.font = "700 12px -apple-system,BlinkMacSystemFont,sans-serif"; g.fillStyle = it0.rs >= RS_HOT ? RSC_HOT : it0.rs >= 80 ? RSC : "#4b5563";
@@ -813,6 +888,7 @@ const pct = v => (v > 0 ? "+" : "") + v.toFixed(1) + "%";
 // RS 등급 옆 20거래일 변화: 5 이상 움직였을 때만 ▲▼ 숫자를 붙인다
 // RS 95 이상은 반짝 테마로 한꺼번에 튄 경우가 많아 주의 표시만 붙인다(2026-11-28 사용자 요청)
 const RS_HOT = 95;
+const erNum = (it, k) => it.er && typeof it.er[k] === "number" ? it.er[k] : null;
 const rsArrow = it => it.rsd >= 5 ? " ▲" + it.rsd : it.rsd <= -5 ? " ▼" + (-it.rsd) : "";
 // 정렬 기준. key 가 클수록 앞. val 은 카드·표에 보일 값. 값이 없는 종목은 맨 뒤로 간다.
 const SORTS = [
@@ -834,6 +910,10 @@ const SORTS = [
   // 추세추종(2026-11-21 사용자 요청). dd = 처음 눌렀을 때 방향(작을수록 좋은 기준은 낮은 순)
   {id:"tt", g:"추세", name:"추세 점수(미너비니)", lab:"추세", key:it => it.m.tt, val:it => it.m.tt + "/8"},
   {id:"ph", g:"추세", name:"52주 고점 대비", lab:"고점 대비", key:it => it.ph, val:it => pct(it.ph)},
+  // 저가대비·실적(2026-12-04)
+  {id:"pl", g:"추세", name:"52주 저가대비", lab:"저가대비", key:it => it.plr != null ? it.pl : null, val:it => pct(it.pl) + " · 상위 " + it.plr + "%"},
+  {id:"es", g:"실적", name:"최근 분기 매출 증가율", lab:"매출", key:it => erNum(it, "s"), val:it => pct(it.er.s)},
+  {id:"eo", g:"실적", name:"최근 분기 영업이익 증가율", lab:"영업이익", key:it => erNum(it, "o"), val:it => pct(it.er.o)},
   {id:"ext", g:"추세", name:"50일선 이격도", lab:"50일선", key:it => it.m.ext, val:it => pct(it.m.ext)},
   {id:"vc", g:"추세", name:"변동성 수축", lab:"수축", key:it => it.m.vc, val:it => Math.round(it.m.vc) + "%", dd:"asc"},
   {id:"ud", g:"추세", name:"매집 비율", lab:"매집", key:it => it.m.ud, val:it => it.m.ud.toFixed(2)},
@@ -846,9 +926,10 @@ const SORTS = [
 // 홍콩달러는 달러에 묶여 있어(달러당 7.75~7.85) 7.8로 두고, 유로·스위스프랑은 매크로 탭에 환율이 없어 환산하지 않는다.
 let FX = null, FXP = null;
 function loadFx(){
-  if (!FXP) FXP = fetch(`${DATA}macro.json?t=${encodeURIComponent(META.updated)}`).then(r => r.json()).then(d => {
+  if (!FXP) FXP = loadMacro().then(m => {
+    if (!m) throw new Error("매크로 자료 없음");
     const last = {};
-    d.sections.forEach(s => s.items.forEach(x => { last[x.y] = x.c[x.c.length - 1]; }));
+    Object.values(m).forEach(x => { last[x.y] = x.c[x.c.length - 1]; });
     if (last["KRW=X"] > 0) FX = {USD: 1, KRW: last["KRW=X"], JPY: last["JPY=X"], CNY: last["CNY=X"], TWD: last["TWD=X"], HKD: 7.8};
     if (!FX) FXP = null;
     return FX;
@@ -874,6 +955,8 @@ const CONDS = [
   ["r20","RS 80 20일 유지",it => rsStreak(it) >= 20],
   ["r50","RS 80 50일 유지",it => rsStreak(it) >= 50],
   ["rsh","RS선 신고가",it => !!it.rsh],
+  ["rsw","지수 약세 속 RS선 신고가",it => !!(it.rsh && it.bw)],
+  ["ac","실적 가속",it => !!(it.er && it.er.ac)],
   ["ia","인더스트리 액션",it => !!it.ia],
   ["v2","거래량 2배 이상",it => it.m.vr >= 2],
   ["up","5% 급등",it => it.chg >= 5,"dn"],["dn","5% 급락",it => it.chg <= -5,"up"],
@@ -892,6 +975,13 @@ const DEF = {
   hz: "52주 신고가권: 이미 52주 신고가를 뚫고 올라가는 종목입니다. 최근 20거래일(약 한 달) 안에 1년 최고 종가를 새로 찍었고, 오늘 종가가 그 고점에서 5% 안쪽에 있습니다. 오늘 신고가를 찍은 종목과 신고가 행진 중에 잠깐 눌린 종목이 함께 걸립니다. 정렬을 '신고가 후 며칠' 낮은 순으로 두면 신고가를 가장 최근에 찍은 종목부터 나옵니다.",
   rs8: "RS 80 이상인 종목만 남깁니다. 차트북 종목 가운데 시장보다 강한 상위 20%입니다. 나라마다 자기 시장 지수(코스피·코스닥·S&P500·닛케이·가권·항셍·상하이)와 비교한 점수라, 장세가 다른 나라 종목끼리도 바로 비교할 수 있습니다.",
   rsh: "RS선(종목 종가 ÷ 상장 시장 지수)이 오늘 지난 1년 중 가장 높습니다. 주가는 아직 신고가가 아니어도 시장보다 강해졌다는 뜻이라, 주도주가 될 종목이 여기서 먼저 드러나는 경우가 많습니다.",
+  rsw: "상장 시장 지수가 150일 단순이동평균 아래(약세)인데, 이 종목의 RS선(종목 ÷ 지수)은 오늘 1년 최고입니다. 시장이 빠질 때 덜 빠지거나 버틴 종목이라, 시장이 돌아서면 먼저 치고 나가는 주도주 후보가 여기서 많이 나옵니다. 차트 아래 지수 칸에서 지수가 보라색 150일선 아래에 있는지 함께 볼 수 있습니다.",
+  ac: "실적 가속: 최근 분기와 직전 분기 모두 매출·영업이익이 1년 전 같은 분기보다 늘었고, 최근 분기 증가율이 직전 분기보다 더 큽니다. 성장이 빨라지는 회사라 주가 추세가 길게 이어질 근거가 됩니다. 실적은 야후 파이낸스 분기 재무(연결)로 계산하고, 직전 분기의 1년 전 값이 아직 쌓이지 않은 종목은 판정하지 않습니다.",
+  rp: "RS선(종목 ÷ 상장 시장 지수)의 1·3·6·12개월(21·63·126거래일·1년) 변화를 기간마다 따로 차트북 전체 종목 안에서 1~99로 줄 세운 값입니다. 네 숫자가 고르게 높으면 꾸준히 강한 종목이고, 1개월만 낮으면 최근 힘이 빠지는 중, 1개월만 높으면 최근 들어 강해지기 시작한 종목입니다.",
+  pl: "오늘 종가 ÷ 최근 1년 최저 종가 − 1, 그리고 그 값이 차트북 전체 종목 가운데 상위 몇 %인지입니다. 52주 고점 대비만 보면 바닥에서 막 올라온 종목과 이미 몇 배 오른 주도주가 똑같이 보이는데, 저가대비 순위를 함께 보면 둘이 갈립니다. 미너비니 템플릿은 저점보다 30% 이상 위를 조건으로 둡니다.",
+  er: "최근 두 분기의 매출·영업이익·순이익을 1년 전 같은 분기와 비교한 증가율입니다(야후 파이낸스 분기 재무, 연결). 흑자에서 적자로 바뀌면 '적전', 적자에서 흑자로 바뀌면 '흑전', 둘 다 적자면 '적지'로 씁니다. 결산 달이 3·6·9·12월이 아닌 회사는 '7월 결산'처럼 결산 달로 적습니다. 직전 분기 줄은 1년 전 값이 캐시에 쌓인 뒤부터 나옵니다.",
+  eo: "최근 분기 영업이익이 1년 전 같은 분기보다 몇 % 늘었는지로 줄 세웁니다. 흑전·적전처럼 비율을 낼 수 없는 종목은 맨 뒤로 갑니다.",
+  es: "최근 분기 매출이 1년 전 같은 분기보다 몇 % 늘었는지로 줄 세웁니다.",
   ia: "이 종목이 속한 업종이 시장 상황판(한국·미국·일본 세부 산업 강도 순위)에서 상위 25% 안에 있습니다. 상황판은 업종마다 차트북보다 많은 종목으로 5·20·60일 수익률을 비교해 순위를 매깁니다. 딱지에는 업종 이름, 순위, 상위권에 머문 거래일 수가 나오고, 5거래일 이내에 새로 들어왔으면 '새로'가 붙습니다. 상황판에 없는 종목(중국·대만 전부, 미국 일부)은 판정하지 않습니다.",
   v2: "오늘 거래량이 직전 20거래일 평균 거래량의 2배 이상입니다.",
   up: "오늘 종가가 직전 거래일 종가보다 5% 이상 올랐습니다.",
@@ -998,6 +1088,9 @@ const TIP = {
     else if (it.rs >= 80) lines.push("· 80~95 사이라 지금 보기 좋은 구간입니다.");
     return lines.join("\n") + "\n\n" + DEF.rs;
   },
+  rp: it => `RS선의 기간별 등급은 1개월 ${it.rp[0] ?? "–"}, 3개월 ${it.rp[1] ?? "–"}, 6개월 ${it.rp[2] ?? "–"}, 12개월 ${it.rp[3] ?? "–"}입니다(99가 가장 강함).\n\n` + DEF.rp,
+  pl: it => `오늘 종가가 1년 최저 종가보다 ${pct(it.pl)} 위에 있고, 차트북 종목 가운데 상위 ${it.plr}%입니다.\n\n` + DEF.pl,
+  er: it => [it.er, it.er.p].filter(Boolean).map(r => `${r.q}: 매출 ${erTxt(r.s)}, 영업이익 ${erTxt(r.o)}, 순이익 ${erTxt(r.n)}`).join("\n") + "\n(1년 전 같은 분기 대비)",
   vr: it => `오늘 거래량이 직전 20거래일 평균의 ${it.m.vr.toFixed(1)}배입니다. 평소보다 거래가 몰렸다는 뜻입니다.`,
   // 새 신호·숫자 줄(2026-11-23). 숫자 뒤 조사가 받침에 따라 갈리지 않게 '입니다'나 괄호로 끝맺는다
   pp: it => "오늘 포켓 피봇이 나왔습니다.\n\n" + DEF.pp,
@@ -1022,6 +1115,22 @@ const TIP = {
         : m.vr50 < 0.7 ? "평소보다 거래가 크게 줄었습니다. 베이스 안에서 이렇게 마르면 팔 사람이 줄었다는 뜻으로 봅니다."
         : "평소 수준의 거래량입니다."); },
 };
+// 실적 줄: 분기 · 매출 · 영업이익 · 순이익(1년 전 같은 분기 대비). 늘면 빨강, 줄면 파랑
+const erTxt = v => v == null ? "–" : typeof v === "number" ? pct(v) : v;
+const erCls = v => typeof v === "number" ? (v > 0 ? "pu" : v < 0 ? "pd" : "") : v === "흑전" ? "pu" : v === "적전" || v === "적지" ? "pd" : "";
+function erBox(it){
+  const box = document.createElement("div"); box.className = "er";
+  [it.er, it.er.p].filter(Boolean).forEach(r => {
+    const row = document.createElement("div");
+    row.appendChild(span("q", r.q, DEF.er));
+    [["매출", r.s], ["영업이익", r.o], ["순이익", r.n]].forEach(([lab, v]) => {
+      const s2 = document.createElement("span"), b = document.createElement("b");
+      s2.textContent = lab + " "; b.textContent = erTxt(v); b.className = erCls(v); s2.appendChild(b); row.appendChild(s2);
+    });
+    box.appendChild(row);
+  });
+  return box;
+}
 // 카드는 처음엔 빈 껍데기만 만든다(높이는 .card 의 contain-intrinsic-size 로 어림). 화면 가까이 오면 fillCard 가 속을 채운다.
 // 누를 때마다 카드 수백~천여 장의 딱지·숫자 줄을 한꺼번에 다시 만들던 것이 버벅임의 큰 원인이었다(2026-11-24)
 function card(it, idx, rank, now){
@@ -1039,11 +1148,14 @@ function fillCard(el){
     `<div class="hd"><div class="nr"><div class="nm"></div><div class="px">${fmt(lastOf(it.c), pd)}${YIELD.has(it.y) ? "%" : ""}<i class="pill ${it.chg >= 0 ? "up" : "dn"}">${sign(it.chg,1)}</i></div></div>` +
     `<div class="biz"></div><div class="bd"></div></div>` +
     `<canvas data-i="${idx}"${it.rl || hasTv(it) ? ` class="${[it.rl ? "rl" : "", hasTv(it) ? "tv" : ""].join(" ").trim()}"` : ""}></canvas>` +
+    (it.bs && it.rl ? `<canvas class="ixc"></canvas>` : "") +
     `<div class="lg"><span>지수이동평균(EMA)</span>${EMA.map(([k,c]) => `<span class="lw"><i style="border-color:${c}"></i>${k}일</span>`).join("")}` +
     `<span class="lw">거래량 <i class="bx" style="background:${UP}"></i>오른 날 <i class="bx" style="background:${DN}"></i>내린 날</span>` +
     (it.v.some(v => v > 0) ? `<span class="lw"><i style="border-color:${VAC}"></i>50일 평균</span>` : "") +
     (it.k && it.v.some(v => v > 0) ? `<span class="lw lpp"><i class="pp"></i>포켓 피봇</span>` : "") +
     (hasTv(it) ? `<span class="lw ltv">거래대금(${ccy(it.y)[1]}) <i style="border-color:${TVC}"></i>20일 평균</span>` : "") +
+    (it.rl ? `<span class="lw"><i class="pp" style="background:${RSDOT}"></i>RS선 1년 신고가</span>` : "") +
+    (it.bs && it.rl ? `<span class="lw">${it.rb || "지수"} <i style="border-color:${IXC}"></i>종가 <i style="border-color:${S50C}"></i>50일선 <i style="border-color:${S150C}"></i>150일선</span>` : "") +
     `<span class="lr">${+ld.slice(2,4)}/${+ld.slice(4,6)} 종가 기준</span></div>`;
   const lpp = el.querySelector(".lpp"); if (lpp) lpp.title = DEF.pp;
   const nm = el.querySelector(".nm");
@@ -1075,18 +1187,23 @@ function fillCard(el){
   if (it.rs != null && EFF !== "rs" && EFF !== "rs895") bd.appendChild(span((hot ? "rw" : it.rs >= 80 || it.rsh ? "rh" : "") + (nrs ? " nw" : ""), "RS " + it.rs + (hot ? " ⚠" : "") + rsArrow(it) + (streakTxt(it) ? " · " + streakTxt(it) : "") + (it.rsh ? " · " + rsTxt : ""),
     TIP.rs(it) + (it.rsh ? "\n\n" + rsDef : "")));
   else if (it.rsh) bd.appendChild(span(nrs ? "rh nw" : "rh", "RS선 " + rsTxt, rsDef));
+  if (it.er && it.er.ac) bd.appendChild(span("ac", "실적 가속", TIP.er(it) + "\n\n" + DEF.ac));
+  if (it.rsh && it.bw) bd.appendChild(span("iw", "지수 약세 속 RS 신고가", DEF.rsw));
   if (it.m.vr >= 2 && EFF !== "vr") bd.appendChild(span("vh", "거래량 " + it.m.vr.toFixed(1) + "배", TIP.vr(it)));
   if (it.stale) bd.appendChild(span("st", "갱신 실패, 이전 자료", "이번 갱신 때 이 종목의 일봉을 받지 못해 직전 회차 자료를 그대로 보여 줍니다."));
   // 숫자 줄(종목만): 하루 변동폭, 10일 저점·50일선까지 거리, 거래대금. 누르면 그 종목 값이 든 풀이가 나온다
   if (it.k){
     const kv = document.createElement("div"), m = it.m; kv.className = "kv";
     const add = (lab, val, tip, cls) => { const s = span(cls, lab + " ", tip), b = document.createElement("b"); b.textContent = val; s.appendChild(b); kv.appendChild(s); };
+    if (it.rp) add("RS 1·3·6·12개월", it.rp.map(v => v == null ? "–" : v).join("·"), TIP.rp(it));
+    if (it.plr != null) add("저가대비", pct(it.pl) + " · 상위 " + it.plr + "%", TIP.pl(it));
     if (m.adr != null) add("하루 변동", m.adr.toFixed(1) + "%", TIP.adr(it));
     if (m.sd != null) add("10일 저점", m.sd.toFixed(1) + "% 아래", TIP.sd(it), m.sd > 10 ? "far" : "");
     if (m.s50){ const d = (m.s50 / lastOf(it.c) - 1) * 100; add("50일선", Math.abs(d).toFixed(1) + "% " + (d <= 0 ? "아래" : "위"), TIP.d50(it)); }
     if (m.vr50 != null) add("거래량", "50일 평균 " + m.vr50.toFixed(1) + "배", TIP.v50(it), m.vr50 >= 1.4 ? "hv" : "");
     if (m.tv != null) add("거래대금", money(m.tv) + " " + ccy(it.y)[1], TIP.tv(it));
     if (kv.children.length) el.querySelector(".hd").appendChild(kv);
+    if (it.er) el.querySelector(".hd").appendChild(erBox(it));
   }
   // 딱지 줄 오른쪽 끝: TradingView 차트를 새 창으로(자료에 tv 기호가 있을 때만. 2026-11-23 저녁 갱신 전 자료에는 없다)
   if (it.tv){
@@ -1709,7 +1826,7 @@ function panel(){
       const [k, , f, , sg] = cd;
       if (sg) return;   // 새로 생긴 신호는 아래 묶음에
       // RS·거래량이 없는 탭(매크로)에서는 그 단추를 숨긴다. 인더스트리 액션은 매크로만 빼고 늘 보인다(0개여도)
-      if (!all.some(f) && !ST.c.includes(k) && (k === "rs8" || k === "rs895" || k === "r20" || k === "r50" || k === "rsh" || k === "v2" || k === "tt" || k === "hi" || k === "hz")) return;
+      if (!all.some(f) && !ST.c.includes(k) && (k === "rs8" || k === "rs895" || k === "r20" || k === "r50" || k === "rsh" || k === "rsw" || k === "ac" || k === "v2" || k === "tt" || k === "hi" || k === "hz")) return;
       if (k === "ia" && CUR === "macro" && !ST.c.includes(k)) return;
       one(wc, cd);
     });
@@ -1752,11 +1869,12 @@ function panel(){
     const wn = document.createElement("small"); wn.className = "optn"; wn.textContent = "탭 전체 한 줄로 보면 섹터 구분 없이 순위를 매깁니다."; pn.appendChild(wn);
     let w = null, g = null;
     const NOTE = {"기간 수익률": "그 기간 전 종가 대비", "강도": "RS는 전체 종목 안의 1~99 등급(80~95가 적정, 95 이상은 ⚠ 주의), 거래량은 오늘 ÷ 20일 평균, 거래대금은 원화로 바꿔 비교",
-                  "추세": "추세추종용 · 누르면 맨 위 '지금' 칸에 계산법이 나옵니다", "변동·손절": "손절 자리를 정할 때 · 누르면 맨 위 '지금' 칸에 계산법이 나옵니다"};
+                  "추세": "추세추종용 · 누르면 맨 위 '지금' 칸에 계산법이 나옵니다", "변동·손절": "손절 자리를 정할 때 · 누르면 맨 위 '지금' 칸에 계산법이 나옵니다",
+                  "실적": "최근 분기, 1년 전 같은 분기 대비 · 야후 파이낸스 분기 재무"};
     SORTS.forEach(x => {
       if (((x.id === "rs" || x.id === "rs895" || x.id === "rsd") && noRs) || (x.id === "vr" && noVol)) return;
       // 종목에만 있는 값(추세·변동·손절, 거래대금)은 그런 종목이 없는 탭(매크로)에서 숨긴다. 거래대금은 환율을 받기 전이라 원래 값으로 본다
-      if ((x.hide && EFF !== x.id) || (x.key && (x.g === "추세" || x.g === "변동·손절") && !all.some(it => has(x, it)))) return;
+      if ((x.hide && EFF !== x.id) || (x.key && (x.g === "추세" || x.g === "변동·손절" || x.g === "실적") && !all.some(it => has(x, it)))) return;
       if (x.fx && !all.some(it => it.m.tv != null)) return;
       if (x.g !== g){ g = x.g; w = group(g || "기준", NOTE[g] || ""); }
       btn(w, x.name, EFF === x.id, () => { if (ST.s !== x.id) ST.d = x.dd || "desc"; ST.s = x.id; if (x.fx && !FX){ const t0 = TAB; loadFx().then(() => { if (TAB === t0) apply(); }); } else apply(); });
@@ -1913,7 +2031,7 @@ $("sq").addEventListener("keydown", ev => {
 document.addEventListener("keydown", ev => { if (ev.key === "/" && $("srch").hidden && document.activeElement.tagName !== "INPUT"){ ev.preventDefault(); sopen(); } });
 // 딱지(.bd span)·표의 RS 칸을 누르면 그 풀이(title)를 아래 상자에 띄운다. 다시 누르거나 아무 데나 누르면 닫힌다.
 document.addEventListener("click", ev => {
-  const tg = ev.target.closest && ev.target.closest(".bd span[title], .kv span[title], .lg span[title], .sgi[title], .tr .s[title], .biz .tg[title]"), tip = $("tip");
+  const tg = ev.target.closest && ev.target.closest(".bd span[title], .kv span[title], .er span[title], .lg span[title], .sgi[title], .tr .s[title], .biz .tg[title]"), tip = $("tip");
   if (!tg){ tip.hidden = true; return; }
   ev.stopPropagation();
   if (!tip.hidden && tip.dataset.for === tg.title){ tip.hidden = true; return; }
