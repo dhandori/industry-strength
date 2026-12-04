@@ -109,7 +109,8 @@ SOURCE = {"cpi": ["CPIAUCSL"], "core_cpi": ["CPILFESL"], "core_pce": ["PCEPILFE"
           "unrate": ["UNRATE", "SAHMREALTIME"], "payrolls": ["PAYEMS"], "claims": ["ICSA"],
           "cont_claims": ["CCSA"], "vu": ["JTSJOL", "UNEMPLOY"]}
 # 관측일이 이보다 오래되면 '늦음 의심'(발표가 늦거나 수집이 멈춘 것). 월별 지표는 관측 달 1일 기준이라 넉넉히 잡는다.
-MAX_AGE = {"cpi": 50, "core_cpi": 50, "core_pce": 95, "unrate": 75, "payrolls": 75,
+# 2026-12-04: CPI는 다음 달 10~15일 발표(관측 달 1일에서 70~75일 뒤)라 50일이면 매달 20일쯤부터 발표일까지 헛경고가 났다 → 80일.
+MAX_AGE = {"cpi": 80, "core_cpi": 80, "core_pce": 95, "unrate": 75, "payrolls": 75,
            "claims": 14, "cont_claims": 21, "vu": 100}
 
 
