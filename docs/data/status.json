@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-08 04:50 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/47903950398",
+ "updated_at": "2026-12-08 05:58 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/47917501347",
  "trigger": "schedule",
  "markets": {
   "KR": {
@@ -29,26 +29,26 @@
     "got": 313,
     "filled": 0,
     "fixed": [
-     "__bench2__ 654.4→642.4",
-     "__sec_XLK 160.8→156.5",
-     "__sec_XLB 52.59→51.75",
-     "__sec_XLI 170.6→166.9",
+     "__bench2__ 654.4→643.5",
+     "__sec_XLK 160.8→156.9",
+     "__sec_XLB 52.59→51.77",
+     "__sec_XLI 170.6→166.8",
      "__sec_XLY 119.9→117.3",
      "__sec_XLC 108→110.2",
-     "NVDA 138.8→129.4",
-     "AVGO 317.2→309.2",
-     "AMD 451.1→428",
-     "MRVL 151.9→146.6",
-     "MU 727.1→670.3",
-     "SNDK 102.5→90.7",
-     "STX 543.1→506.8",
-     "WDC 315.6→296.6",
-     "AMAT 321.6→313.1",
-     "LRCX 196.5→190.7",
-     "ACMR 41.62→39.39",
+     "NVDA 138.8→130",
+     "AVGO 317.2→309.7",
+     "AMD 451.1→427.1",
+     "MRVL 151.9→146.3",
+     "MU 727.1→673.1",
+     "SNDK 102.5→90.52",
+     "STX 543.1→507.8",
+     "WDC 315.6→298.1",
+     "AMAT 321.6→311.5",
+     "LRCX 196.5→190.9",
+     "ACMR 41.62→39.63",
      "KLAC 145.6→140.5",
-     "NVMI 326.2→321.2",
-     "ONTO 188.8→178.3"
+     "ONTO 188.8→178.2",
+     "CAMT 99.21→95.37"
     ]
    }
   },
