@@ -79,8 +79,19 @@ def epoch():
 # ---------- 뉴스: 구글 뉴스 검색에서 매출 숫자 자동 판독
 NEWS_Q = ['{c} "run rate"', '{c} "annualized revenue"', '{c} ARR revenue billion', '{c} quarterly revenue billion',
           '{c} quarter revenue', '{c} Q1 OR Q2 OR Q3 OR Q4 revenue']
-TRUST = ("Reuters", "Bloomberg", "CNBC", "Financial Times", "FT", "The Wall Street Journal", "WSJ", "The Information",
-         "TechCrunch", "Axios", "The New York Times", "Yahoo Finance", "Fortune", "The Verge", "Business Insider")
+# 한 곳만 보도해도 채택하는 원 보도 매체. 남의 기사를 다시 싣는 곳(Yahoo Finance·Business Insider 등)은 두 곳 이상이 보도해야
+# 채택한다(2026-12-09). 매체 이름은 정확히 같을 때만 맞춘다('FT'가 'Microsoft'에 걸리지 않게).
+TRUST = ("Reuters", "Bloomberg", "Bloomberg.com", "CNBC", "Financial Times", "FT", "The Wall Street Journal", "WSJ",
+         "The Information", "The New York Times", "NYT")
+TRUST_LOW = {t.lower() for t in TRUST}
+# 같은 묶음 안에서 링크를 고를 때의 순서(원 보도 매체 먼저)
+LINK_RANK = ("The Information", "The Wall Street Journal", "WSJ", "Bloomberg", "Bloomberg.com", "Reuters", "Financial Times", "FT",
+             "The New York Times", "CNBC")
+# 제목의 주어가 이 회사인지: 앞머리('Exclusive:' 등)를 뺀 제목이 회사 이름이나 'ChatGPT maker OpenAI' 꼴로 시작해야 한다.
+# 2026-12-09: 'Perplexity CEO touts $1B run rate, jabs at Anthropic' 이 Anthropic 매출 10억 달러로 잡혀 알림까지 나갔다.
+LEAD = re.compile(r"^\W*(?:(?:exclusive|report|breaking|sources?|update|scoop)\s*[:|\-–—]\s*)*"
+                  r"(?:(?:chatgpt|claude|ai)[- ](?:maker|developer|creator|parent|startup|lab|giant)\s+|ai (?:startup|lab|giant|firm|company)\s+)?", re.I)
+SAID = re.compile(r"\b(said to|is said|reportedly|sources? say|source says|people familiar)\b", re.I)
 SKIP = re.compile(r"valu(e|ation|ed|es)|less than|more than previously|below|above|behind|gap|lead|ahead of|loss|lost|burn|spend|"
                   r"compute|deal|contract|raise|funding|round|invest|stock|buy|profit|winner|lower than|higher than|trails|short of|"
                   r"\bby (?:us)?\$|\bcut\b|slash|drop|fall|decline|estimate|margin|income|ad business|\bads?\b|advertis|segment|division|unit\b|codex|claude code|chatgpt plus|in focus|haul", re.I)
@@ -117,7 +128,14 @@ QN = {"1": "first", "2": "second", "3": "third", "4": "fourth"}
 HEADS = []   # 이번 수집에서 본 모든 제목(분기 실적 핵심 보도를 고를 때 쓴다)
 
 
-def news():
+def subject_is(c, head):
+    rest = head[LEAD.match(head).end():]
+    return rest.lower().startswith(c.lower())
+
+
+def news(ref=None):
+    """ref: Epoch 런레이트 표({회사: [{date, report_date, usd}]}). 그 회사가 이미 알려진 값의 절반도 안 되는 런레이트는
+    다른 회사 숫자를 잘못 읽은 것으로 보고 버린다."""
     out = []
     for c in MAIN:
         seen = set()
@@ -139,7 +157,7 @@ def news():
                 link = re.search(r"<link>(.*?)</link>", it)
                 if c in pos and min(pos, key=pos.get) == c:
                     HEADS.append({"company": c, "date": day, "title": head.strip(), "outlet": outlet.strip(), "link": link.group(1) if link else ""})
-                if c not in pos or min(pos, key=pos.get) != c:
+                if c not in pos or min(pos, key=pos.get) != c or not subject_is(c, head):
                     continue
                 if re.search(r"run[- ]rate|annuali[sz]ed|\barr\b|recurring", low):
                     metric = "run"
@@ -152,28 +170,52 @@ def news():
                 am = pick_amt(head) if metric == "quarter" else AMT.search(head)
                 if not am:
                     continue
+                src = re.search(r'<source url="([^"]+)"', it)
                 qn = re.search(r"\bq([1-4])\b", low) or re.search(r"\b(first|second|third|fourth)[- ]quarter", low)
                 if qn and not qn.group(1).isdigit():
                     qn = type("Q", (), {"group": lambda self, i, v=str(["first", "second", "third", "fourth"].index(qn.group(1)) + 1): v})()
-                out.append({"company": c, "metric": metric, "kind": "target" if PROJ.search(head) else "reported",
+                # 'is said to hit'·'reportedly' 는 전망이 아니라 보도다(2026-12-09: Anthropic 3분기 168억 달러가 전망 줄로 갈라졌다).
+                # 다만 '2027년' 같은 앞날 연도가 있으면 전망으로 둔다.
+                proj = PROJ.search(head) and not (SAID.search(head) and not re.search(r"\b20(2[7-9]|3\d)\b|by (year-end|end of)", low))
+                out.append({"company": c, "metric": metric, "kind": "target" if proj else "reported",
                             "usd": float(am.group(1)) * 1e9, "date": day, "title": head.strip(), "outlet": outlet.strip(),
-                            "link": link.group(1) if link else "", "quarter": f"Q{qn.group(1)}" if qn else None})
+                            "link": link.group(1) if link else "", "site": src.group(1) if src else "",
+                            "quarter": f"Q{qn.group(1)}" if qn else None})
+    # 이미 알려진 값의 절반도 안 되는 런레이트 보도는 버린다(다른 회사 숫자일 가능성이 크다)
+    if ref:
+        def known(c, d):
+            vs = [e["usd"] for e in ref.get(c) or [] if (e.get("report_date") or e["date"]) <= d]
+            return max(vs) if vs else 0
+        out = [x for x in out if not (x["metric"] == "run" and x["date"] and x["usd"] < 0.5 * known(x["company"], x["date"]))]
     # 같은 회사·종류·금액(±3%)·14일 안의 기사는 한 묶음
     out.sort(key=lambda x: x["date"] or "")
     groups = []
     for x in out:
         g = next((g for g in groups if g["company"] == x["company"] and g["metric"] == x["metric"] and g["kind"] == x["kind"]
                   and abs(g["usd"] - x["usd"]) <= 0.03 * g["usd"] and x["date"] and g["date"]
-                  and (datetime.strptime(x["date"], "%Y-%m-%d") - datetime.strptime(g["last"], "%Y-%m-%d")).days <= 14), None)
+                  and (datetime.strptime(x["date"], "%Y-%m-%d") - datetime.strptime(g["date"], "%Y-%m-%d")).days <= 14), None)
         if g:
             g["n"] += 1
             g["last"] = x["date"]
             if x["outlet"] not in g["outlets"]:
                 g["outlets"].append(x["outlet"])
+                g["links"][x["outlet"]] = x["link"]
+            if x["kind"] == "reported" and g["kind"] == "target":
+                g["kind"] = "reported"
         else:
-            groups.append({**x, "n": 1, "last": x["date"], "outlets": [x["outlet"]]})
+            groups.append({**x, "n": 1, "last": x["date"], "outlets": [x["outlet"]], "links": {x["outlet"]: x["link"]}})
+    # 링크는 원 보도 매체 기사를 먼저 쓴다(재게재 기사보다 원문에 가깝다)
+    for g in groups:
+        best = next((o for t in LINK_RANK for o in g["outlets"] if o.lower() == t.lower()), None)
+        if best:
+            g["link"], g["outlet"] = g["links"][best], best
+            g["outlets"] = [best] + [o for o in g["outlets"] if o != best]
+        g.pop("links", None)
     # 분기 기사는 몇 년 몇 분기인지 붙인다(보도일 기준 가장 최근에 끝난 그 분기)
     for g in groups:
+        if g["metric"] == "quarter" and not g["quarter"] and g["date"]:
+            mo = int(g["date"][5:7])
+            g["quarter"] = f"Q{(mo - 1) // 3 or 4}"      # 1~3월 보도는 지난해 4분기
         if g["quarter"] and g["date"]:
             y, mo, qi = int(g["date"][:4]), int(g["date"][5:7]), int(g["quarter"][1])
             g["quarter"] = f"{y if qi * 3 <= mo or qi * 3 - mo < 3 else y - 1}Q{qi}"   # 진행 중인 분기 전망도 올해로
@@ -197,7 +239,7 @@ def news():
         if len(others) >= 2:
             g["corroborated"] = sorted(others)[:6]
     # 기사 두 곳 이상이거나 주요 매체 한 곳이거나(분기 실적은) 다른 매체 보도로 확인되면 채택
-    keep = [g for g in groups if len(g["outlets"]) >= 2 or any(t.lower() in g["outlets"][0].lower() for t in TRUST) or g.get("corroborated")]
+    keep = [g for g in groups if len(g["outlets"]) >= 2 or any(o.lower() in TRUST_LOW for o in g["outlets"]) or g.get("corroborated")]
     return sorted(keep, key=lambda g: g["date"], reverse=True)[:40]
 
 
@@ -945,7 +987,7 @@ def main():
     if data.get("revenue") is not None:
         data["revenue"] = {**data["revenue"], "sec": sec} if sec else data["revenue"]
     try:
-        nw = news()
+        nw = news((data.get("revenue") or {}).get("companies"))
         data["sources"]["news"] = {"ok": True, "fetched_at": data["updated_at"]}
     except Exception as e:  # noqa: BLE001
         print(f"news: 실패 {type(e).__name__}: {e}")
