@@ -1,5 +1,5 @@
 /* AI 시장 탭 (2026-10-26 추가)
-   데이터: docs/data/ai_market.json — scripts/ai_market.py 가 매일 09:20·18:20 KST에 만든다(.github/workflows/ai-market.yml).
+   데이터: docs/data/ai_market.json — scripts/ai_market.py 가 매일 09:20·18:20 KST에 만들고(.github/workflows/ai-market.yml), 매출 기사는 20분마다 다시 확인한다(ai-news-fast.yml).
    매출 = Epoch AI(새 보도가 날 때만 늘어남), 토큰 = OpenRouter(주간, 월요일 마감), 토큰 vs 지출 = Vercel AI Gateway(매일).
    다른 탭(app.js·highs.js·macro.js)과 코드를 섞지 않는다. 공유하는 것은 테마 색과 #tip 뿐이다. */
 (() => {
@@ -545,7 +545,7 @@
       ${s1Box((rv.filings || {}).Anthropic)}
       ${newsQ(rv, Q)}
       ${rowsT ? `<h3 class="ai-h3">분기별 매출과 합계 <span class="sub">작은 글씨 = 전분기 대비 · 비중 = Anthropic : OpenAI · 합계는 두 회사 값이 다 있는 분기만</span></h3><div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>분기</th><th class="num">Anthropic</th><th class="num">OpenAI</th><th class="num">합계</th><th class="num">합계 전분기 대비</th><th class="num">비중</th></tr></thead><tbody>${rowsT}</tbody></table></div>` : ""}
-      <p class="foot-note">막대 아래 두 숫자는 회사별 전분기 대비 증가율(왼쪽 Anthropic, 오른쪽 OpenAI)입니다. 값은 S-1 공시가 있으면 공시를 쓰고, 없으면 여러 매체가 같이 보도한 숫자를 씁니다(‘확인된 보도’는 사람이 출처를 확인해 넣은 값, ‘기사 자동 판독’은 매일 구글 뉴스에서 읽은 값). <b>합계는 참고용</b>입니다. Anthropic은 클라우드 파트너 판매 <b>총액</b>을, OpenAI는 <b>자기 몫</b>만 매출로 잡기 때문에 그대로 더하면 Anthropic 쪽이 커 보입니다. 매일 09:20·18:20 KST에 확인해서 새 분기 실적 보도가 나오면 이 표와 텔레그램 알림에 반영합니다. 보도는 잡혔는데 표에 못 넣었으면 맨 위에 경고가 뜹니다.</p>`)}
+      <p class="foot-note">막대 아래 두 숫자는 회사별 전분기 대비 증가율(왼쪽 Anthropic, 오른쪽 OpenAI)입니다. 값은 S-1 공시가 있으면 공시를 쓰고, 없으면 여러 매체가 같이 보도한 숫자를 씁니다(‘확인된 보도’는 사람이 출처를 확인해 넣은 값, ‘기사 자동 판독’은 매일 구글 뉴스에서 읽은 값). <b>합계는 참고용</b>입니다. Anthropic은 클라우드 파트너 판매 <b>총액</b>을, OpenAI는 <b>자기 몫</b>만 매출로 잡기 때문에 그대로 더하면 Anthropic 쪽이 커 보입니다. 매출 기사는 20분마다 확인해서 새 분기 실적 보도가 나오면 이 표와 텔레그램 알림에 반영합니다. 보도는 잡혔는데 표에 못 넣었으면 맨 위에 경고가 뜹니다.</p>`)}
     </section>`;
   }
 
@@ -962,7 +962,7 @@
     if (!d) return;
     const src = d.sources || {};
     const bad = Object.entries(src).filter(([, v]) => !v.ok).map(([k]) => ({ revenue: "매출", openrouter: "OpenRouter", vercel: "Vercel", news: "뉴스", sec: "SEC 상장 서류", silicon: "Silicon Data" }[k] || k));
-    $("#aiMeta").innerHTML = `갱신 ${esc(d.updated_at)} · 매일 09:20·18:20 KST 자동 수집 · <button type="button" class="lnk" data-aigl>용어 풀이 ↓</button>${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}`;
+    $("#aiMeta").innerHTML = `갱신 ${esc(d.updated_at)} · 매일 09:20·18:20 KST 자동 수집${d.sources?.news?.fetched_at && d.sources.news.fetched_at !== d.updated_at ? ` · 매출 기사 확인 ${esc(d.sources.news.fetched_at)}(20분마다)` : ""} · <button type="button" class="lnk" data-aigl>용어 풀이 ↓</button>${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}`;
     const rv0 = d.revenue || { companies: {}, others: [] }, or = d.openrouter || {}, vc = d.vercel || null;
     // 상장 서류에 런레이트 금액이 실리면 그 회사 선의 마지막 점으로 넣는다(회사 공시라 가장 믿을 만함)
     const rv = { ...rv0, companies: { ...rv0.companies } };

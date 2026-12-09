@@ -133,14 +133,16 @@ def subject_is(c, head):
     return rest.lower().startswith(c.lower())
 
 
-def news(ref=None):
+def news(ref=None, windows=("180d", "2d")):
     """ref: Epoch 런레이트 표({회사: [{date, report_date, usd}]}). 그 회사가 이미 알려진 값의 절반도 안 되는 런레이트는
-    다른 회사 숫자를 잘못 읽은 것으로 보고 버린다."""
+    다른 회사 숫자를 잘못 읽은 것으로 보고 버린다.
+    windows: 구글 뉴스 검색 기간. 180일 검색은 결과가 100건에서 잘려 오늘 나온 기사가 빠질 수 있어서, 최근 2일 검색을 따로
+    한 번 더 한다(2026-12-09 사용자: 최신 자료를 최대한 빨리 확인). 빠른 확인(--news-only)은 2일만 본다."""
     out = []
     for c in MAIN:
         seen = set()
-        for q in NEWS_Q:
-            url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q.format(c=c) + " when:180d", "hl": "en-US", "gl": "US", "ceid": "US:en"})
+        for q, win in ((q, w) for w in windows for q in NEWS_Q):
+            url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q.format(c=c) + f" when:{win}", "hl": "en-US", "gl": "US", "ceid": "US:en"})
             xml = get(url, 30).decode("utf-8", "ignore")
             for it in re.findall(r"<item>(.*?)</item>", xml, re.S):
                 tt = html.unescape(re.search(r"<title>(.*?)</title>", it, re.S).group(1))
@@ -254,6 +256,42 @@ def news(ref=None):
     # 기사 두 곳 이상이거나 주요 매체 한 곳이거나(분기 실적은) 다른 매체 보도로 확인되면 채택
     keep = [g for g in groups if len(g["outlets"]) >= 2 or any(o.lower() in TRUST_LOW for o in g["outlets"]) or g.get("corroborated")]
     return sorted(keep, key=lambda g: g["date"], reverse=True)[:40]
+
+
+def merge_news(prev, fresh):
+    """빠른 확인(최근 2일)에서 잡은 묶음을 앞선 수집의 기사 목록에 더한다. 같은 회사·종류·금액(±3%)에 보도일 14일 안
+    (분기 실적은 같은 분기)이면 같은 묶음으로 보고 매체만 더한다. 앞선 묶음의 첫 보도일은 그대로 둔다."""
+    out = [dict(g, outlets=list(g.get("outlets") or [])) for g in prev or []]
+    for f in fresh:
+        h = next((h for h in out if h.get("company") == f["company"] and h.get("metric") == f["metric"] and h.get("kind") == f["kind"]
+                  and h.get("usd") and abs(h["usd"] - f["usd"]) <= 0.03 * h["usd"] and h.get("date")
+                  and ((f["metric"] == "quarter" and f.get("quarter") and h.get("quarter") == f["quarter"])
+                       or abs((datetime.strptime(f["date"], "%Y-%m-%d") - datetime.strptime(h["date"], "%Y-%m-%d")).days) <= 14)), None)
+        if h:
+            h["outlets"] += [o for o in f["outlets"] if o not in h["outlets"]]
+            h["n"] = len(h["outlets"])
+            h["last"] = max(h.get("last") or h["date"], f.get("last") or f["date"])
+        else:
+            out.append(f)
+    return sorted(out, key=lambda g: g.get("date") or "", reverse=True)[:40]
+
+
+def news_only(dst):
+    """빠른 확인: 기사(최근 2일)만 다시 읽어 기사 목록에 더한다. 나머지 자료는 앞선 수집 그대로 둔다."""
+    prev = json.loads(OUT.read_text(encoding="utf-8"))
+    rv = dict(prev.get("revenue") or {})
+    fresh = news(rv.get("companies"), windows=("2d",))
+    before = {(g["company"], g["metric"], g["kind"], g["date"], round(g["usd"] / 1e8), len(g["outlets"])) for g in rv.get("news") or []}
+    rv["news"] = merge_news(rv.get("news"), fresh)
+    after = {(g["company"], g["metric"], g["kind"], g["date"], round(g["usd"] / 1e8), len(g["outlets"])) for g in rv["news"]}
+    now = datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
+    prev["revenue"] = rv
+    prev.setdefault("sources", {})["news"] = {"ok": True, "fetched_at": now, "mode": "fast"}
+    print(f"빠른 확인 {now}: 최근 2일 묶음 {len(fresh)}개, 바뀐 묶음 {len(after - before)}개")
+    for g in sorted(after - before):
+        print("  새로/늘어남:", g)
+    Path(dst).write_text(json.dumps(prev, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    return bool(after - before)
 
 
 # ---------- 상장 서류: SEC EDGAR
@@ -1063,4 +1101,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--news-only" in sys.argv:
+        a = sys.argv
+        news_only(a[a.index("--out") + 1] if "--out" in a else OUT)
+    else:
+        main()
