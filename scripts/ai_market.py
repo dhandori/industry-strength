@@ -561,8 +561,15 @@ def openrouter(prev):
         ba = by_author.setdefault(a, {"open": 0, "closed": 0, "unknown": 0})
         ba[k] += t
     T = sum(tot.values())
-    # 이 합계가 어느 주인지: 회사별 주간 합계와 가장 가까운 주
-    week = min(ms, key=lambda w: abs(sum(w["ys"].values()) - T))["x"] if ms else None
+    # 이 합계가 어느 주인지: 'view=week' 는 최근 7일 합계라 회사별 주간 합계와 딱 맞지 않는다. 합계가 가장 가까운 주를 고르던
+    # 방식은 2026-12-09 10:03 에 11/30 주 대신 11/09 주를 골라 그 주 오픈웨이트 기록(81.1%)을 73.2%로 덮어썼다.
+    # 그래서 끝난 주 가운데 가장 최근 주로 두고, 앞선 수집보다 이른 주로는 돌아가지 않는다.
+    _today = datetime.now(timezone.utc).date()
+    full = [w["x"] for w in ms if (_today - datetime.strptime(w["x"], "%Y-%m-%d").date()).days >= 7]
+    week = full[-1] if full else None
+    pw = (prev.get("latest") or {}).get("week")
+    if week and pw and week < pw:
+        week = pw
     top = sorted(by_model.items(), key=lambda kv: -kv[1])[:12]
     latest = {"week": week, "total": T,
               "pct": {k: round(v / T * 100, 2) for k, v in tot.items()} if T else {},
