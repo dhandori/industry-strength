@@ -219,6 +219,19 @@ def news(ref=None):
         if g["quarter"] and g["date"]:
             y, mo, qi = int(g["date"][:4]), int(g["date"][5:7]), int(g["quarter"][1])
             g["quarter"] = f"{y if qi * 3 <= mo or qi * 3 - mo < 3 else y - 1}Q{qi}"   # 진행 중인 분기 전망도 올해로
+    # 분기 실적은 같은 회사·같은 분기·비슷한 금액(±3%)이면 날짜가 떨어져도 한 묶음이다. 묶음을 첫 기사 14일로 끊은 뒤
+    # 3분기 168억 달러(10/14)와 170억 달러(11/2·11/17) 보도가 세 줄로 갈라졌다(2026-12-09).
+    merged = []
+    for g in groups:
+        h = next((h for h in merged if g["metric"] == h["metric"] == "quarter" and g.get("quarter") and h.get("quarter") == g["quarter"]
+                  and h["company"] == g["company"] and h["kind"] == g["kind"] and abs(h["usd"] - g["usd"]) <= 0.03 * h["usd"]), None)
+        if h:
+            h["n"] += g["n"]
+            h["last"] = max(h["last"], g["last"])
+            h["outlets"] += [o for o in g["outlets"] if o not in h["outlets"]]
+        else:
+            merged.append(g)
+    groups = merged
     # 나중에 '정정·수정' 기사가 나오면 앞선 숫자는 정정됨으로 표시
     for g in groups:
         for h in groups:
