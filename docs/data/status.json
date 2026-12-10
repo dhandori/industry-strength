@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-10 20:29 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/48535744716",
- "trigger": "schedule",
+ "updated_at": "2026-12-11 06:12 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/48648651226",
+ "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
    "ok": true,
@@ -12,19 +12,19 @@
     "date": "2026-12-10",
     "asked": 358,
     "got": 358,
-    "filled": 1,
+    "filled": 336,
     "fixed": []
    }
   },
   "US": {
    "ok": true,
-   "basis_date": "2026-12-09",
+   "basis_date": "2026-12-10",
    "n": 70,
    "warnings": [
     "최신 가격이 없는 종목 1개: 발라리스"
    ],
    "tradingview": {
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "asked": 316,
     "got": 313,
     "filled": 0,
@@ -40,7 +40,7 @@
     "date": "2026-12-10",
     "asked": 394,
     "got": 394,
-    "filled": 0,
+    "filled": 394,
     "fixed": []
    }
   }
