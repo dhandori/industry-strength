@@ -72,9 +72,9 @@
     const alive = rise.filter((m) => ALIVE.includes(m.it.stage)).length;
     const r = rise.length ? alive / rise.length : 0;
     const q = !rise.length ? ""
-      : r >= 0.5 ? `<p class="fl-q good">강해진 세부 산업 ${rise.length}개 중 <b>${alive}개</b>는 가격도 오르고 있어서, 자금이 실제로 들어오는 <b>진짜 강세</b>에 가깝습니다.</p>`
-      : alive ? `<p class="fl-q mid">강해진 세부 산업 ${rise.length}개 중 가격까지 오르는 곳은 <b>${alive}개</b>뿐입니다. 순환매가 막 시작되는 단계일 수 있어서 <b>추세↑</b> 표시가 붙은 산업부터 보는 편이 낫습니다.</p>`
-      : `<p class="fl-q warn">강해진 세부 산업 ${rise.length}개 모두 가격 추세는 아직 약합니다. 가격이 실제로 올랐다기보다 <b>덜 빠져서</b> 순위만 올라갔을 수 있습니다.</p>`;
+      : r >= 0.5 ? `<p class="fl-q good">강해진 세부 산업 ${rise.length}개 가운데 <b>${alive}개</b>는 가격도 오르고 있어서, 지금 흐름은 자금이 실제로 들어오는 <b>진짜 강세</b>에 가깝습니다.</p>`
+      : alive ? `<p class="fl-q mid">강해진 세부 산업 ${rise.length}개 가운데 가격까지 오르는 산업은 <b>${alive}개</b>뿐입니다. 순환매가 막 시작됐을 수 있으니 <b>추세↑</b> 표시가 붙은 산업부터 보는 편이 낫습니다.</p>`
+      : `<p class="fl-q warn">강해진 세부 산업 ${rise.length}개 모두 아직 가격 추세가 약합니다. 이 산업들은 가격이 실제로 올랐다기보다 다른 산업보다 <b>덜 빠져서</b> 순위만 올라갔을 수 있습니다.</p>`;
     return `<div class="fl-head">
       <div class="fl-side"><span class="fl-lab">힘이 빠지는 곳</span><div class="fl-chips">${side(dns, "down", "뚜렷한 곳 없음")}</div></div>
       <div class="fl-arrow" aria-hidden="true">→</div>
@@ -128,9 +128,9 @@
       <summary>강도 이동판 읽는 법</summary>
       <ul>
         <li><b>줄 하나가 큰 분류 하나</b>입니다. 강도는 그 분류에 든 세부 산업들의 순위를 점수로 바꿔 평균 낸 값입니다(1위 = 100, 꼴찌 = 0${smoothOf(st.k) > 1 ? `, ${smoothOf(st.k)}일 평균` : ""}).</li>
-        <li><b>빈 점은 ${st.k}일 전, 화살촉은 지금</b> 자리입니다. 조금만 움직였으면 빈 점이 화살촉에 가려 보이지 않습니다. 화살표가 길수록 많이 움직인 것이고, 가운데 세로선(50)보다 오른쪽에 있으면 지금 시장에서 강한 쪽입니다.</li>
+        <li><b>빈 점은 ${st.k}일 전, 화살촉은 지금</b> 자리입니다. 조금만 움직였으면 빈 점이 화살촉에 가려 보이지 않습니다. 화살표가 길수록 그 분류의 강도가 많이 움직였고, 화살촉이 가운데 세로선(50)보다 오른쪽에 있으면 그 분류가 지금 시장에서 강한 편입니다.</li>
         <li>분류는 <b>주도</b>(강하고 더 강해짐)에서 <b>식는 중</b>(강하지만 약해짐), <b>소외</b>(약하고 더 약해짐), <b>부상</b>(약하지만 강해짐)을 차례로 거쳐 다시 주도로 돌아옵니다.</li>
-        <li>추세추종 매매라면 <b>주도</b>와 <b>강세 진입</b> 표시가 붙은 분류를 먼저 보고, <b>강세 이탈</b>·<b>식는 중</b>은 보유 비중을 점검하는 신호로 봅니다.</li>
+        <li>추세추종 매매라면 <b>주도</b>와 <b>강세 진입</b> 표시가 붙은 분류를 먼저 보고, <b>강세 이탈</b>, <b>식는 중</b>은 보유 비중을 점검하는 신호로 봅니다.</li>
         <li>줄을 누르면 아래 순위표에 그 분류만 남습니다.</li>
       </ul>
     </details>`;
@@ -177,7 +177,7 @@
   function row(m, d) {
     const it = m.it, up = m.chg > 0;
     const tag = ALIVE.includes(it.stage) ? `<em class="fl-ok" title="가격도 ${esc(it.stage)}">추세↑</em>`
-      : up ? `<em class="fl-warn" title="순위는 올랐지만 가격 추세는 아직 ${esc(it.stage)}입니다. 덜 빠져서 오른 순위일 수 있습니다.">가격↓</em>` : "";
+      : up ? `<em class="fl-warn" title="순위는 올랐지만 가격 추세는 아직 ${esc(it.stage)}입니다. 다른 산업보다 덜 빠져서 순위만 올랐을 수 있습니다.">가격↓</em>` : "";
     return `<button class="fl-row" type="button" data-id="${it.id}" aria-label="${esc(it.name)} ${m.was}위에서 ${m.now}위">
       <span class="fl-name"><b>${esc(it.name)}</b>${tag}<small>${esc(it.group)}${perLine(m.per, 0)}</small></span>
       ${track(m, d)}

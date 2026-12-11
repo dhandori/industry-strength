@@ -80,7 +80,7 @@
     st.market = market || st.market;
     const meta = $("#hxMeta");
     try { await loadRaw(); } catch (e) { meta.textContent = "신고가 데이터를 불러오지 못했습니다. 잠시 뒤 새로고침해 주십시오."; return; }
-    if (!st.raw.markets[st.market]) { meta.textContent = "이 시장은 아직 신고가 기록이 없습니다. 다음 갱신이 끝나면 보입니다."; return; }
+    if (!st.raw.markets[st.market]) { meta.textContent = "이 시장에는 아직 신고가 기록이 없습니다. 다음 갱신이 끝나면 보입니다."; return; }
     const D = model(st.market);
     if (!D.days.length) { meta.textContent = "아직 기록이 없습니다."; return; }
     if (!st.day || !D.byDay[st.day]) st.day = D.days.at(-1);
