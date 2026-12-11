@@ -422,7 +422,7 @@
   // ---------- 차트
   const hasLW = () => !!window.LightweightCharts;
   function baseChart(el, opts = {}) {
-    const ch = window.LightweightCharts.createChart(el, {
+    const ch = window.LightweightCharts.createChart(el, (window.__ct ? __ct.lw : (o) => o)({
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: css("--muted"), fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily },
       grid: { vertLines: { color: css("--grid") }, horzLines: { color: css("--grid") } },
@@ -431,7 +431,7 @@
       crosshair: { mode: 1 },
       handleScroll: { vertTouchDrag: false },
       localization: { locale: "ko-KR", priceFormatter: opts.fmt },
-    });
+    }));
     charts.push(ch);
     return ch;
   }

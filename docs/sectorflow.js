@@ -190,7 +190,7 @@
     } else {
       const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
       const intraday = period === "1d" || (period === "5d" && !p.coarse);
-      const ch = LW.createChart(el, {
+      const ch = LW.createChart(el, (window.__ct ? __ct.lw : (o) => o)({
         autoSize: true, height: 300,
         layout: { background: { color: "transparent" }, textColor: css("--ink-2"), fontFamily: "Pretendard Variable, Pretendard, system-ui, sans-serif" },
         grid: { vertLines: { color: css("--grid") }, horzLines: { color: css("--grid") } },
@@ -198,7 +198,7 @@
         timeScale: { borderColor: css("--line"), timeVisible: intraday, secondsVisible: false, fixLeftEdge: true, fixRightEdge: true },
         localization: { priceFormatter: (v) => (v > 0 ? "+" : "") + v.toFixed(Math.abs(v) < 10 ? 2 : 1) + "%", locale: "ko-KR" },
         handleScroll: false, handleScale: false,
-      });
+      }));
       let t;
       if (intraday) t = times(d, period, p);
       else if (period === "5d") t = d.dates.slice(-6);

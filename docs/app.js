@@ -817,7 +817,7 @@
   }
   function baseChart(el, opts = {}) {
     const LW = window.LightweightCharts;
-    const ch = LW.createChart(el, {
+    const ch = LW.createChart(el, (window.__ct ? __ct.lw : (o) => o)({
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: css("--muted"), fontSize: 12,
                 fontFamily: getComputedStyle(document.body).fontFamily },
@@ -827,7 +827,7 @@
       crosshair: { mode: 1 },
       handleScroll: { vertTouchDrag: false },
       localization: { locale: "ko-KR", priceFormatter: opts.fmt },
-    });
+    }));
     state.charts.push(ch);
     return ch;
   }

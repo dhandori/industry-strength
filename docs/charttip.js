@@ -28,22 +28,76 @@
       const vb = svg.viewBox.baseVal, w = svg.getBoundingClientRect().width;
       if (!vb || !vb.width || !w || vb.width < 120) return;   // 작은 아이콘·스파크라인은 그대로
       const k = vb.width / w;
+      if (svg.dataset.fitk === k.toFixed(3)) return;
+      svg.dataset.fitk = k.toFixed(3); delete svg.dataset.axfix;
       svg.querySelectorAll("text").forEach((t) => {
+        if (t.getAttribute("visibility") === "hidden") t.removeAttribute("visibility");
         if (!t.dataset.fs) t.dataset.fs = t.getAttribute("font-size") || "12";
         t.setAttribute("font-size", (Math.max(+t.dataset.fs, 12) / 12 * TARGET() * k).toFixed(1));
       });
     });
   }
+  // ---- 가로축 날짜 눈금 손보기(모든 탭의 SVG 그래프) ----
+  // ① 'M/D' 눈금만 있고 연도가 하나도 없는 축은 맨 왼쪽 눈금과 해가 바뀐 뒤 첫 눈금에 '25년 ' 을 붙인다(자리가 있을 때만).
+  //    연도는 맨 오른쪽 눈금을 오늘 기준 최근 날짜로 보고, 왼쪽으로 가며 달이 커지면 한 해 앞으로 센다.
+  // ② 눈금 글자끼리 겹치면 연도 글자는 남기고 다른 쪽을 숨긴다(예: '1/5' 와 '2026' 이 겹쳐 '1/₂026' 처럼 보이던 것).
+  const MD = /^(\d{1,2})\/(\d{1,2})$/, YR = /^(\d{2}|\d{4})년(\s|$)|^\d{4}$/;
+  const DATEISH = (t) => MD.test(t) || YR.test(t) || /^\d{1,2}월$/.test(t) || /^오늘$/.test(t);
+  function axisFix(svg) {
+    if (svg.dataset.axfix === "1") return;
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    if (!vb || vb.width < 120 || !svg.getBoundingClientRect().width) return;
+    svg.dataset.axfix = "1";
+    const rows = new Map();
+    svg.querySelectorAll("text").forEach((t) => {
+      const s = t.textContent.trim(); if (!DATEISH(s) || t.closest(".ct-g")) return;
+      const y = Math.round(+t.getAttribute("y") || 0); if (!rows.has(y)) rows.set(y, []); rows.get(y).push(t);
+    });
+    rows.forEach((ts) => {
+      if (ts.length < 2) return;
+      ts.sort((a, b) => a.getBBox().x - b.getBBox().x);
+      const now = new Date(), gap = vb.width / (svg.getBoundingClientRect().width || vb.width) * 6;
+      // ①
+      if (!ts.some((t) => YR.test(t.textContent.trim())) && ts.every((t) => MD.test(t.textContent.trim()))) {
+        const md = ts.map((t) => t.textContent.trim().match(MD).slice(1).map(Number));
+        let y = now.getFullYear(); if (md.at(-1)[0] > now.getMonth() + 1) y--;
+        const yrs = []; for (let i = md.length - 1; i >= 0; i--) { if (i < md.length - 1 && md[i][0] > md[i + 1][0]) y--; yrs[i] = y; }
+        ts.forEach((t, i) => {
+          if (i > 0 && yrs[i] === yrs[i - 1]) return;
+          const old = t.textContent; t.textContent = `${String(yrs[i]).slice(2)}년 ${old.trim()}`;
+          const b = t.getBBox(), nx = ts[i + 1] && ts[i + 1].getBBox(), px = ts[i - 1] && ts[i - 1].getBBox();
+          const room = b.x >= -1 && b.x + b.width <= vb.width + 1 && (!nx || b.x + b.width + gap <= nx.x) && (!px || px.x + px.width + gap <= b.x);
+          if (!room) t.textContent = old;
+        });
+      }
+      // ②
+      let prev = null;
+      ts.forEach((t) => {
+        const b = t.getBBox();
+        if (prev) {
+          const pb = prev.getBBox();
+          if (pb.x + pb.width + gap / 2 > b.x) {
+            const keepPrev = YR.test(prev.textContent.trim()) || !YR.test(t.textContent.trim());
+            (keepPrev ? t : prev).setAttribute("visibility", "hidden");
+            if (!keepPrev) prev = t;
+            return;
+          }
+        }
+        prev = t;
+      });
+    });
+  }
   let pend = 0;
-  const later = () => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; fit(); }); };
+  const later = () => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; fit(); document.querySelectorAll("main svg[viewBox]").forEach(axisFix); }); };
   const start = () => {
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
     const v = document.getElementById("viewMacro");
-    if (v) new MutationObserver(later).observe(v, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    if (v) new MutationObserver(later).observe(v, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
     later();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  let lw = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== lw) { lw = innerWidth; later(); } });
+  let lastW = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; later(); } });
   document.addEventListener("click", (e) => { if (e.target.closest("[data-view]")) setTimeout(later, 50); });
 
   // ---- 날짜·값 띄우기 ----
@@ -96,5 +150,28 @@
   document.addEventListener("pointerdown", (e) => { const s = target(e); if (s) show(s, e); else hide(); }, { passive: true });
   addEventListener("scroll", () => { if (cur && box && !box.hidden) hide(); }, { passive: true });
 
-  window.__ct = { attr, mlab, full, fit };
+  // ---- Lightweight Charts(산업 강도·종목·52주 신고가·업종 흐름) 날짜 글자 ----
+  // 기본값은 눈금이 '15'·'12월'처럼 섞이고, 십자선 날짜가 '11 12월 \'25' 로 나왔다. 눈금은 해 '2025년', 달 '3월', 날 '3/14',
+  // 십자선은 '2025년 3월 14일 (금)'(장중 그래프는 '3/14 (금) 10:30').
+  const lwParts = (t) => {
+    if (typeof t === "string") return { y: +t.slice(0, 4), m: +t.slice(5, 7), d: +t.slice(8, 10) };
+    if (typeof t === "object") return { y: t.year, m: t.month, d: t.day };
+    const k = new Date(t * 1000);   // 장중(초 단위): 업종 흐름(sectorflow.js)이 한국 시각을 UTC처럼 넣어 둔다
+    return { y: k.getUTCFullYear(), m: k.getUTCMonth() + 1, d: k.getUTCDate(), hh: k.getUTCHours(), mm: k.getUTCMinutes() };
+  };
+  const lwTick = (t, type) => {
+    const p = lwParts(t);
+    if (type === 0) return `${p.y}년`;
+    if (type === 1) return p.m === 1 ? `${p.y}년` : `${p.m}월`;
+    if (type === 2) return `${p.m}/${p.d}`;
+    return p.hh == null ? `${p.m}/${p.d}` : `${String(p.hh).padStart(2, "0")}:${String(p.mm).padStart(2, "0")}`;
+  };
+  const lwTime = (t) => {
+    const p = lwParts(t), wd = WD[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()];
+    return p.hh == null ? `${p.y}년 ${p.m}월 ${p.d}일 (${wd})` : `${p.m}/${p.d} (${wd}) ${String(p.hh).padStart(2, "0")}:${String(p.mm).padStart(2, "0")}`;
+  };
+  // createChart 옵션에 섞어 쓴다: { ...opts, ...__ct.lw(opts) } 대신 __ct.lw(opts) 가 고친 사본을 돌려준다
+  const lw = (o) => ({ ...o, timeScale: { tickMarkFormatter: lwTick, ...(o.timeScale || {}) }, localization: { timeFormatter: lwTime, ...(o.localization || {}) } });
+
+  window.__ct = { attr, mlab, full, fit, axisFix, lw, lwTick, lwTime };
 })();

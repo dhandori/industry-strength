@@ -198,7 +198,7 @@
       </svg>`;
     const lg = el.querySelector("#supLg"), cur = el.querySelector("#supCur"), svg = el.querySelector("svg");
     const draw = (k) => {
-      lg.innerHTML = `<span class="sup-date">${k == null ? "최근" : md(dates[k])}</span>`
+      lg.innerHTML = `<span class="sup-date">${k == null ? "최근" : window.__ct ? __ct.full(dates[k]) : md(dates[k])}</span>`
         + `<span><i style="background:var(--price)"></i>지수 <b class="tnum">${(k == null ? px.filter((v) => v != null).at(-1) : px[k])?.toFixed(1) ?? "–"}</b></span>`
         + `<span><i style="background:var(--ma50)"></i>50일선</span>`
         + [["외국인", F, C.f], ["기관", I, C.i], ["개인", P, C.p]].map(([nm, a, c]) => `<span><i style="background:${c}"></i>${nm} <b class="tnum ret ${cls(a[k ?? n - 1])}">${won(a[k ?? n - 1])}</b></span>`).join("");

@@ -717,7 +717,7 @@
     ms.forEach((d, i) => {
       const yr = d.m.slice(2, 4), mo = +d.m.slice(5);
       const show = !narrow || i % 2 === n % 2 || i === n - 1;
-      if (show) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${mo === 1 || i === 0 ? `${yr}.${mo}` : `${mo}월`}</text>`;
+      if (show) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${mo === 1 ? `20${yr}년` : i === 0 ? `${yr}년 ${mo}월` : `${mo}월`}</text>`;
       if (d.tok == null) return;
       s += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Y(d.tok).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(0) - Y(d.tok)).toFixed(1)}" rx="3" class="ai-mbar-tok${d.partial ? " partial" : ""}"/>`;
       if (!narrow || i === n - 1) lab += `<text x="${X(i)}" y="${Y(d.tok) - 5}" text-anchor="middle" class="ai-mv tok">${Math.round(d.tok)}</text>`;
@@ -840,7 +840,7 @@
   const rTot = (o) => Object.values(o || {}).reduce((s, v) => s + v, 0);
   const rShare = (w, k, mk) => { const t = rTot(w[k]); return t ? (w[k][mk] || 0) / t * 100 : null; };
   const rWk = (w) => `${md(w.s)}~${md(w.e)}`;
-  const yq = (d) => { const [y, m] = d.split("-"); return `${y.slice(2)}.${+m}`; };
+  const yq = (d, first) => { const [y, m] = d.split("-"); return +m === 1 ? `${y}년` : first ? `${y.slice(2)}년 ${+m}월` : `${+m}월`; };   // 1월은 연도, 맨 앞 눈금과 해가 바뀐 뒤 첫 눈금은 연도+달   // '25.4' 가 숫자처럼 읽혀 바꿈(2026-12-11)
   function rampChart(rp, W) {
     const k = RAMP.metric, share = RAMP.view === "share";
     const rows = (rp.weeks || []).slice(W < 520 ? -52 : -110), n = rows.length;
@@ -865,7 +865,7 @@
     else { const L = rows.at(-1), t = rTot(L[k]); b += `<text x="${X(n - 1).toFixed(1)}" y="${(Y(t) - 5).toFixed(1)}" text-anchor="end" class="ai-wl tot">${t.toFixed(0)}</text>`; }
     // 가로축: 분기 첫 주(1·4·7·10월)
     let lastLab = -99;
-    rows.forEach((w, i) => { const [, m, d] = w.e.split("-"); if ([1, 4, 7, 10].includes(+m) && +d <= 7 && X(i) - lastLab > 40) { lastLab = X(i); g += `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${yq(w.e)}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${P.t}" y2="${H - P.b}" class="ai-grid"/>`; } });
+    let ly = ""; rows.forEach((w, i) => { const [, m, d] = w.e.split("-"); if ([1, 4, 7, 10].includes(+m) && +d <= 7 && X(i) - lastLab > 58) { lastLab = X(i); g += `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${yq(w.e, ly !== (ly = w.e.slice(0, 4)))}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${P.t}" y2="${H - P.b}" class="ai-grid"/>`; } });
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="ai-svg" role="img" aria-label="Ramp 기업 토큰 ${k === "spend" ? "지출" : "처리량"} 회사별 주간">${g}${b}</svg>`;
   }
   // 단가(100만 토큰당 달러) 선 그래프: Ramp 평균·OpenAI·Anthropic
@@ -880,7 +880,7 @@
     let g = "", s = "", hit = "";
     for (let v = 0; v <= ymax + 1e-9; v += step) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ai-grid"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ai-tk">$${+v.toFixed(2)}</text>`;
     let lastLab = -99;
-    rows.forEach((r, i) => { const [, m, d] = r.e.split("-"); if ([1, 4, 7, 10].includes(+m) && +d <= 7 && X(i) - lastLab > 40) { lastLab = X(i); g += `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${yq(r.e)}</text>`; } });
+    let ly = ""; rows.forEach((r, i) => { const [, m, d] = r.e.split("-"); if ([1, 4, 7, 10].includes(+m) && +d <= 7 && X(i) - lastLab > 58) { lastLab = X(i); g += `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${yq(r.e, ly !== (ly = r.e.slice(0, 4)))}</text>`; } });
     const ends = [];
     for (const sr of S) {
       const pts = sr.v.map((v, i) => (v == null ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean);
@@ -902,7 +902,7 @@
       { label: "Anthropic", color: "var(--ai-a)", vals: a.map((r) => r.Anthropic ?? null) },
       { label: "OpenAI", color: "var(--ai-o)", vals: a.map((r) => r.OpenAI ?? null) },
       { label: "xAI", color: "var(--ink-2)", vals: a.map((r) => r.xAI ?? null) },
-    ], W, Math.round(Math.max(200, Math.min(260, W * 0.42))), (m) => yq(m));
+    ], W, Math.round(Math.max(200, Math.min(260, W * 0.42))), (m, f) => yq(m, f));
   }
   // 한눈에 판·카드 결론에 쓰는 요약
   function rampSum(rp) {
@@ -1192,7 +1192,7 @@
     let g = "", sv = "", hit = "";
     for (const v of [0, top / 2, top]) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" class="ai-grid"/><text x="${P.l - 5}" y="${Y(v) + 4}" text-anchor="end" class="ai-tk">${+v.toFixed(1)}%</text>`;
     const step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - P.l - P.r) / 62))));
-    xs.forEach((x, i) => { if ((i % step === 0 && X(n - 1) - X(i) > 40) || i === n - 1) g += `<text x="${X(i)}" y="${H - 7}" text-anchor="${i === n - 1 ? "end" : "middle"}" class="ai-tk">${xl(x)}</text>`; });
+    let ly = ""; xs.forEach((x, i) => { if ((i % step === 0 && X(n - 1) - X(i) > 40) || i === n - 1) g += `<text x="${X(i)}" y="${H - 7}" text-anchor="${i === n - 1 ? "end" : "middle"}" class="ai-tk">${xl(x, ly !== (ly = String(x).slice(0, 4)))}</text>`; });
     for (const sr of series) {
       let seg = [];
       const flush = () => { if (seg.length > 1) sv += `<polyline fill="none" stroke="${sr.color}" stroke-width="${sr.w || 2.2}" stroke-linejoin="round" points="${seg.join(" ")}"/>`; seg = []; };

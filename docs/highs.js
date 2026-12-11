@@ -127,15 +127,15 @@
       lg.innerHTML = ""; return;
     }
     el.classList.remove("as-table");
-    const ch = LW.createChart(el, {
+    const ch = LW.createChart(el, (window.__ct ? __ct.lw : (o) => o)({
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: css("--muted"), fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily },
       grid: { vertLines: { color: css("--grid") }, horzLines: { color: css("--grid") } },
       rightPriceScale: { borderColor: css("--line"), scaleMargins: { top: 0.1, bottom: 0 } },
-      timeScale: { borderColor: css("--line"), fixLeftEdge: true, fixRightEdge: true, tickMarkFormatter: (t) => { const s = typeof t === "string" ? t : `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`; return md(s); } },
-      localization: { locale: "ko-KR", priceFormatter: (v) => Math.round(v) + "개", dateFormat: "yyyy-MM-dd" },
+      timeScale: { borderColor: css("--line"), fixLeftEdge: true, fixRightEdge: true },
+      localization: { locale: "ko-KR", priceFormatter: (v) => Math.round(v) + "개", },
       handleScroll: { vertTouchDrag: false },
-    });
+    }));
     st.chart = ch;
     const avg = ns.reduce((a, b) => a + b, 0) / ns.length;
     const bars = ch.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, base: 0 });
