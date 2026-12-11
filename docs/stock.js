@@ -34,11 +34,11 @@
     return cache[path];
   }
   const STAGE = {
-    "상승 추세": ["s2", "이동평균선이 50일·150일·200일 순서로 가지런하고 200일선도 오르고 있습니다. 가장 좋은 상태입니다."],
-    "상승 전환 시도": ["s2t", "가격이 50일선과 200일선 위로 올라왔지만 이동평균선은 아직 순서대로 늘어서지 않았습니다. 막 오르기 시작하는 단계일 수 있습니다."],
-    "상승 둔화": ["", "가격은 50일선 아래로 내려왔지만 200일선은 아직 오르고 있습니다. 힘이 빠지는 구간입니다."],
+    "상승 추세": ["s2", "이동평균선이 50일·150일·200일 순서로 가지런하고 200일선도 오르고 있습니다. 추세추종으로는 이 상태가 가장 좋습니다."],
+    "상승 전환 시도": ["s2t", "가격이 50일선과 200일선 위로 올라왔지만 이동평균선은 아직 순서대로 늘어서지 않았습니다. 막 오르기 시작했을 수 있습니다."],
+    "상승 둔화": ["", "가격은 50일선 아래로 내려왔지만 200일선은 아직 오르고 있어서, 오름세가 힘을 잃어 가는 것으로 보입니다."],
     "하락 추세": ["s4", "가격이 200일선 아래에 있고 200일선도 내려가고 있습니다. 피하는 편이 낫습니다."],
-    "바닥 다지기": ["", "뚜렷한 방향 없이 횡보하는 구간입니다."],
+    "바닥 다지기": ["", "가격이 뚜렷한 방향 없이 횡보하고 있습니다."],
   };
   // 상황판의 다섯 단계를 와인스타인 Stage 1~4 번호로(레이더 배지와 같은 이름). 상승 전환 시도는 1에서 2로 넘어가는 중.
   const STAGE_NO = { "상승 추세": "Stage 2", "상승 전환 시도": "Stage 1→2", "상승 둔화": "Stage 3", "하락 추세": "Stage 4", "바닥 다지기": "Stage 1" };
@@ -264,21 +264,21 @@
     if (m) {
       const sg = STAGE[m.stage] || ["", ""];
       if (m.stage) stat.push(["추세 단계", `<span class="stage ${sg[0]}">${esc(stageText(m.stage))}</span>`, sg[1]]);
-      if (m.rs_rating != null) stat.push(["RS 지수 (1~99)", `<b class="rs-num ${m.rs_rating >= 80 ? "hi" : m.rs_rating < 40 ? "lo" : ""}">${m.rs_rating}</b>`, "1년 수익률(최근 3개월 비중이 가장 큼)을 시장 안 모든 종목과 견준 등수입니다. 위 RS 상자의 시장 기준선보다 높으면 주도주 후보로 칩니다."]);
-      if (m.atr_pct != null) stat.push(["ATR(14일) 평균 변동폭", `<b>${m.atr == null ? "" : money(m.atr) + " "}(${m.atr_pct.toFixed(1)}%)</b>`, `최근 14거래일 동안 하루에 보통 ${m.atr_pct.toFixed(1)}%씩 움직였습니다(고가−저가, 전날 종가와의 갭 포함). 손절 폭과 목표가를 잡을 때 이 값을 기준으로 씁니다.`]);
+      if (m.rs_rating != null) stat.push(["RS 지수 (1~99)", `<b class="rs-num ${m.rs_rating >= 80 ? "hi" : m.rs_rating < 40 ? "lo" : ""}">${m.rs_rating}</b>`, "1년 수익률(최근 3개월 수익률에 가중치를 가장 크게 둠)을 시장 안 모든 종목과 견준 등수입니다. 위 RS 상자의 시장 기준선보다 높으면 주도주 후보로 칩니다."]);
+      if (m.atr_pct != null) stat.push(["ATR(14일) 평균 변동폭", `<b>${m.atr == null ? "" : money(m.atr) + " "}(${m.atr_pct.toFixed(1)}%)</b>`, `주가가 최근 14거래일 동안 하루에 보통 ${m.atr_pct.toFixed(1)}%씩 움직였습니다(고가−저가, 전날 종가와의 갭 포함). 손절 폭과 목표가를 잡을 때 이 값을 기준으로 씁니다.`]);
       // 손절 기준 두 가지: −8% 한도(미너비니 최대 손절)와 2×ATR(그 종목의 보통 흔들림 밖). 종가를 매수가로 가정.
       if (m.close != null && m.close > 0) {
-        stat.push(["기준 손절 −8%", `<b>${money(m.close * 0.92)}</b>`, "종가에 샀다고 치면 거기서 −8% 내려간 가격입니다. 어떤 종목이든 이 밑으로는 들고 가지 않습니다."]);
+        stat.push(["기준 손절 −8%", `<b>${money(m.close * 0.92)}</b>`, "종가에 샀다고 치고 거기서 8% 내려간 가격입니다. 어떤 종목이든 이 밑으로는 들고 가지 않습니다."]);
         if (m.atr != null && m.atr_pct != null) {
           const p = m.atr_pct * 2, over = p > 8, used = Math.min(p, 8);
-          stat.push(["ATR 손절 (2×ATR)", `<b class="${over ? "no" : "ok"}">${money(m.close - m.atr * 2)} (−${p.toFixed(1)}%)</b>`, over ? "8%보다 넓어서 8% 한도에서 자릅니다. 변동성이 큰 종목이니 비중을 줄이거나, 손절 폭이 더 좁아지는 자리에서만 삽니다." : "8% 안에 들어옵니다. 이 폭을 손절로 쓰면 평소 흔들림에는 털리지 않습니다."]);
+          stat.push(["ATR 손절 (2×ATR)", `<b class="${over ? "no" : "ok"}">${money(m.close - m.atr * 2)} (−${p.toFixed(1)}%)</b>`, over ? "2×ATR이 8%보다 넓어서 손절은 8% 한도에서 자릅니다. 변동성이 큰 종목이라 비중을 줄이거나, 손절 폭이 더 좁아지는 자리에서만 사는 편이 낫습니다." : "2×ATR이 8% 안에 들어와서, 이 폭을 손절로 쓰면 평소 흔들림에는 잘 털리지 않습니다."]);
           stat.push(["적용 최대 손절폭", `<b class="ok">−${used.toFixed(1)}%</b> <small>${money(over ? m.close * 0.92 : m.close - m.atr * 2)}</small>`, over ? "2×ATR이 8%보다 넓어서 8% 한도로 잘랐습니다." : "2×ATR이 8% 안에 들어와서 2×ATR 손절가를 그대로 씁니다."]);
           const capAtr = 8 / m.atr_pct, tight = capAtr < 1.5;
-          stat.push(["8% = 몇 ATR", `<b class="${tight ? "sk-warn" : capAtr >= 2 ? "ok" : ""}">${capAtr.toFixed(1)} ATR</b>`, tight ? `8%가 하루 평균 흔들림의 ${capAtr.toFixed(1)}배밖에 안 돼서 평소 움직임에도 털리기 쉽습니다. 매수를 미루거나 비중을 줄입니다.` : capAtr >= 2 ? "8% 한도가 평소 흔들림보다 넉넉합니다." : "8% 한도가 빠듯한 편입니다."]);
+          stat.push(["8% = 몇 ATR", `<b class="${tight ? "sk-warn" : capAtr >= 2 ? "ok" : ""}">${capAtr.toFixed(1)} ATR</b>`, tight ? `8% 손절 폭이 하루 평균 변동폭(ATR)의 ${capAtr.toFixed(1)}배밖에 안 돼서 평소 움직임에도 털리기 쉬우니, 매수를 미루거나 비중을 줄이는 편이 낫습니다.` : capAtr >= 2 ? "8% 한도가 평소 흔들림보다 넉넉합니다." : "8% 한도가 빠듯한 편입니다."]);
           stat.push(["계좌 위험 2% 기준 비중", `<b>${Math.round(200 / used)}%</b>`, `손절 폭이 ${used.toFixed(1)}%일 때, 한 번에 계좌의 2%만 잃도록 살 수 있는 최대 비중입니다.`]);
         }
       }
-      if (m.dist_high != null) stat.push(["52주 고점 대비", `<b>${m.dist_high.toFixed(1)}%</b>`, m.dist_high >= -5 ? "고점 근처(신고가권)입니다." : m.dist_high >= -15 ? "고점에서 크게 멀지 않습니다." : "고점에서 꽤 내려와 있습니다."]);
+      if (m.dist_high != null) stat.push(["52주 고점 대비", `<b>${m.dist_high.toFixed(1)}%</b>`, m.dist_high >= -5 ? "주가가 고점 근처(신고가권)에 있습니다." : m.dist_high >= -15 ? "고점에서 크게 멀지 않습니다." : "고점에서 꽤 내려와 있습니다."]);
       if (m.rs_up != null) stat.push(["시장 대비", m.rs_up ? '<span class="ok">강함</span>' : '<span class="no">약함</span>', "주가를 시장 지수로 나눈 선(RS선)이 50일 평균 위에 있는지를 봅니다."]);
     }
     const statHtml = stat.length ? `<div class="sk-stats">${stat.map(([k, v, h]) => `<div title="${esc(h)}"><div class="k">${k}</div><div class="v">${v}</div><div class="h">${esc(h)}</div></div>`).join("")}</div>` : "";
@@ -320,7 +320,7 @@
     let secHtml = "";
     if (secs.length) {
       const PER = [["1d", "당일"], ["5d", "5일"], ["20d", "20일"], ["60d", "60일"], ["200d", "200일"]];
-      secHtml = `<section class="sk-sec" id="skSec"><h4>🧭 섹터 워치 <span class="sub">업종 ETF의 시가총액 상위 종목에 들어 있습니다 · 종목과 ETF 수익률 비교</span></h4>
+      secHtml = `<section class="sk-sec" id="skSec"><h4>🧭 섹터 워치 <span class="sub">업종 ETF의 시가총액 상위 종목에 들어 있어 ETF와 수익률을 견줍니다</span></h4>
         <div class="sk-tw"><table class="mem-table sk-cmp"><thead><tr><th></th>${PER.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
         ${secs.map(({ s, x }) => `<tr class="me"><td><b>${esc(name)}</b></td>${PER.map(([k]) => `<td class="num"><span class="ret ${cls(x.ret && x.ret[k])}">${pct(x.ret && x.ret[k])}</span></td>`).join("")}</tr>
           <tr><td>${esc(s.name)} <small class="muted">${esc(s.etf)}</small></td>${PER.map(([k]) => { const v = s.periods && s.periods[k] ? s.periods[k].ret : null; return `<td class="num"><span class="ret ${cls(v)}">${pct(v)}</span></td>`; }).join("")}</tr>`).join("")}
@@ -406,7 +406,7 @@
       ${m ? `<section class="sk-sec" id="skStat"><h4>🛡️ 상태와 위험 관리</h4>${statHtml}</section>` : ""}
       ${hxHtml}${supHtml}${indHtml}${secHtml}${prHtml}
       ${!m ? `<p class="sk-note">이 종목은 산업 강도판의 세부 산업(바구니)에 들어 있지 않아서 수익률·추세·RS 값이 없습니다.${KR ? " 수급 표도 바구니에 든 종목만 모읍니다." : ""}</p>` : ""}
-      ${none ? `<p class="sk-none">이 종목은 상황판에 모인 정보가 많지 않아서 아래 링크에서 더 볼 수 있습니다.</p>` : ""}
+      ${none ? `<p class="sk-none">상황판에 이 종목 정보가 많지 않아서, 아래 링크에서 더 볼 수 있습니다.</p>` : ""}
       <section class="sk-sec" id="skLinks"><h4>🔗 바깥에서 더 보기</h4><div class="sk-links">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`).join("")}</div></section>`;
     $$(".sk-ind[data-ind]", box).forEach((b) => b.addEventListener("click", () => {
       const bd = window.__isBoard && window.__isBoard();
@@ -493,7 +493,7 @@
       { n: "200일", c: css("--ma200"), s: m200, f: fmtP, last: lv(ma[200]) },
       { n: "52주 최고 종가", c: css("--good"), s: hiS, f: fmtP, last: lv(hi52), dash: 1 },
     ], ch, (t) => t ? mdw(t) : "최근");
-    if (!$(".sk-cap-note", box)) $(".sk-price", box).insertAdjacentHTML("afterend", `<p class="sk-cap sk-cap-note">굵은 선이 종가, 색 선이 이동평균(주황 20일·파랑 50일·회색 150일·보라 200일), 초록 점선이 52주 최고 종가입니다.${hx && hx.list.length ? " 빨간 ▼는 52주 신고가 탭에 기록된 날을 가리킵니다." : ""} 차트를 누르거나 손가락으로 움직이면 그날 값이 위에 나옵니다.</p>`);
+    if (!$(".sk-cap-note", box)) $(".sk-price", box).insertAdjacentHTML("afterend", `<p class="sk-cap sk-cap-note">굵은 선이 종가, 색 선이 이동평균(주황 20일, 파랑 50일, 회색 150일, 보라 200일), 초록 점선이 52주 최고 종가입니다.${hx && hx.list.length ? " 빨간 ▼는 52주 신고가 탭에 기록된 날을 가리킵니다." : ""} 차트를 누르거나 손가락으로 움직이면 그날 값이 위에 나옵니다.</p>`);
 
     // 1-1) 거래량 칸과 거래대금 칸. 둘 다 그날 오른 날은 빨강, 내린 날은 파랑.
     const lowerCharts = [];
@@ -612,7 +612,7 @@
         const g = []; for (let k = Math.max(0, last - 251); k <= last; k++) if (cc[k] != null && m[k]) g.push((cc[k] / m[k] - 1) * 100);
         if (g.length < 20 || cc[last] == null || !m[last]) return "";
         const cur = g[g.length - 1], past = g.slice(0, -1), r1 = (v) => Math.round(v * 10) / 10 || 0;
-        return ` · ${g.length >= 250 ? "지난 1년" : `최근 ${g.length}거래일`} 범위 ${pct(r1(Math.min(...g)))} ~ ${pct(r1(Math.max(...g)))} 가운데 ${Math.round(past.filter((v) => v < cur).length / past.length * 100)}%의 날보다 높습니다`;
+        return `, ${g.length >= 250 ? "지난 1년" : `최근 ${g.length}거래일`} 이격도는 ${pct(r1(Math.min(...g)))} ~ ${pct(r1(Math.max(...g)))}였고, 지금 이격도는 그 기간 ${Math.round(past.filter((v) => v < cur).length / past.length * 100)}%의 날보다 높습니다`;
       };
       const x = c[L], a50 = ma[50][L], a150 = ma[150][L], a200 = ma[200][L], a200p = L >= 20 ? ma[200][L - 20] : null;
       const w = c.slice(Math.max(0, L - 251), L + 1).filter((y) => y != null);

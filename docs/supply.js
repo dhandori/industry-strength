@@ -17,10 +17,10 @@
 
   // 가격(종합 강도) × 수급(산업끼리 비교한 20일 수급 강도) 판정 4칸
   const J = {
-    dong: { t: "동행 상승", e: "🔥", tag: "수급 동행", c: "up", help: "가격이 강하고(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도) 외국인·기관 매수세도 산업 상위 30% 안에 듭니다. 추세추종으로는 가장 좋은 모양입니다." },
-    itl: { t: "수급 이탈", e: "⚠️", tag: "수급 이탈", c: "warn", help: "가격은 강한데(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도) 외국인·기관은 20일 동안 팔고 있습니다(산업 하위 30%). 개인 매수로 버티는 상승이라면 힘이 빠지기 쉽습니다." },
-    mae: { t: "매집 의심", e: "👀", tag: "매집 의심", c: "watch", help: "가격은 약한데(종합 강도 40점 이하이거나 하락 추세) 외국인·기관이 꾸준히 사고 있습니다(20일 수급 산업 상위 30%이면서 최근 5일도 순매수, 또는 5일 넘게 연속 순매수). 바로 매수 신호는 아니고, 가격이 돌아서는지 지켜볼 후보입니다." },
-    yak: { t: "동반 약세", e: "❄️", tag: null, c: "down", help: "가격도 약하고(종합 강도 40점 이하이거나 하락 추세) 외국인·기관도 파는 쪽이라(산업 하위 30%) 피하는 편이 낫습니다." },
+    dong: { t: "동행 상승", e: "🔥", tag: "수급 동행", c: "up", help: "가격이 강하고(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도), 외국인·기관 20일 수급 강도도 산업 가운데 상위 30%에 듭니다. 추세추종으로는 이 모양이 가장 좋습니다." },
+    itl: { t: "수급 이탈", e: "⚠️", tag: "수급 이탈", c: "warn", help: "가격은 강한데(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도) 외국인·기관은 20일 동안 팔고 있고, 20일 수급 강도가 산업 가운데 하위 30%입니다. 개인 매수만으로 버티면 오름세가 힘을 잃기 쉽습니다." },
+    mae: { t: "매집 의심", e: "👀", tag: "매집 의심", c: "watch", help: "가격은 약한데(종합 강도 40점 이하이거나 하락 추세) 외국인·기관이 꾸준히 사고 있습니다. 20일 수급 강도가 산업 가운데 상위 30%이면서 최근 5일도 순매수했거나, 5일 이상 연속으로 순매수했습니다. 아직 매수 신호는 아니니 가격이 돌아서는지 지켜보는 편이 낫습니다." },
+    yak: { t: "동반 약세", e: "❄️", tag: null, c: "down", help: "가격도 약하고(종합 강도 40점 이하이거나 하락 추세) 외국인·기관도 팔고 있어서(20일 수급 강도 산업 하위 30%) 피하는 편이 낫습니다." },
   };
   function judge(i) {
     const s = i.sup;
@@ -116,7 +116,7 @@
       return `<td class="num"><span class="ret ${cls(v)}">${won(v)}</span></td>`;
     }).join("")}</tr>`;
     const j = it.supJ;
-    const runTxt = s.run ? `외국인+기관 합계로 <b>${Math.abs(s.run) >= 2 ? Math.abs(s.run) + "일 연속" : "최근 1일"} ${s.run > 0 ? "순매수" : "순매도"}</b>` : "";
+    const runTxt = s.run ? `외국인과 기관을 합쳐 <b>${Math.abs(s.run) >= 2 ? Math.abs(s.run) + "일 연속" : "최근 1일"} ${s.run > 0 ? "순매수" : "순매도"}</b>했습니다` : "";
     const nBuy = s.buy20 == null ? "–" : Math.round(s.buy20 * s.n / 100);
     const blk = (it.members || []).filter((m) => m.sup && m.sup.blk && m.sup.blk.length);
     document.getElementById("dSupHead").innerHTML = `
@@ -128,7 +128,7 @@
           <div><em>20일 동안 산 종목</em><b>${nBuy} / ${s.n}</b><small>외국인+기관 순매수 종목</small></div>
         </div>
       </div>
-      ${runTxt ? `<p class="sup-line">${runTxt}입니다.</p>` : ""}`;
+      ${runTxt ? `<p class="sup-line">${runTxt}.</p>` : ""}`;
     document.getElementById("dSupTable").innerHTML = `<table class="mem-table sup-table"><thead><tr><th>투자자</th><th class="num">${md(S.basis_date)} 하루</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th></tr></thead><tbody>
       ${row("외국인", "f")}${row("기관", "i")}${row("외국인+기관", "fi", ' class="sum"')}${row("개인", "p")}</tbody></table>`;
     document.getElementById("dSupNote").innerHTML = `단위는 억 원이고, 구성 종목을 합친 값입니다. 네이버 순매수 수량에 그날 종가를 곱한 추정치라 실제 금액과 몇 % 다를 수 있습니다. 기준일 ${esc(S.basis_date)}.`
@@ -215,7 +215,7 @@
     hit.addEventListener("pointerleave", () => { cur.setAttribute("opacity", "0"); draw(null); });
   }
 
-  const tableNote = (d) => d && d._sup ? ` <b>수급</b> 칸의 큰 숫자는 최근 20거래일 외국인+기관 순매수가 시가총액의 몇 %인지(구성 종목 평균) 나타내고, 작은 글씨는 그 기간에 외국인+기관이 순매수한 종목 비율입니다. 🔥⚠️👀❄️ 판정은 '읽는 법'의 수급 설명에 나와 있습니다. 수급 기준일 ${esc(d._sup.basis_date)}.` : "";
+  const tableNote = (d) => d && d._sup ? ` <b>수급</b> 칸의 큰 숫자는 최근 20거래일 외국인+기관 순매수가 시가총액의 몇 %인지(구성 종목 평균) 나타내고, 작은 글씨는 구성 종목 가운데 그 기간에 외국인+기관이 순매수한 종목의 비율입니다. 🔥⚠️👀❄️ 판정은 '읽는 법'의 수급 설명에 나와 있습니다. 수급 기준일 ${esc(d._sup.basis_date)}.` : "";
 
   // ---------- 외국인·기관 보유 변화 상위 (2026-11-06 사용자: 금액보다 시총 대비·보유비중)
   // 둘 다 시총 대비 순매수(%)로 줄 세우고, 외국인은 보유비중과 그 변화를 옆에 둔다(장외 이동이면 둘이 어긋나 ⚑ 표시).

@@ -61,7 +61,7 @@
     return `<header class="po-hero">
       <div class="po-stamp${late ? " po-late" : ""}">
         <b>${esc(mdw(basis))} 기준</b><span>${ageTxt}</span><span>매주 수요일 오후 1시쯤 갱신 · 다음 ${esc(mdw(next))}</span>
-        ${late ? "<span class=\"po-warnline\">이번 주 갱신이 아직 들어오지 않았습니다. 지난주 숫자입니다.</span>" : ""}
+        ${late ? "<span class=\"po-warnline\">이번 주 갱신이 아직 들어오지 않아 지난주 숫자를 보여 드립니다.</span>" : ""}
       </div>
       <p class="po-kicker">스마트머니 포지셔닝 · 주가 뒤에서 누가 팔고, 누가 살 수 있나</p>
       <h1 class="po-h1">${esc(head)}</h1>
@@ -122,11 +122,11 @@
         ${more("왜 이렇게 보나", `<p>${esc(p.read)}</p>`)}
       </article>`).join("");
     const legend = more("상태 표시는 이렇게 읽습니다", `<dl class="po-dl">
-        <dt>${pill("팔고 있음")} ${pill("사고 있음")}</dt><dd>이번 주에 실제로 사거나 판 것으로 추정되는 쪽입니다.</dd>
-        <dt>${pill("더 팔 수 있음")}</dt><dd>아직 판다는 자료는 없지만 이미 많이 사 둬서, 주가가 흔들리면 매물이 나올 수 있는 쪽입니다.</dd>
-        <dt>${pill("더 살 수 있음")}</dt><dd>주식을 이미 줄였거나 현금이 많아, 시장이 안정되면 매수에 나설 수 있는 쪽입니다.</dd>
-        <dt>${pill("평소 수준")}</dt><dd>지난 기록과 비교해 특별한 쏠림이 없는 쪽입니다.</dd>
-        <dt>${pill("판정 안 함")}</dt><dd>자료가 오래돼 지금 상태를 말할 수 없는 쪽입니다.</dd></dl>`);
+        <dt>${pill("팔고 있음")} ${pill("사고 있음")}</dt><dd>이번 주에 실제로 팔거나 산 것으로 추정됩니다.</dd>
+        <dt>${pill("더 팔 수 있음")}</dt><dd>아직 판다는 자료는 없지만 이미 많이 사 둬서, 주가가 흔들리면 매물을 내놓을 수 있습니다.</dd>
+        <dt>${pill("더 살 수 있음")}</dt><dd>주식을 이미 줄였거나 현금이 많아서, 시장이 안정되면 다시 살 수 있습니다.</dd>
+        <dt>${pill("평소 수준")}</dt><dd>지난 기록과 견줘 특별히 쏠리지 않았습니다.</dd>
+        <dt>${pill("판정 안 함")}</dt><dd>자료가 오래돼 지금 상태를 판정하지 않았습니다.</dd></dl>`);
     return sec("po-sec-participants", "누가 팔고, 누가 살 수 있나", `투자자 ${P.length}곳의 지금 상태와 근거 숫자`, sum + `<div class="po-pcs">${cards}</div>` + legend + terms("parts"));
   }
 
@@ -170,7 +170,7 @@
         ${i === 0 && r.note ? `<p class="po-wk-note">메모: ${esc(r.note)}</p>` : ""}
       </li>`;
     }).join("");
-    return sec("po-sec-weekly", "주별 흐름", "위가 이번 주입니다. 막대는 주가가 횡보할 때 CTA의 1주 예상 매매(골드만삭스)", `<ol class="po-wk">${rows}</ol>${terms("flow-cta")}`, "po-card");
+    return sec("po-sec-weekly", "주별 흐름", "위가 이번 주이고, 막대는 주가가 횡보할 때 CTA가 1주 동안 사고팔 것으로 골드만삭스가 추정한 금액입니다", `<ol class="po-wk">${rows}</ol>${terms("flow-cta")}`, "po-card");
   }
 
   // ---------- 7. 펀드매니저 설문 ----------
@@ -199,9 +199,9 @@
     const table = M.length ? `<div class="po-tw"><table class="po-t"><thead><tr><th>설문</th><th>현금 비중</th><th>기술주(늘림−줄임)</th><th>돈이 가장 쏠린 곳</th></tr></thead><tbody>${M.map((r) => `<tr><td>${esc(ym(r.month))}</td><td class="${num(r.cash) != null && r.cash <= 4 ? "po-neg" : ""}">${r.cash == null ? "—" : f1.format(r.cash) + "%"}</td><td>${r.tech_net == null ? "—" : sgn(r.tech_net, f0.format) + "%p"}</td><td>${r.crowded ? esc(r.crowded) + (r.crowded_pct != null ? " " + r.crowded_pct + "%" : "") : "—"}</td></tr>`).join("")}</tbody></table></div>` : "";
     const eq = M.some((r) => r.equity_net != null) ? `<p class="po-foot">주식 전체 비중(늘림−줄임): ${M.filter((r) => r.equity_net != null).map((r) => `${ym(r.month)} ${sgn(r.equity_net, f0.format)}%p`).join(", ")}.</p>` : "";
     const guide = more("다음 설문이 나오면 이렇게 읽습니다", `<dl class="po-dl">
-      <dt>현금 비중이 4.0% 위로 올라오고, 쏠린 곳의 응답 비율도 줄었을 때</dt><dd>매물이 상당 부분 소화됐고 쏠림이 풀리고 있습니다. 주가가 진정되는지, CTA 매도가 멈추는지를 함께 확인합니다.</dd>
-      <dt>현금 비중이 여전히 4.0% 이하이고, 쏠린 곳과 비율도 그대로일 때</dt><dd>급락을 겪고도 덜 판 상태입니다. 반등이 나와도 매물이 다시 나오기 쉽습니다.</dd>
-      <dt>현금 비중이 5.0% 이상으로 뛰었을 때</dt><dd>BofA 기준 매수 신호입니다. 비관이 지나치면 오히려 살 때라고 해석하지만, 신호 직후에도 주가가 더 내릴 수 있어 진정되는지를 확인하는 편이 안전합니다.</dd></dl>`);
+      <dt>현금 비중이 4.0% 위로 올라오고, 돈이 가장 쏠린 곳을 꼽은 펀드매니저 비율도 줄었을 때</dt><dd>매물이 상당 부분 소화되면서 쏠림이 풀리고 있는 것으로 보입니다. 주가가 진정되는지, CTA 매도가 멈추는지를 함께 확인합니다.</dd>
+      <dt>현금 비중이 여전히 4.0% 이하이고, 돈이 가장 쏠린 곳과 그곳을 꼽은 비율도 그대로일 때</dt><dd>펀드매니저가 급락을 겪고도 주식을 덜 팔았으니, 반등이 나와도 매물이 다시 나오기 쉽습니다.</dd>
+      <dt>현금 비중이 5.0% 이상으로 뛰었을 때</dt><dd>BofA는 이를 매수 신호로 봅니다. 비관이 지나치면 오히려 살 때라는 해석인데, 신호가 나온 직후에도 주가가 더 내릴 수 있어 진정되는지 확인하고 사는 편이 낫습니다.</dd></dl>`);
     const latest = M[0];
     const sub = latest && latest.release ? `BofA 펀드매니저 설문(FMS) · ${esc(ym(latest.month))} 설문, ${esc(mdw(latest.release))} 발표` : "BofA 펀드매니저 설문(FMS) · 한 달에 한 번";
     return sec("po-sec-fms", "펀드매니저는 얼마나 사 뒀나", sub,
@@ -330,13 +330,13 @@
       prevG = any.group;
       return `${head}<tr><td>${esc(any.item)}</td><td>${spark(k)}</td>${cols.map((m) => `<td class="${m === last ? "po-fq-last" : ""}">${byKey[k][m] ? esc(fqFmt(num(byKey[k][m].value), byKey[k][m].unit)) : "—"}</td>`).join("")}</tr>`;
     }).join("");
-    const hist = keys.length ? more(`📈 문항별 달마다 바뀐 숫자 (${keys.length}개 문항, ${fqShort(cols[0])}~${fqShort(last)})`, `<div class="po-tw"><table class="po-t po-fq-t"><thead><tr><th>문항</th><th>흐름</th>${cols.map((m) => `<th class="${m === last ? "po-fq-last" : ""}">${esc(fqShort(m))}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table></div><p class="po-foot">—는 그달 기사에서 숫자를 확인하지 못한 곳입니다. 흐름 선의 점이 이번 달입니다.</p>`) : "";
+    const hist = keys.length ? more(`📈 문항별 달마다 바뀐 숫자 (${keys.length}개 문항, ${fqShort(cols[0])}~${fqShort(last)})`, `<div class="po-tw"><table class="po-t po-fq-t"><thead><tr><th>문항</th><th>흐름</th>${cols.map((m) => `<th class="${m === last ? "po-fq-last" : ""}">${esc(fqShort(m))}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table></div><p class="po-foot">'—' 칸은 그달 기사에서 숫자를 확인하지 못했습니다. 흐름 선의 점이 이번 달입니다.</p>`) : "";
 
     return `<div class="po-fq-w">
       <div class="po-fq-hd"><h3>📋 설문 문항 한눈에</h3><span>${esc(ym(last))} 설문 · ${cur.length}개 문항</span></div>
       ${leadHtml}${hotHtml}
       <h4 class="po-fq-sub">주제별로 보기</h4>
-      <p class="po-fq-how"><b>%</b> 그렇게 답한 펀드매니저 비율 · <b>%p</b> 막대 양 끝에 적힌 두 답의 차이(가운데 선에서 막대가 뻗은 쪽이 많음) · <b>▲▼</b> 지난달보다 오르고 내린 폭, 10%p 넘게 바뀌면 굵게</p>
+      <p class="po-fq-how"><b>%</b>는 그렇게 답한 펀드매니저 비율이고, <b>%p</b>는 막대 양 끝에 적힌 두 답의 비율 차이입니다(가운데 선에서 막대가 뻗은 쪽 답이 더 많습니다). <b>▲▼</b>는 지난달보다 오르거나 내린 폭이고, 10%p 넘게 바뀌면 굵게 표시합니다.</p>
       <div class="po-fq-gs">${groups}</div>${hist}</div>`;
   }
 
@@ -372,7 +372,7 @@
     const ty = last.ty_hf != null ? `<p class="po-foot">10년물 국채 선물: 헤지펀드 ${f0.format(last.ty_hf)}계약, 자산운용사 ${f0.format(last.ty_am)}계약(${esc(md(last.cftc_date))} 기준).</p>` : "";
     const first = H.length ? `${dt(H[0].date).getFullYear()}년 ${md(H[0].date)}` : "";
     return sec("po-sec-cftc", "선물 포지션, 지난 3년과 비교", `미국 선물 감독 기관(CFTC) 자료 · ${last.cftc_date ? esc(mdw(last.cftc_date)) + " 기준" : ""} · 3년 이력 ${esc(first)}부터 ${H.length}주`,
-      `<p class="po-note">막대 위 진한 점이 지금 값, 흐린 선이 3년 중간값입니다. 90% 위면 평소보다 훨씬 많이 사 둔 상태이고, 10% 아래면 훨씬 많이 판 상태입니다. 헤지펀드의 S&amp;P500 선물은 평소에도 순매도라, 순매도 자체를 하락 베팅으로 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
+      `<p class="po-note">막대 위 진한 점이 지금 값이고, 흐린 선이 3년 중간값입니다. 지금 값이 지난 3년 주간 기록의 90%보다 크면 평소보다 훨씬 많이 사 뒀고, 10%보다 작으면 훨씬 많이 팔았습니다. 헤지펀드는 S&amp;P500 선물을 평소에도 순매도하고 있어서, 순매도 자체를 하락 베팅으로 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
   }
 
   // ---------- 9. 해설 ----------
@@ -405,12 +405,12 @@
       <tr><td>AAII 개인투자자 설문</td><td>매주 목요일</td><td>${last.aaii_bear != null ? "약세 응답 " + f1.format(last.aaii_bear) + "%" : "—"}</td></tr>
       <tr><td>지수 종가</td><td>매 거래일</td><td>${last.price_date ? esc(md(last.price_date)) + " 종가" : "—"}</td></tr></tbody></table></div>`;
     const rules = `<dl class="po-dl">
-      <dt>이 화면을 보는 이유</dt><dd>다른 탭은 주가가 어떻게 움직였는지를 보여 주고, 이 탭은 그 뒤에서 누가 주식을 얼마나 사 뒀고 누가 지금 팔고 있고 누가 더 살 돈이 있는지를 봅니다. 같은 하락이라도 팔 사람이 많이 남아 있으면 길어지고, 이미 다 팔았으면 빨리 끝나는 경우가 많습니다.</dd>
-      <dt>팔고 있음 · 사고 있음</dt><dd>은행이 추정한 CTA의 다음 1주 매매가 매도면 '팔고 있음', 매수면 '사고 있음'입니다. 은행 추정이 엇갈리면 더 최근 추정을 씁니다.</dd>
+      <dt>이 화면을 보는 이유</dt><dd>다른 탭은 주가가 어떻게 움직였는지를 보여 주고, 이 탭은 그 뒤에서 누가 주식을 얼마나 사 뒀고, 누가 지금 팔고 있고, 누가 더 살 돈이 있는지를 보여 줍니다. 같은 하락이라도 팔 사람이 많이 남아 있으면 길어지고, 이미 다 팔았으면 빨리 끝나는 경우가 많습니다.</dd>
+      <dt>팔고 있음, 사고 있음</dt><dd>은행이 추정한 CTA의 다음 1주 매매가 매도면 '팔고 있음', 매수면 '사고 있음'입니다. 은행 추정이 엇갈리면 더 최근 추정을 씁니다.</dd>
       <dt>더 팔 수 있음</dt><dd>선물 순매수가 지난 3년 중 90% 위치를 넘거나, 새 설문에서 펀드매니저 현금 비중이 4.0% 이하일 때입니다.</dd>
-      <dt>더 살 수 있음</dt><dd>헤지펀드 순 레버리지가 최근 몇 년 중 낮을 때, 개인 비관 응답이 장기 평균보다 10%p 넘게 높을 때, 선물 순매수가 3년 중 10% 위치에 못 미칠 때, 새 설문에서 현금 비중이 5% 이상일 때입니다.</dd>
-      <dt>평소 수준 · 판정 안 함</dt><dd>위 어디에도 들지 않으면 평소 수준입니다. 펀드매니저 설문은 발표 후 14일이 지나면 판정하지 않습니다.</dd>
-      <dt>참고</dt><dd>판정은 보고서 숫자를 위 기준에 맞춰 본 것으로, 매매 권유가 아닙니다.</dd></dl>`;
+      <dt>더 살 수 있음</dt><dd>헤지펀드 순 레버리지가 최근 몇 년 중 낮을 때, 개인투자자 설문(AAII)의 약세 응답 비율이 장기 평균보다 10%p 넘게 높을 때, 선물 순매수가 3년 중 10% 위치에 못 미칠 때, 새 설문에서 현금 비중이 5% 이상일 때입니다.</dd>
+      <dt>평소 수준, 판정 안 함</dt><dd>위 어디에도 들지 않으면 평소 수준입니다. 펀드매니저 설문은 발표 후 14일이 지나면 판정하지 않습니다.</dd>
+      <dt>참고</dt><dd>판정은 보고서 숫자를 위 기준에 맞춰 매긴 것이고, 매매 권유가 아닙니다.</dd></dl>`;
     const gl = `<dl class="po-dl">${G.map((x) => `<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl>`;
     const src = `<ol class="po-src">${SRC.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}${s.date ? ` <small>${esc(s.date)}</small>` : ""}</li>`).join("")}</ol>`;
     return `<section class="po-sec po-refs" id="po-sec-refs"><div class="po-sh"><h2>참고</h2></div>
