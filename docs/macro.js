@@ -147,6 +147,105 @@
       <circle cx="${x(s.length - 1)}" cy="${y(vs[vs.length - 1])}" r="4.5" fill="${col(r.level)}" stroke="var(--surface)" stroke-width="2"/></svg>
       <div class="chart-legend">${isLong ? `<span><i style="background:var(--price)"></i>매주 값</span><span><i style="background:var(--ma20)"></i>52주 평균(약 1년)</span>` : `<span><i style="background:var(--price)"></i>매일 값</span><span><i style="background:var(--ma20)"></i>20일 평균(약 1개월)</span><span><i style="background:var(--ma50)"></i>60일 평균(약 3개월)</span>`}</div></div>`;
   }
+  // 장단기 금리차 한눈에 (2026-12-11 사용자 요청): 미국 10년−2년·10년−3개월, 한국 10년−3년, 일본 10년−2년을 한 그래프에 겹치고
+  // 미국 경기침체(NBER) 구간을 회색으로 칠한다. 2년 이하는 매일 값, 그보다 길면 매주 값. 한국·일본은 최근 2년만 있다.
+  const CV = [
+    { k: "us2", t: "미국 10년−2년", c: "var(--price)" },
+    { k: "us3m", t: "미국 10년−3개월", c: "var(--ma20)" },
+    { k: "kr", t: "한국 10년−3년", c: "var(--ma50)" },
+    { k: "jp", t: "일본 10년−2년", c: "var(--ma200)" },
+  ];
+  const CV_ON = { US: ["us2", "us3m"], KR: ["kr", "us2"], JP: ["jp", "us2"] };
+  const CV_SPANS = [["m3", "3개월", 0.25], ["y1", "1년", 1], ["y2", "2년", 2], ["y5", "5년", 5], ["y10", "10년", 10], ["yall", "전체", 0]];
+  st.cv = {};   // 나라별 { span, on: {k: true|false} }
+  const ser = (d, key) => ((d && d.indicators.find((r) => r.key === key)) || {}).series || [];
+  const toWeekly = (arr) => { const wk = []; let last = null; arr.forEach((p) => { const k = wkKey(p[0]); if (k === last) wk[wk.length - 1] = p; else { wk.push(p); last = k; } }); return wk; };
+  function cvLines(daily) {
+    const L = st.longAll || {}, ls = L.series || {}, ld = L.daily || {};
+    const dd = { us2: ser(st.data, "us_curve"), us3m: ld.us_curve3m || [], kr: ser(st.data, "kr_curve"), jp: ser(st.jp, "jp_curve") };
+    if (daily) return dd;
+    const lw = (lg, d) => lg && lg.length ? lg.filter((p) => !d.length || p[0] < d[0][0]).concat(toWeekly(d)) : toWeekly(d);
+    return { us2: lw(ls.us_curve, dd.us2), us3m: lw(ls.us_curve3m, dd.us3m), kr: toWeekly(dd.kr), jp: toWeekly(dd.jp) };
+  }
+  // 가장 최근 역전(13주 넘게 0 아래) 구간. 몇 주짜리 잠깐 역전은 세지 않는다: [시작, 끝 또는 null(지금도 역전)]
+  function lastInv(w) {
+    let run = null, best = null;
+    w.forEach((p) => { if (p[1] < 0) { if (!run) run = [p[0], p[0], 0]; run[1] = p[0]; run[2]++; } else if (run) { if (run[2] >= 13) best = [run[0], p[0]]; run = null; } });
+    if (run && run[2] >= 13) best = [run[0], null];
+    return best;
+  }
+  const ym = (d) => `${d.slice(0, 4)}년 ${+d.slice(5, 7)}월`;
+  function curveCard(mk) {
+    const cfg = st.cv[mk] || (st.cv[mk] = { span: mk === "US" ? "y10" : "y2", on: Object.fromEntries(CV.map((c) => [c.k, CV_ON[mk].includes(c.k)])) });
+    const sp = CV_SPANS.find((x) => x[0] === cfg.span) || CV_SPANS[2];
+    const daily = sp[2] && sp[2] <= 2;
+    const all = cvLines(daily), wk = cvLines(false);
+    const shown = CV.filter((c) => cfg.on[c.k] && all[c.k].length >= 2);
+    const ends = shown.map((c) => all[c.k].at(-1)[0]).sort();
+    const btns = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${CV_SPANS.map(([k, t]) => `<button type="button" data-cvspan="${k}" data-mk="${mk}" aria-pressed="${cfg.span === k}">${t}</button>`).join("")}</span>`;
+    const chips = `<div class="cv-lines" role="group" aria-label="그릴 금리차">${CV.map((c) => { const a = all[c.k], v = a.length ? a.at(-1)[1] : null; return `<button type="button" class="cv-chip" data-cvline="${c.k}" data-mk="${mk}" aria-pressed="${!!cfg.on[c.k]}" ${v == null ? "disabled" : ""} style="--c:${c.c}"><i></i>${c.t} <b>${v == null ? "–" : `${Math.round(v)}bp`}</b></button>`; }).join("")}</div>`;
+    // 미국 두 금리차의 최근 역전 이야기(매주 값 기준)
+    const story = ["us2", "us3m"].map((k) => {
+      const w = wk[k]; if (w.length < 60) return "";
+      const iv = lastInv(w), nm2 = CV.find((c) => c.k === k).t, now = Math.round(w.at(-1)[1]);
+      if (!iv) return "";
+      return iv[1] ? `${nm2}은 ${ym(iv[0])}에 뒤집혔다가 ${ym(iv[1])}에 다시 플러스로 돌아왔고, 지금은 ${now}bp입니다.` : `${nm2}은 ${ym(iv[0])}부터 뒤집혀 있고, 지금은 ${now}bp입니다.`;
+    }).filter(Boolean).join(" ");
+    const head = `<div class="mx-head"><div><div class="mx-name">장단기 금리차 한눈에</div><div class="mx-dir">↕ 0 아래로 뒤집히거나, 뒤집혔다가 빠르게 다시 벌어질 때 침체 신호로 봅니다</div></div></div>`;
+    const foot = `<div class="mx-why"><b>그래프 풀이</b> 회색 칸은 미국 경기침체 기간(NBER)입니다. 과거에는 금리차가 0 아래로 뒤집힌 뒤 1~2년 안에 침체가 왔고, 침체는 대개 금리차가 다시 벌어지기 시작한 뒤에 시작됐습니다. 연준은 10년−3개월을, 시장은 10년−2년을 더 많이 봅니다. 한국·일본 금리차는 최근 2년치만 있어서 5년 넘는 화면에서는 오른쪽 끝에만 나옵니다.</div>
+      <div class="mx-foot">자료: FRED(T10Y2Y·T10Y3M·USREC), 한국은행 ECOS, 일본 재무성 · 2년 이하는 매일 값, 그보다 길면 매주 값${ends.length ? ` · 마지막 자료 ${ends.at(-1)}` : ""}</div>`;
+    const wrap = (inner) => `<article class="card mx-card cv-card" data-cvcard="${mk}">${head}${story ? `<p class="cv-story">${story}</p>` : ""}${chips}<div class="mx-chart">${btns}${inner}</div>${foot}</article>`;
+    if (!shown.length) return wrap(`<div class="mx-empty">${st.longAll ? "고른 금리차가 없습니다. 위 버튼에서 하나 이상 골라 주십시오." : "자료를 불러오는 중입니다."}</div>`);
+    const tEnd = Date.parse(ends.at(-1));
+    let tFrom;
+    if (sp[2]) { const e = new Date(tEnd); e.setUTCMonth(e.getUTCMonth() - Math.round(sp[2] * 12)); tFrom = +e; }
+    else tFrom = Math.min(...shown.map((c) => Date.parse(all[c.k][0][0])));
+    const lines = shown.map((c) => ({ ...c, p: all[c.k].filter((p) => Date.parse(p[0]) >= tFrom) })).filter((l) => l.p.length >= 2);
+    const vals = lines.flatMap((l) => l.p.map((p) => p[1])).concat(0);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.08 || 10; lo -= pad; hi += pad;
+    const small = innerWidth < 640, W = small ? 360 : 760, H = small ? 220 : 260, L = small ? 42 : 48, R = 10, T = 10, B = 26;
+    const x = (t) => L + (W - L - R) * (t - tFrom) / Math.max(1, tEnd - tFrom);
+    const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    let g = "";
+    const stp = [10, 20, 25, 50, 100, 200, 250, 500].find((v) => (hi - lo) / v <= 6) || 1000;   // 눈금은 딱 떨어지는 bp로
+    for (let v = Math.ceil(lo / stp) * stp; v <= hi; v += stp) { const yy = y(v).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${L - 6}" y="${+yy + 3.5}" text-anchor="end" font-size="12" fill="var(--muted)">${v}</text>`; }
+    // 침체 음영: USREC 월값이라 끝 달은 그달 말까지 칠한다
+    const rec = ((st.longAll || {}).recessions || []).map(([a, b]) => { const s0 = Date.parse(a); let e0 = tEnd; if (b) { const e = new Date(b + "T00:00:00Z"); e.setUTCMonth(e.getUTCMonth() + 1); e0 = +e; } return [Math.max(s0, tFrom), Math.min(e0, tEnd)]; })
+      .filter(([a, b]) => b > a).map(([a, b]) => `<rect x="${x(a).toFixed(1)}" y="${T}" width="${Math.max(1.5, x(b) - x(a)).toFixed(1)}" height="${H - T - B}" fill="var(--muted)" opacity=".16"/>`).join("");
+    const months = (tEnd - tFrom) / 2.63e9;
+    const tick = (t, label) => { const xx = x(t), end = W - R - xx < 18; return `<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--muted)"/><text x="${end ? W - R : xx.toFixed(1)}" y="${H - 8}" text-anchor="${end ? "end" : "middle"}" font-size="12" fill="var(--muted)">${label}</text>`; };
+    let xt = "";
+    const d0 = new Date(tFrom);
+    if (months > 40) {
+      const yrs = months / 12, every = yrs > 30 ? (small ? 10 : 5) : yrs > 14 ? (small ? 5 : 2) : yrs > 7 ? (small ? 2 : 1) : 1;
+      for (let yy = d0.getUTCFullYear() + 1; ; yy++) { const t = Date.UTC(yy, 0, 1); if (t > tEnd) break; if (yy % every === 0 && x(t) - L > 14) xt += tick(t, small || every > 1 ? String(yy) : `${String(yy).slice(2)}년`); }
+    } else {
+      const step = months > 15 ? (small ? 6 : 3) : months > 6 ? (small ? 3 : 2) : 1;
+      for (let m = d0.getUTCMonth() + 1, yy = d0.getUTCFullYear(); ; m++) { const t = Date.UTC(yy, m, 1); if (t > tEnd) break; const dt = new Date(t); if (dt.getUTCMonth() % step === 0 && x(t) - L > 14) xt += tick(t, `${String(dt.getUTCFullYear()).slice(2)}.${String(dt.getUTCMonth() + 1).padStart(2, "0")}`); }
+    }
+    const zero = `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--mx1)" stroke-dasharray="4 3" stroke-width="1.2" opacity=".8"/>`;
+    const paths = lines.slice().reverse().map((l) => {
+      let dpath = "", prevT = null;
+      const gap = daily ? 12 * 864e5 : 30 * 864e5;
+      l.p.forEach(([dt, v]) => { const t = Date.parse(dt); dpath += (prevT == null || t - prevT > gap ? "M" : "L") + x(t).toFixed(1) + "," + y(v).toFixed(1); prevT = t; });
+      const lp = l.p.at(-1);
+      return `<path d="${dpath}" fill="none" stroke="${l.c}" stroke-width="${l.k === "us2" ? 1.9 : 1.6}" stroke-linejoin="round"/><circle cx="${x(Date.parse(lp[0])).toFixed(1)}" cy="${y(lp[1]).toFixed(1)}" r="3.5" fill="${l.c}" stroke="var(--surface)" stroke-width="1.5"/>`;
+    }).join("");
+    const chg = lines.map((l) => { const a = l.p[0][1], b = l.p.at(-1)[1], dv = Math.round(b - a); return `${l.t} ${Math.round(a)} → ${Math.round(b)}bp(${dv > 0 ? "+" : dv < 0 ? "−" : ""}${Math.abs(dv)})`; }).join(" · ");
+    const span = sp[2] ? `최근 ${sp[1]} 흐름(${daily ? "매일" : "매주"})` : `${new Date(tFrom).getUTCFullYear()}년부터 흐름(매주)`;
+    return wrap(`<div class="mx-chart-t">${span} <span>${chg}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="장단기 금리차 겹친 그래프">${rec}${g}${zero}
+      <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--muted)"/>${xt}${paths}</svg>
+      <div class="chart-legend">${lines.map((l) => `<span><i style="background:${l.c}"></i>${l.t}</span>`).join("")}<span><i style="background:var(--muted);opacity:.35"></i>미국 경기침체</span><span><i style="background:var(--mx1)"></i>0bp(이 아래가 역전)</span></div>`);
+  }
+  // 겹친 그래프는 미국·한국 자료(wamo_macro)와 일본 자료(macro_JP)를 같이 쓴다. 지금 화면에 없는 쪽을 조용히 받아 다시 그린다
+  function cvEnsure() {
+    const redraw = () => { if (!$("#viewMacro").hidden) document.querySelectorAll("[data-cvcard]").forEach((b) => { b.outerHTML = curveCard(b.dataset.cvcard); }); };
+    if (!st.data && !st.cvA) st.cvA = fetch(SRC + "?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j && !st.data) { st.data = j; redraw(); } }).catch(() => {});
+    if (!st.jp && !st.cvB) st.cvB = fetch(SRC_JP + "?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j && !st.jp) { st.jp = j; redraw(); } }).catch(() => {});
+  }
+
   // 그래프 기간 버튼(모든 지표 그래프에 함께 적용)
   function spanBar() {
     return `<div class="mx-span"><span>그래프 기간</span><div class="seg small" role="group" aria-label="그래프 기간">${SPANS.map(([n, t]) => `<button type="button" data-span="${n}" aria-pressed="${st.span === n}">${t}</button>`).join("")}</div><span class="sub">모든 그래프에 같이 적용 · 그래프마다 붙은 버튼은 그 그래프만 · 20·60·200일은 거래일</span></div>`;
@@ -356,12 +455,13 @@
         if (!sr.length) return;
         const sw = worstOf(sr);
         const label = mk === "KR" && s === "신용·금리·유동성" ? "신용·금리" : mk === "JP" && s === "신용·금리·유동성" ? "금리·환율" : s;
-        h += `<div class="mx-group-h"><h3>${label}</h3><span class="sub">${sr.length}개 지표${sw <= 5 ? ` · 가장 위험한 지표: ${LV[sw][0]} ${LV[sw][1]}` : ""}</span></div><div class="mx-grid">${sr.map(card).join("")}${mk === "US" && s === "투자 심리" && window.__pc ? window.__pc.card() : ""}${mk === "US" && s === "주가" && window.__ud ? window.__ud.card() : ""}</div>`;   // 풋콜레이시오(putcall.js) · 상승·하락 거래량 10:1(updownvol.js)
+        h += `<div class="mx-group-h"><h3>${label}</h3><span class="sub">${sr.length}개 지표${sw <= 5 ? ` · 가장 위험한 지표: ${LV[sw][0]} ${LV[sw][1]}` : ""}</span></div>${s === "신용·금리·유동성" ? curveCard(mk) : ""}<div class="mx-grid">${sr.map(card).join("")}${mk === "US" && s === "투자 심리" && window.__pc ? window.__pc.card() : ""}${mk === "US" && s === "주가" && window.__ud ? window.__ud.card() : ""}</div>`;   // 풋콜레이시오(putcall.js) · 상승·하락 거래량 10:1(updownvol.js)
         if (mk === "US" && s === "투자 심리") h += duo(d);
       });
       h += `</section>`;
     });
     $("#mxBody").innerHTML = h;
+    cvEnsure();
     window.__econ && window.__econ.render(cur);   // 미국이면 아래에 물가·고용(고통지수) 묶음
     $("#mxBody").querySelectorAll("[data-span]").forEach((b) => b.addEventListener("click", () => {
       st.span = +b.dataset.span; st.cs = {};
@@ -370,6 +470,14 @@
     }));
     // 그래프 하나만 기간 바꾸기: 그 그래프만 다시 그린다(카드가 펼쳐진 상태 그대로). #mxBody는 그대로라 한 번만 건다
     if (!st.csBound) st.csBound = true, $("#mxBody").addEventListener("click", (e) => {
+      const cb = e.target.closest("[data-cvspan],[data-cvline]");
+      if (cb) {
+        const mk = cb.dataset.mk, cfg = st.cv[mk], box = cb.closest("[data-cvcard]");
+        if (!cfg || !box) return;
+        if (cb.dataset.cvspan) cfg.span = cb.dataset.cvspan; else cfg.on[cb.dataset.cvline] = !cfg.on[cb.dataset.cvline];
+        box.outerHTML = curveCard(mk);
+        return;
+      }
       const b = e.target.closest("[data-cspan]");
       if (!b) return;
       const r = st.data && st.data.indicators.find((x) => x.key === b.dataset.key), box = b.closest(".mx-chart");
@@ -387,7 +495,7 @@
   async function load(force) {
     // 장기 자료는 따로(없어도 2년 그래프는 그대로). 오면 다시 그린다
     if (!st.long && !st.longLoading) st.longLoading = fetch("data/macro_long.json?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null)
-      .then((j) => { if (j && j.series) { st.long = j.series; if (st.data && !$("#viewMacro").hidden) { const y = scrollY; render(); scrollTo({ top: y }); } } }).catch(() => {});
+      .then((j) => { if (j && j.series) { st.long = j.series; st.longAll = j; if (st.data && !$("#viewMacro").hidden) { const y = scrollY; render(); scrollTo({ top: y }); } } }).catch(() => {});
     if (isJP()) {
       if (st.jp && !force) return render();
       try {

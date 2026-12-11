@@ -5,6 +5,9 @@ FRED·Yahoo 공개 자료로 길게 받아 둔다. 화면은 5년·10년·전체
 최근 2년은 wamo_macro.json 값을 그대로 이어 붙인다(단위는 그쪽과 같게 맞춤).
 
   us_curve  장단기 금리차 10년−2년 (bp)       FRED T10Y2Y × 100        1976~
+  us_curve3m 장단기 금리차 10년−3개월 (bp)    FRED T10Y3M × 100        1982~ (2026-12-11 추가)
+  daily.us_curve3m  위 값의 최근 2년 매일 값(겹친 금리차 그래프의 2년 이하 화면용)
+  recessions 미국 경기침체 구간 [[시작월, 끝월]]  FRED USREC(NBER, 매월)
   vix       VIX                                FRED VIXCLS              1990~
   vix_ratio VIX ÷ VIX3M                        FRED VIXCLS ÷ VXVCLS     2007~
   us_liq    순유동성 (십억$)                   (WALCL − WTREGEN)/1000 − RRPONTSYD   2002~ (매주)
@@ -85,6 +88,28 @@ def main():
             err.append(f"{key}: {e}")
 
     run("us_curve", lambda: weekly({d: v * 100 for d, v in fred("T10Y2Y").items()}, 0))
+    # 10년−3개월(2026-12-11): 매크로 탭 '장단기 금리차 한눈에' 겹친 그래프용. 매일 값은 최근 2년만 따로 둔다
+    t3 = {}
+    run("us_curve3m", lambda: weekly(t3.setdefault("v", {d: v * 100 for d, v in fred("T10Y3M").items()}), 0))
+    cut = (date.today() - timedelta(days=740)).isoformat()
+    D = {"us_curve3m": [[d, round(v)] for d, v in sorted(t3.get("v", {}).items()) if d >= cut]} if t3.get("v") else {}
+
+    def recessions():
+        out, start, prev = [], None, None
+        for d, v in sorted(fred("USREC").items()):
+            if v >= 1 and start is None:
+                start = d
+            if v < 1 and start is not None:
+                out.append([start, prev]); start = None
+            prev = d
+        if start is not None:
+            out.append([start, None])   # 지금 침체 중(끝 미정)
+        return out
+    rec = {}
+    try:
+        rec["v"] = recessions()
+    except Exception as e:  # noqa: BLE001
+        err.append(f"recessions: {e}")
     vix = {}
     run("vix", lambda: weekly(vix.setdefault("v", fred("VIXCLS"))))
 
@@ -113,9 +138,11 @@ def main():
         if k in DROPPED:   # 화면에서 뺀 지표는 남기지 않는다
             continue
         S.setdefault(k, old["series"][k])
+    for k, v in (old.get("daily") or {}).items():
+        D.setdefault(k, v)
     data = {"_note": "매크로 시장 지표 장기 자료(매주). scripts/macro_long.py", "updated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
-            "series": S}
-    if old.get("series") != S:
+            "series": S, "daily": D, "recessions": rec.get("v") or old.get("recessions") or []}
+    if any(old.get(k) != data[k] for k in ("series", "daily", "recessions")):
         OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
     print("매크로 장기:", ", ".join(f"{k} {v[0][0][:4]}~ {len(v)}주" for k, v in S.items()), ("| 실패 " + "; ".join(err)) if err else "")
 

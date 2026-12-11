@@ -258,3 +258,14 @@ body.v-macro #meta { display: none; }
 .cc-checks small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.45; }
 .mem-table.cc-fed { min-width: 0; }
 @media (max-width: 720px) { .cc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cc-checks { grid-template-columns: minmax(0, 1fr); } }
+
+/* 장단기 금리차 한눈에 (2026-12-11) */
+.cv-card { margin: 0 0 12px; }
+.cv-story { margin: 6px 0 4px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.cv-lines { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.cv-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cv-chip i { width: 14px; height: 3px; border-radius: 2px; background: var(--c); opacity: .35; }
+.cv-chip b { font-weight: 700; }
+.cv-chip[aria-pressed="true"] { color: var(--ink); border-color: var(--c); background: var(--surface-2); }
+.cv-chip[aria-pressed="true"] i { opacity: 1; }
+.cv-chip:disabled { opacity: .45; cursor: default; }
