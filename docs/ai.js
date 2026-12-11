@@ -460,8 +460,8 @@
       <h3 class="ai-h3">두 회사 합산 토큰 <span class="sub">OpenRouter 공개 주간 토큰 · 막대 높이 = 두 회사 합계(조 토큰)</span></h3>
       <div class="chart-legend"><span><i style="background:var(--ai-a)"></i>Anthropic</span><span><i style="background:var(--ai-o)"></i>OpenAI</span><span><i style="background:var(--ai-other);opacity:.5"></i>흐린 막대 = 진행 중인 주</span></div>
       <div id="aiWalTok"></div>
-      <p class="foot-note">위 그래프는 합이 늘 100%라 비중만 알 수 있습니다. 이 그래프는 실제 사용량(OpenRouter 실측)을 쌓아서 막대 높이로 총량이 어떻게 변하는지 볼 수 있습니다.</p>
-      ${more("wal", "자세히 보기 · 모델별 구성, 다른 카드와 다른 점, 숫자의 출처", `      <div class="ai-wal-why"><b>다른 카드와 다른 점</b> ① 묶음의 매출은 회사 전체 실적이라 몇 주에 한 번씩 바뀝니다. 이 카드는 OpenRouter API에서 두 회사 모델에 쓴 돈의 비중을 보여 줘서, 새 모델이 나오면 그 주에 바로 움직입니다. 바로 아래 ‘오픈웨이트 vs 클로즈드’ 카드는 Vercel 자료로 모든 회사 모델을 나눠서 기준이 다릅니다.</div>
+      <p class="foot-note">위 그래프는 합이 늘 100%라 비중만 알 수 있습니다. 이 그래프는 실제 사용량(OpenRouter 실측)을 쌓아 그려서, 막대 높이로 총량이 어떻게 변하는지 보여 줍니다.</p>
+      ${more("wal", "자세히 보기 · 모델별 구성, 다른 카드와 다른 점, 숫자의 출처", `      <div class="ai-wal-why"><b>다른 카드와 다른 점</b> ① 묶음의 매출은 회사 전체 실적이라 몇 주에 한 번씩 바뀝니다. 이 카드는 OpenRouter API에서 두 회사 모델에 쓴 돈의 비중이라서, 새 모델이 나오면 그 주에 바로 값이 움직입니다. 바로 아래 ‘오픈웨이트 vs 클로즈드’ 카드는 Vercel 자료로 모든 회사 모델을 나눠서 기준이 다릅니다.</div>
       <div class="ai-oc">
         <div class="ai-ock wal"><span>지출 점유율 (${md(L.week)} 주, 공식)</span><b><span style="color:var(--ai-a)">Anthropic ${Math.round(aL)}%</span> : <span style="color:var(--ai-o)">OpenAI ${Math.round(100 - aL)}%</span></b><small>${esc(D.meta.published || "")}${chg(dA)}</small></div>
         <div class="ai-ock wal"><span>OpenAI 고점과 지금</span><b>${Math.round(100 - D.aSum(pk))}% → ${Math.round(100 - aL)}%</b><small>OpenAI 비중은 ${md(pk.week)} 주에 가장 높았고, 그 뒤로 ${Math.round((100 - D.aSum(pk)) - (100 - aL))}%p 내려왔습니다.</small></div>
@@ -583,10 +583,10 @@
   // ---------- 용어 풀이 (2026-11-17 사용자 요청): AI 탭 맨 아래(#aiGloss, 인프라·반도체 카드 뒤). 자료와 무관한 고정 글.
   const GLOSS = [
     ["매출 지표", [
-      ["런레이트 (연환산 매출, run rate)", "최근 짧은 기간의 매출을 1년치로 늘려 잡은 값입니다. 기본은 <b>최근 한 달 매출 × 12</b>이고, 회사에 따라 4주 × 13이나 1주 × 52를 쓰기도 합니다. 지난 1년 동안 실제로 번 돈이 아니고, 지금 속도가 1년 내내 이어진다고 가정해서 계산합니다. 예를 들어 런레이트가 810억 달러면 회사가 지금 한 달에 약 67억 달러씩 벌고 있습니다. 빠르게 크는 회사일수록 런레이트가 지난 12개월 실제 매출보다 훨씬 크게 나옵니다."],
+      ["런레이트 (연환산 매출, run rate)", "최근 짧은 기간의 매출을 1년치로 늘려 잡은 값입니다. 기본은 <b>최근 한 달 매출 × 12</b>이고, 회사에 따라 4주 × 13이나 1주 × 52를 쓰기도 합니다. 지난 1년 동안 실제로 번 돈이 아니라, 지금 속도가 1년 내내 이어진다고 보고 계산한 값입니다. 예를 들어 런레이트가 810억 달러면 회사가 지금 한 달에 약 67억 달러씩 벌고 있습니다. 빠르게 크는 회사일수록 런레이트가 지난 12개월 실제 매출보다 훨씬 크게 나옵니다."],
       ["ARR (연간 반복 매출)", "구독·약정처럼 해마다 다시 들어올 매출만 연환산한 값으로, 일회성 매출은 뺍니다. 원래는 런레이트보다 좁은 개념인데, AI 회사들은 API 사용료처럼 쓴 만큼 내는 매출까지 넣어서 런레이트와 거의 같은 뜻으로 쓰는 일이 많습니다. 그래서 이 탭은 둘을 한 선에 그리고, 표의 ‘종류’ 칸으로 구분합니다."],
       ["S-1 공시 런레이트", "Anthropic이 상장 신고 서류(S-1)에 적은 런레이트이고, 계산법은 <b>최근 28일 사용료 × 13 + 월 구독료 × 12</b>입니다. 회사가 법적 책임을 지고 낸 숫자라 언론 보도보다 믿을 만해서, 이 값이 있으면 선의 마지막 점으로 넣습니다."],
-      ["분기 매출 (실적)", "그 분기 석 달 동안 회계상 실제로 잡힌 매출로, 런레이트를 4로 나눈 값과는 다릅니다. 분기 안에서 매출이 계속 커지면 분기 매출 × 4가 분기 말 런레이트보다 작게 나옵니다. 둘의 차이가 클수록 회사가 그 분기에 빠르게 성장했습니다."],
+      ["분기 매출 (실적)", "그 분기 석 달 동안 회계상 실제로 잡힌 매출로, 런레이트를 4로 나눈 값과는 다릅니다. 분기 안에서 매출이 계속 커지면 분기 매출 × 4가 분기 말 런레이트보다 작게 나옵니다. 둘의 차이가 클수록 회사가 그 분기에 빠르게 성장했다는 뜻입니다."],
       ["총액 방식, 순액 방식", "클라우드 파트너(아마존·구글·마이크로소프트)를 거쳐 판 금액을 어떻게 잡느냐가 다릅니다. <b>총액</b>은 고객이 낸 돈 전체를 매출로 잡고 파트너 몫은 비용으로 뺍니다(Anthropic). <b>순액</b>은 파트너 몫을 뺀 자기 몫만 매출로 잡습니다(OpenAI). 같은 장사를 해도 총액 쪽 숫자가 크게 나오니, 두 회사를 그대로 비교하거나 더하면 안 됩니다."],
       ["연말 목표", "회사가 투자를 받는 과정에서 투자자에게 밝힌 연말 런레이트 기대치입니다. 실적이 아니라 전망이어서 그래프에서는 속 빈 점과 점선으로 그립니다."],
       ["신뢰도 (확실·유력·추측·공시)", "Epoch AI가 숫자마다 붙인 확실성 등급(Confident, Likely, Speculative)을 그대로 옮겼습니다. <b>확실, 유력, 추측</b> 순으로 근거가 약해집니다. 회사 발표처럼 출처가 분명하면 높게, 간접 근거로 추정한 숫자면 낮게 매깁니다. <b>공시</b>는 이 탭이 따로 붙인 등급으로, 상장 서류에 실린 숫자에 붙습니다."],
@@ -666,7 +666,7 @@
         <div class="ai-ock" style="border-left-color:var(--ink)"><span>전체 혼합(SDLLMTK)</span><b>$${L.blend.toFixed(2)}</b><small>실제 쓰인 양으로 가중한 평균${ch("blend")}</small></div>
       </div>
       <div id="aiPrice"></div>
-      <p class="foot-note">Silicon Data가 매일 내는 LLM 추론 토큰 가격 지수입니다. <b>전체 혼합</b>은 실제로 쓰인 양으로 가중한 평균이라 가격을 내리지 않아도 싼 모델 쪽으로 옮겨 가면 내려갑니다. 그래서 오픈웨이트 지수, 클로즈드 지수와 같이 보면 ‘값을 내린 것’과 ‘싼 모델로 옮겨 간 것’을 나눠 볼 수 있습니다. 클로즈드가 몇 배 비싼지(가격 배수)는 위 ‘토큰당 가격’ 칸에 Vercel 실제 지출 기준과 나란히 적었습니다. 정식 자료(API, 블룸버그 SDLLMTK)는 유료라서 <a href="${esc(si.url)}" target="_blank" rel="noopener">상품 페이지</a>에 공개된 최근 7일 값을 하루 두 번 받아 쌓고 있고, 기록은 ${ymd(h[0].date)}부터 있습니다.</p>`;
+      <p class="foot-note">Silicon Data가 매일 내는 LLM 추론 토큰 가격 지수입니다. <b>전체 혼합</b>은 실제로 쓰인 양으로 가중한 평균이라 가격을 내리지 않아도 싼 모델 쪽으로 옮겨 가면 내려갑니다. 그래서 오픈웨이트 지수, 클로즈드 지수와 같이 보면 ‘값을 내린 것’과 ‘싼 모델로 옮겨 간 것’을 나눠 볼 수 있습니다. 클로즈드가 몇 배 비싼지(가격 배수)는 위 ‘토큰당 가격’ 칸에 Vercel 실제 지출 기준과 나란히 적었습니다. 정식 자료(API, 블룸버그 SDLLMTK)는 유료라서, <a href="${esc(si.url)}" target="_blank" rel="noopener">상품 페이지</a>에 공개된 최근 7일 값을 하루 두 번 받아 쌓고 있습니다. 기록은 ${ymd(h[0].date)}부터 있습니다.</p>`;
   }
 
   // ---------- 2) 오픈웨이트 vs 클로즈드(토큰·지출)
@@ -1094,7 +1094,7 @@
       ${rcHtml}
       <section class="card ai-o-oc">
         <div class="card-head wrap"><h2>오픈웨이트 vs 클로즈드 <span class="sub">토큰 비중은 OpenRouter, 지출 비중은 Vercel 기준</span></h2></div>
-        ${openNow != null ? lead(`오픈웨이트 모델이 <b>토큰의 ${Math.round(openNow)}%</b>를 차지${cNow ? `하지만, 돈은 <b>${Math.round(100 - cNow.v)}%가 클로즈드 모델</b>로 갑니다` : "합니다"}.${mult || siM ? ` 클로즈드 모델이 토큰당 ${(mult || siM.now).toFixed(1)}배 비싸기 때문입니다.` : ""}`) : ""}
+        ${openNow != null ? lead(`오픈웨이트 모델이 <b>토큰의 ${Math.round(openNow)}%</b>를 차지${cNow ? `하지만, 지출의 <b>${Math.round(100 - cNow.v)}%는 클로즈드 모델</b>에 나갑니다` : "합니다"}.${mult || siM ? ` 클로즈드 모델이 토큰당 ${(mult || siM.now).toFixed(1)}배 ${cNow ? "비싸기 때문입니다" : "비쌉니다"}.` : ""}`) : ""}
         <div class="ai-oc">
           <div class="ai-ock"><span>오픈웨이트 토큰 비중</span><b>${pct(openNow)}</b><small>OpenRouter · ${lt.week ? md(lt.week) + " 주" : ""}${dOpen != null ? " · 전주보다 " + chg(dOpen) : ""}</small></div>
           <div class="ai-ock"><span>오픈웨이트 지출 비중</span><b>${cNow ? pct(cNow.v) : "–"}</b><small>${cNow ? `Vercel · ${md(cNow.week)} 주${cNow.partial ? "(진행 중)" : ""} ${cNow.n}일 평균${dCost != null ? " · 전주보다 " + chg(dCost) : ""}` : "자료 없음"}</small></div>

@@ -274,7 +274,7 @@
     const tone = s2 / Math.max(1, d.items.length) >= 0.3 ? "up" : s2 / Math.max(1, d.items.length) <= 0.1 ? "down" : "";
     // 카드 4장은 같은 틀(이름표 → 큰 숫자 → 비교 한 줄)로 맞춘다. 긴 설명은 ? 도움말로 뺐다(2026-11-16 배치 정리).
     const n = Math.max(1, d.items.length);
-    const regHelp = "시장 국면은 지수가 50일선과 200일선 위에 있는지만 보고 매깁니다. ‘이격’에는 종가가 200일선보다 몇 % 위나 아래에 있는지 참고로 적었고, 판정에는 넣지 않았습니다. 지수마다 200일선에서 평소 벌어지는 폭이 달라서 지난 1년 범위를 함께 보여 드립니다." + (state.market === "JP" ? "" : " 분산일, 거래량, 신고가 수까지 합친 판정은 레이더 ‘시장 날씨’에 따로 있는데, 여기 판정과 다를 수 있습니다.");
+    const regHelp = "시장 국면은 지수가 50일선과 200일선 위에 있는지만 보고 매깁니다. ‘이격’ 칸에는 종가가 200일선보다 몇 % 위나 아래에 있는지를 참고로만 적었고, 판정에는 넣지 않았습니다. 지수마다 200일선에서 평소 벌어지는 폭이 달라서 지난 1년 범위를 함께 보여 드립니다." + (state.market === "JP" ? "" : " 분산일, 거래량, 신고가 수까지 합친 판정은 레이더 ‘시장 날씨’에 따로 있는데, 여기 판정과 다를 수 있습니다.");
     const help = (t, label) => `<button class="help" type="button" aria-label="${label} 뜻" data-help="${esc(t)}">?</button>`;
     $("#tiles").innerHTML = `
       <div class="tile tile-main"><div class="k">상승 추세 산업</div>
@@ -299,7 +299,7 @@
   function rshLine(d) {
     const n = (d.breadth.rs_high_n || []).at(-1), w = (d.breadth.rs_high_weak || []).at(-1);
     if (n == null) return "";
-    const t = "RS선이 1년 신고가를 낸 산업 수입니다. 괄호 안 숫자는 그 가운데 비교 지수가 150일선 아래(약세)인데도 RS 신고가를 낸 산업 수입니다. 이 산업들은 시장이 약할 때 버텼기 때문에 다음 주도 산업 후보로 봅니다. 아래 ‘산업 폭’ 차트의 주황 선에서 RS 신고가 산업 비율이 어떻게 움직였는지 볼 수 있습니다.";
+    const t = "RS선이 1년 신고가를 낸 산업 수입니다. 괄호 안 숫자는 그 가운데 비교 지수가 150일선 아래(약세)인데도 RS 신고가를 낸 산업 수입니다. 시장이 약할 때 버틴 산업이라 다음 주도 산업 후보로 봅니다. 아래 ‘산업 폭’ 차트의 주황 선에서 RS 신고가 산업 비율이 어떻게 움직였는지 볼 수 있습니다.";
     return `<div class="d">RS 신고가 산업 <b>${n}</b>개${w ? ` (지수 약세 속 <b>${w}</b>개)` : ""}<button class="help" type="button" aria-label="RS 신고가 산업 뜻" data-help="${esc(t)}">?</button></div>`;
   }
 
@@ -957,7 +957,7 @@
   function gapRangeText(lo, hi, p, days) {
     const r1 = (v) => Math.round(v * 10) / 10 || 0;
     const where = p >= 90 ? " 지금 이격은 과거와 견줘 꽤 높은 편입니다." : p <= 10 ? " 지금 이격은 과거와 견줘 꽤 낮은 편입니다." : "";
-    return `${days >= 250 ? "지난 1년" : `최근 ${days}거래일`} 범위는 ${fmtPct(r1(lo))} ~ ${fmtPct(r1(hi))}이고, 이 기간 거래일 가운데 이격이 지금보다 낮았던 날이 ${Math.round(p)}%입니다.${where}`;
+    return `${days >= 250 ? "지난 1년" : `최근 ${days}거래일`} 이격은 ${fmtPct(r1(lo))} ~ ${fmtPct(r1(hi))} 사이였고, 이 기간 거래일 가운데 이격이 지금보다 낮았던 날이 ${Math.round(p)}%입니다.${where}`;
   }
   function gap200Of(S, id) {
     const s = S && S.items && S.items[id];

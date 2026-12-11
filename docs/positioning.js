@@ -330,7 +330,7 @@
       prevG = any.group;
       return `${head}<tr><td>${esc(any.item)}</td><td>${spark(k)}</td>${cols.map((m) => `<td class="${m === last ? "po-fq-last" : ""}">${byKey[k][m] ? esc(fqFmt(num(byKey[k][m].value), byKey[k][m].unit)) : "—"}</td>`).join("")}</tr>`;
     }).join("");
-    const hist = keys.length ? more(`📈 문항별 달마다 바뀐 숫자 (${keys.length}개 문항, ${fqShort(cols[0])}~${fqShort(last)})`, `<div class="po-tw"><table class="po-t po-fq-t"><thead><tr><th>문항</th><th>흐름</th>${cols.map((m) => `<th class="${m === last ? "po-fq-last" : ""}">${esc(fqShort(m))}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table></div><p class="po-foot">'—' 칸은 그달 기사에서 숫자를 확인하지 못했습니다. 흐름 선의 점이 이번 달입니다.</p>`) : "";
+    const hist = keys.length ? more(`📈 문항별 달마다 바뀐 숫자 (${keys.length}개 문항, ${fqShort(cols[0])}~${fqShort(last)})`, `<div class="po-tw"><table class="po-t po-fq-t"><thead><tr><th>문항</th><th>흐름</th>${cols.map((m) => `<th class="${m === last ? "po-fq-last" : ""}">${esc(fqShort(m))}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table></div><p class="po-foot">'—' 칸은 그달 기사에서 숫자를 찾지 못한 곳입니다. 흐름 선의 점이 이번 달입니다.</p>`) : "";
 
     return `<div class="po-fq-w">
       <div class="po-fq-hd"><h3>📋 설문 문항 한눈에</h3><span>${esc(ym(last))} 설문 · ${cur.length}개 문항</span></div>
@@ -372,7 +372,7 @@
     const ty = last.ty_hf != null ? `<p class="po-foot">10년물 국채 선물: 헤지펀드 ${f0.format(last.ty_hf)}계약, 자산운용사 ${f0.format(last.ty_am)}계약(${esc(md(last.cftc_date))} 기준).</p>` : "";
     const first = H.length ? `${dt(H[0].date).getFullYear()}년 ${md(H[0].date)}` : "";
     return sec("po-sec-cftc", "선물 포지션, 지난 3년과 비교", `미국 선물 감독 기관(CFTC) 자료 · ${last.cftc_date ? esc(mdw(last.cftc_date)) + " 기준" : ""} · 3년 이력 ${esc(first)}부터 ${H.length}주`,
-      `<p class="po-note">막대 위 진한 점이 지금 값이고, 흐린 선이 3년 중간값입니다. 지금 값이 지난 3년 주간 기록의 90%보다 크면 평소보다 훨씬 많이 사 뒀고, 10%보다 작으면 훨씬 많이 팔았습니다. 헤지펀드는 S&amp;P500 선물을 평소에도 순매도하고 있어서, 순매도 자체를 하락 베팅으로 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
+      `<p class="po-note">막대 위 진한 점이 지금 값이고, 흐린 선이 3년 중간값입니다. 지금 값이 지난 3년 주간 기록 가운데 상위 10% 안에 들면 평소보다 훨씬 많이 사 둔 상태이고, 하위 10% 안에 들면 훨씬 많이 판 상태입니다. 헤지펀드는 S&amp;P500 선물을 평소에도 순매도하고 있어서, 순매도 자체를 하락 베팅으로 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
   }
 
   // ---------- 9. 해설 ----------
