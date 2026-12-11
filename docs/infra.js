@@ -178,7 +178,7 @@
     box.innerHTML = `<section class="card in-card">
       <div class="card-head wrap"><h2>AI 인프라 수요 <span class="sub">토큰 총량, 지출, GPU 단가</span></h2></div>
       <p class="ai-meta">갱신 ${esc(d.updated_at)} · 매일 09:40·12:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}</p>
-      ${cLast ? `<p class="ai-lead">빅테크 5사가 ${cLast.q.slice(2, 4)}년 ${cLast.q.slice(-1)}분기 데이터센터·서버에 <b>${bn(cLast.usd)}</b>를 썼습니다${cYoY != null ? `. 1년 전과 비교하면 <b class="${cYoY >= 0 ? "up" : "down"}">${sgn(cYoY)}%</b>입니다` : ""}.${mult ? ` OpenRouter를 거친 토큰은 ${weeksSpan}주 전의 <b>${mult.toFixed(1)}배</b>로 늘었습니다.` : ""}</p>` : ""}
+      ${cLast ? `<p class="ai-lead">빅테크 5사가 ${cLast.q.slice(2, 4)}년 ${cLast.q.slice(-1)}분기 데이터센터와 서버에 <b>${bn(cLast.usd)}</b>를 썼습니다${cYoY != null ? `. 1년 전과 비교하면 <b class="${cYoY >= 0 ? "up" : "down"}">${sgn(cYoY)}%</b>입니다` : ""}.${mult ? ` OpenRouter를 거친 토큰은 ${weeksSpan}주 전의 <b>${mult.toFixed(1)}배</b>로 늘었습니다.` : ""}</p>` : ""}
       <h3 class="ai-h3">빅테크 설비투자 <span class="sub">아마존, 구글, 마이크로소프트, 메타, 오라클 · 분기별 현금 지출</span></h3>
       <div class="cp-ctl"><div class="chart-legend">${CO.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}<span><i style="background:var(--ink);height:3px"></i>4분기 이동평균(합계)</span></div>
         <div class="cp-tabs">${[["3y", "3년"], ["5y", "5년"], ["all", "전체"]].map(([k, t]) => `<button class="toggle" aria-pressed="${st.crange === k}" data-cr="${k}">${t}</button>`).join("")}</div></div>
@@ -196,8 +196,8 @@
       <div class="cp-ctl"><div class="chart-legend"><span><i style="background:var(--ai-tok)"></i>그 주 합계</span><span><i style="background:var(--ink);height:3px"></i>4주 이동평균</span><span><i style="background:var(--ai-tok);opacity:.35"></i>진행 중인 주</span></div>
         <div class="cp-tabs"><button class="toggle" aria-pressed="${st.tlog}" data-tlog="1">로그 눈금</button></div></div>
       <div id="inTok"></div>
-      <p class="cp-sub">${prev4 && last ? `4주 전(${ymd(prev4.week)} 주 ${tok(prev4.total)})보다 <b class="${last.total >= prev4.total ? "up" : "down"}">${sgn((last.total / prev4.total - 1) * 100)}%</b>입니다. ` : ""}로그 눈금을 켜면 같은 배수로 늘어난 구간이 같은 높이로 보여서, 늘어나는 속도가 빨라지는지 느려지는지 읽기 쉽습니다.</p>
-      <p class="foot-note">OpenRouter는 여러 AI 모델을 한 창구에서 파는 중개 서비스라, 여기 숫자는 시장 전체가 아니라 그중 일부입니다. OpenAI·구글·Anthropic이 자기 API로 직접 판 양은 빠져 있고, 값싼 중국 모델 비중이 높습니다. 그래도 매주 같은 기준으로 재기 때문에 수요가 얼마나 빨리 늘어나는지 보기에는 좋은 지표입니다. 1조는 10<sup>12</sup>, 1경은 10<sup>16</sup>입니다.</p>
+      <p class="cp-sub">${prev4 && last ? `4주 전(${ymd(prev4.week)} 주 ${tok(prev4.total)})보다 <b class="${last.total >= prev4.total ? "up" : "down"}">${sgn((last.total / prev4.total - 1) * 100)}%</b>입니다. ` : ""}로그 눈금을 켜면 같은 배수로 늘어난 구간이 같은 높이로 보여서, 늘어나는 속도가 빨라지는지 느려지는지 알아보기 쉽습니다.</p>
+      <p class="foot-note">OpenRouter는 여러 AI 모델을 한 창구에서 파는 중개 서비스라, 여기 숫자는 시장 전체가 아니라 그중 일부입니다. OpenAI·구글·Anthropic이 자기 API로 직접 판 양은 빠져 있고, 값싼 중국 모델 비중이 높습니다. 그래도 매주 같은 기준으로 재기 때문에 수요가 얼마나 빨리 늘어나는지는 이 숫자로 충분히 볼 수 있습니다. 1조는 10<sup>12</sup>, 1경은 10<sup>16</sup>입니다.</p>
 
       <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>회사</th><th>최근 분기</th><th class="num">설비투자</th><th class="num">1년 전 대비</th><th class="num">최근 4분기 합</th><th>공시일</th></tr></thead><tbody>${cTbl}</tbody></table></div>
       <p class="foot-note">SEC에 낸 분기·연간 보고서에서 현금흐름표의 '유형자산 취득' 금액을 가져왔습니다(아마존은 '생산 자산 취득'). 분기 보고서 숫자는 연초부터 쌓인 값이라 앞 분기를 빼서 분기 값을 구했습니다. 마이크로소프트와 오라클은 회계연도가 달라서 분기 끝 날짜에 가장 가까운 달력 분기로 맞췄습니다. 리스로 빌린 데이터센터는 이 금액에 들어가지 않으니 실제 투자 규모는 이보다 큽니다.</p>
@@ -213,7 +213,7 @@
       <div id="inGpu"></div>
       <p class="cp-sub">${gd.length < 7 ? `GPU 임대료는 공개된 과거 기록이 없어서 ${ymd(g0.d || "2026-11-03")}부터 매일 한 줄씩 쌓고 있습니다. 7일이 모이면 이동평균(점선)도 그립니다. ` : "점선은 7일 이동평균입니다. "}이름표를 누르면 선을 켜고 끌 수 있습니다.</p>
       <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>GPU</th><th class="num">시장 중앙값</th><th class="num">중간 50% 범위</th><th class="num">빌릴 수 있는 수</th><th class="num">RunPod 정가</th><th class="num">RunPod 커뮤니티</th>${gd.length > 1 ? `<th class="num">기록 시작 대비</th>` : ""}</tr></thead><tbody>${gRows}</tbody></table></div>
-      <p class="foot-note">시장 중앙값은 Vast.ai 공개 마켓에서 지금 빌릴 수 있는 매물의 1장당 값을 GPU 수로 가중한 중앙값입니다. 개인과 소형 업체가 내놓은 매물이 많아서 대형 클라우드 정가보다 싸게 나옵니다. 빌릴 수 있는 수가 줄면서 값이 오르면 공급이 빠듯하다는 신호입니다. RunPod 정가는 회사가 공개한 정찰가라 자주 바뀌지 않는데, 바뀌었다면 가격 인상이 확정된 것입니다. 공개 보도에 따르면 H100 1년 계약가는 2025년 10월 시간당 1.70달러에서 2026년 3월 2.35달러로 약 40% 올랐습니다(SemiAnalysis).</p>
+      <p class="foot-note">시장 중앙값은 Vast.ai 공개 마켓에서 지금 빌릴 수 있는 매물의 1장당 값을 GPU 수로 가중한 중앙값입니다. 개인과 소형 업체가 내놓은 매물이 많아서 대형 클라우드 정가보다 싸게 나옵니다. 빌릴 수 있는 GPU 수가 줄면서 값이 오르면 공급이 빠듯해지고 있다고 보면 됩니다. RunPod 정가는 회사가 공개한 정찰가라 자주 바뀌지 않아서, 정가가 오르면 가격 인상이 확정됐다고 보면 됩니다. 공개 보도에 따르면 H100 1년 계약가는 2025년 10월 시간당 1.70달러에서 2026년 3월 2.35달러로 약 40% 올랐습니다(SemiAnalysis).</p>
       <p class="foot-note">자료: <a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter</a>(CC BY 4.0), <a href="https://www.sec.gov/edgar" target="_blank" rel="noopener">SEC EDGAR</a>, <a href="https://vast.ai/" target="_blank" rel="noopener">Vast.ai</a>, <a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a>. 투자 판단에 참고할 자료입니다.</p>
       </div></details>
     </section>`;

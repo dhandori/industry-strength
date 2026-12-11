@@ -232,7 +232,7 @@
       <div class="card-head wrap"><h2>반도체 가격 <span class="sub">메모리 현물가, 계약가 전망, CPU 가격 인상</span></h2></div>
       <p class="ai-meta">갱신 ${esc(d.updated_at)} · 평일 12:40·16:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}</p>
 
-      ${pr.length ? `<p class="ai-lead">${esc(pName)} 현물가는 <b>${usd(pr.at(-1).avg)}</b>${pm != null ? `로 한 달 전보다 <b class="${pm >= 0 ? "up" : "down"}">${sgn(pm)}%</b>입니다` : "입니다"}.${mc[0] ? ` 트렌드포스는 ${esc((mc[0].qtr || "").replace(/^20(\d\d)Q(\d)$/, "$1년 $2분기"))} ${esc(mc[0].product)} 계약가를 <b class="${mc[0].pct_hi < 0 ? "down" : "up"}">${mc[0].pct_lo === mc[0].pct_hi ? sgn(mc[0].pct_hi, 0) : `${sgn(mc[0].pct_lo, 0)}~${Math.abs(mc[0].pct_hi)}`}%</b>로 내다봅니다.` : ""}</p>` : ""}
+      ${pr.length ? `<p class="ai-lead">${esc(pName)} 현물가는 <b>${usd(pr.at(-1).avg)}</b>${pm != null ? `로 한 달 전보다 <b class="${pm >= 0 ? "up" : "down"}">${sgn(pm)}%</b>입니다` : "입니다"}.${mc[0] ? ` 트렌드포스는 ${esc((mc[0].qtr || "").replace(/^20(\d\d)Q(\d)$/, "$1년 $2분기"))} ${esc(mc[0].product)} 계약가 상승률을 <b class="${mc[0].pct_hi < 0 ? "down" : "up"}">${mc[0].pct_lo === mc[0].pct_hi ? sgn(mc[0].pct_hi, 0) : `${sgn(mc[0].pct_lo, 0)}~${Math.abs(mc[0].pct_hi)}`}%</b>로 내다봅니다.` : ""}</p>` : ""}
       <h3 class="ai-h3">메모리 현물가 <span class="sub">DRAMeXchange 공개 시세 · 칩·모듈 한 개 값(달러)</span></h3>
       <div class="tiles ai-tiles">${tiles}</div>
       <div class="cp-ctl"><div class="cp-tabs">${gtabs}</div><div class="cp-tabs">${rtabs}<button class="toggle" aria-pressed="${st.ma}" data-ma="1">20일 이동평균</button></div></div>
