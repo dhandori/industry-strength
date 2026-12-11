@@ -131,7 +131,7 @@
     if (isDD(r)) refs.push(-10, -20);
     const rf = refs.filter((v) => v > lo && v < hi).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mx2)" stroke-dasharray="2 3" opacity=".7"/>`).join("");
     const span = isLong ? (LONG[sp][0] ? `최근 ${LONG[sp][0]}년 흐름(매주)` : `${ds[0].slice(0, 4)}년부터 흐름(매주)`) : sp && N === sp + 1 ? `최근 ${sp}거래일 흐름` : months >= 20 ? "최근 2년 흐름" : months >= 10 ? "최근 1년 흐름" : `최근 ${Math.max(1, Math.round(months))}개월 흐름`;
-    const fmtD = (d) => `${d.slice(0, 4)}.${+d.slice(5, 7)}.${+d.slice(8, 10)}`;   // 범위는 연도까지(2026-12-11)
+    const fmtD = (d) => d.replace(/-/g, ".");   // 범위는 연도까지(2026-12-11)
     // 기간 처음 → 지금 변화(지표 단위 그대로)
     const dv = vs[vs.length - 1] - vs[0];
     const u = r.unit === "bp" ? "bp" : r.unit === "점" ? "점" : isDD(r) ? "%p" : "";
@@ -139,7 +139,7 @@
     const opts = SPANS.concat(lg ? Object.entries(LONG).map(([k, [, t]]) => [k, t]) : []);
     const mini = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${opts.map(([n, t]) => `<button type="button" data-cspan="${n}" data-key="${esc(r.key)}" aria-pressed="${sp === n}">${t}</button>`).join("")}</span>`;
     const ut = r.unit && r.unit !== "x" ? r.unit : "", ft = (v) => v == null ? "" : num(v, r.unit) + ut;
-    const tip = window.__ct ? __ct.attr({ x: s.map((_, i) => x(i)), d: ds, w: isLong ? "매주 값" : "", s: [{ n: short(r), c: "var(--price)", t: vs.map(ft) }, { n: isLong ? "52주 평균" : "20일 평균", c: "var(--ma20)", t: m20.map(ft) }].concat(isLong ? [] : [{ n: "60일 평균", c: "var(--ma50)", t: m60.map(ft) }]) }) : "";
+    const tip = window.__ct ? __ct.attr({ x: s.map((_, i) => x(i)), d: ds, w: isLong ? "그 주 마지막 값" : "", s: [{ n: short(r), c: "var(--price)", t: vs.map(ft) }, { n: isLong ? "52주 평균" : "20일 평균", c: "var(--ma20)", t: m20.map(ft) }].concat(isLong ? [] : [{ n: "60일 평균", c: "var(--ma50)", t: m60.map(ft) }]) }) : "";
     return `<div class="mx-chart">${mini}<div class="mx-chart-t">${span} <span>${fmtD(ds[0])} ~ ${fmtD(ds[ds.length - 1])} · 이 기간 ${num(vs[0], r.unit)} → ${num(vs[vs.length - 1], r.unit)} (${dTxt})</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nm(r))} 최근 추이"${tip}>${g}${rf}
       <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--muted)"/>${xt}
       <path d="${path(m60)}" fill="none" stroke="var(--ma50)" stroke-width="1.6" stroke-dasharray="5 3"/>
@@ -165,21 +165,22 @@
   function cvLines(daily) {
     const L = st.longAll || {}, ls = L.series || {}, ld = L.daily || {};
     const dd = { us2: ser(st.data, "us_curve"), us3m: ld.us_curve3m || [], kr: ser(st.data, "kr_curve"), jp: ser(st.jp, "jp_curve") };
-    if (daily) return dd;
+    if (daily) { if (!dd.us3m.length && ls.us_curve3m) dd.us3m = ls.us_curve3m.slice(-110); return dd; }   // 옛 자료(매일 값 없음)면 매주 값으로
     const lw = (lg, d) => lg && lg.length ? lg.filter((p) => !d.length || p[0] < d[0][0]).concat(toWeekly(d)) : toWeekly(d);
     return { us2: lw(ls.us_curve, dd.us2), us3m: lw(ls.us_curve3m, dd.us3m), kr: toWeekly(dd.kr), jp: toWeekly(dd.jp) };
   }
   // 가장 최근 역전(13주 넘게 0 아래) 구간. 몇 주짜리 잠깐 역전은 세지 않는다: [시작, 끝 또는 null(지금도 역전)]
   function lastInv(w) {
     let run = null, best = null;
-    w.forEach((p) => { if (p[1] < 0) { if (!run) run = [p[0], p[0], 0]; run[1] = p[0]; run[2]++; } else if (run) { if (run[2] >= 13) best = [run[0], p[0]]; run = null; } });
+    w.forEach((p) => { if (p[1] < 0 || (run && p[1] === 0)) { if (!run) run = [p[0], p[0], 0]; run[1] = p[0]; run[2]++; } else if (run) { if (run[2] >= 13) best = [run[0], p[0]]; run = null; } });
     if (run && run[2] >= 13) best = [run[0], null];
     return best;
   }
   const ym = (d) => `${d.slice(0, 4)}년 ${+d.slice(5, 7)}월`;
   function curveCard(mk) {
     const cfg = st.cv[mk] || (st.cv[mk] = { span: mk === "US" ? "y10" : "y2", on: Object.fromEntries(CV.map((c) => [c.k, CV_ON[mk].includes(c.k)])) });
-    const sp = CV_SPANS.find((x) => x[0] === cfg.span) || CV_SPANS[2];
+    let sp = CV_SPANS.find((x) => x[0] === cfg.span) || CV_SPANS[2];
+    if (!st.longAll && !(sp[2] && sp[2] <= 2)) sp = CV_SPANS[2];   // 장기 자료가 아직(또는 못) 오면 2년으로 그린다
     const daily = sp[2] && sp[2] <= 2;
     const all = cvLines(daily), wk = cvLines(false);
     const shown = CV.filter((c) => cfg.on[c.k] && all[c.k].length >= 2);
@@ -194,10 +195,10 @@
       return iv[1] ? `${nm2}은 ${ym(iv[0])}에 뒤집혔다가 ${ym(iv[1])}에 다시 플러스로 돌아왔고, 지금은 ${now}bp입니다.` : `${nm2}은 ${ym(iv[0])}부터 뒤집혀 있고, 지금은 ${now}bp입니다.`;
     }).filter(Boolean).join(" ");
     const head = `<div class="mx-head"><div><div class="mx-name">장단기 금리차 한눈에</div><div class="mx-dir">↕ 0 아래로 뒤집히거나, 뒤집혔다가 빠르게 다시 벌어질 때 침체 신호로 봅니다</div></div></div>`;
-    const foot = `<div class="mx-why"><b>그래프 풀이</b> 회색 칸은 미국 경기침체 기간(NBER)입니다. 과거에는 금리차가 0 아래로 뒤집힌 뒤 1~2년 안에 침체가 왔고, 침체는 대개 금리차가 다시 벌어지기 시작한 뒤에 시작됐습니다. 연준은 10년−3개월을, 시장은 10년−2년을 더 많이 봅니다. 한국·일본 금리차는 최근 2년치만 있어서 5년 넘는 화면에서는 오른쪽 끝에만 나옵니다.</div>
+    const foot = `<div class="mx-why"><b>그래프 풀이</b> 회색 칸은 미국 경기침체 기간(NBER)입니다. 과거에는 금리차가 0 아래로 뒤집힌 뒤 1~2년 안에 침체가 왔고, 침체는 대개 금리차가 다시 벌어지기 시작한 뒤에 시작됐습니다. 연준은 10년−3개월을, 시장은 10년−2년을 더 많이 봅니다. 한국·일본 금리차는 최근 2년치만 있어서 5년 이상 화면에서는 오른쪽 끝에만 나옵니다.</div>
       <div class="mx-foot">자료: FRED(T10Y2Y·T10Y3M·USREC), 한국은행 ECOS, 일본 재무성 · 2년 이하는 매일 값, 그보다 길면 매주 값${ends.length ? ` · 마지막 자료 ${ends.at(-1)}` : ""}</div>`;
     const wrap = (inner) => `<article class="card mx-card cv-card" data-cvcard="${mk}">${head}${story ? `<p class="cv-story">${story}</p>` : ""}${chips}<div class="mx-chart">${btns}${inner}</div>${foot}</article>`;
-    if (!shown.length) return wrap(`<div class="mx-empty">${st.longAll ? "고른 금리차가 없습니다. 위 버튼에서 하나 이상 골라 주십시오." : "자료를 불러오는 중입니다."}</div>`);
+    if (!shown.length) return wrap(`<div class="mx-empty">${CV.some((c) => cfg.on[c.k]) ? "자료를 불러오는 중입니다." : "고른 금리차가 없습니다. 위 단추에서 하나 이상 골라 주십시오."}</div>`);
     const tEnd = Date.parse(ends.at(-1));
     let tFrom;
     if (sp[2]) { const e = new Date(tEnd); e.setUTCMonth(e.getUTCMonth() - Math.round(sp[2] * 12)); tFrom = +e; }
@@ -224,7 +225,7 @@
       for (let yy = d0.getUTCFullYear() + 1; ; yy++) { const t = Date.UTC(yy, 0, 1); if (t > tEnd) break; if (yy % every === 0 && x(t) - L > 14) xt += tick(t, String(yy)); }
     } else {
       const step = months > 15 ? (small ? 6 : 3) : months > 6 ? (small ? 3 : 2) : 1;
-      for (let m = d0.getUTCMonth() + 1, yy = d0.getUTCFullYear(); ; m++) { const t = Date.UTC(yy, m, 1); if (t > tEnd) break; const dt = new Date(t); if (dt.getUTCMonth() % step === 0 && x(t) - L > 14) xt += tick(t, __ct.mlab(new Date(t).toISOString())); }
+      for (let m = d0.getUTCMonth() + 1, yy = d0.getUTCFullYear(); ; m++) { const t = Date.UTC(yy, m, 1); if (t > tEnd) break; const dt = new Date(t); if (dt.getUTCMonth() % step === 0 && x(t) - L > 14) xt += tick(t, window.__ct ? __ct.mlab(new Date(t).toISOString()) : `${dt.getUTCMonth() + 1}월`); }
     }
     const zero = `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--mx1)" stroke-dasharray="4 3" stroke-width="1.2" opacity=".8"/>`;
     const paths = lines.slice().reverse().map((l) => {
@@ -237,7 +238,10 @@
     // 날짜·값 띄우기: 모든 선의 날짜를 합쳐 한 줄로, 그 날짜에 값이 없는 선은 빈칸
     const allD = [...new Set(lines.flatMap((l) => l.p.map((p) => p[0])))].sort();
     const maps = lines.map((l) => new Map(l.p.map((p) => [p[0], p[1]])));
-    const cvTip = window.__ct ? __ct.attr({ x: allD.map((d) => x(Date.parse(d))), d: allD, w: daily ? "" : "매주 값", s: lines.map((l, j) => ({ n: l.t, c: l.c, t: allD.map((d) => maps[j].has(d) ? `${Math.round(maps[j].get(d))}bp` : "") })) }) : "";
+    const cvTip = window.__ct ? __ct.attr({ x: allD.map((d) => x(Date.parse(d))), d: allD, w: daily ? "" : "그 주 마지막 값", s: lines.map((l, j) => { let lv = null, ld = 0; return { n: l.t, c: l.c, t: allD.map((d) => {
+      // 그날 값이 없으면(휴일·주 마지막 날 차이) 6일 안의 바로 앞 값을 쓴다
+      const t = Date.parse(d); if (maps[j].has(d)) { lv = maps[j].get(d); ld = t; } else if (lv == null || t - ld > 6 * 864e5) return "";
+      return `${Math.round(lv)}bp`; }) }; }) }) : "";
     const chg = lines.map((l) => { const a = l.p[0][1], b = l.p.at(-1)[1], dv = Math.round(b - a); return `${l.t} ${Math.round(a)} → ${Math.round(b)}bp(${dv > 0 ? "+" : dv < 0 ? "−" : ""}${Math.abs(dv)})`; }).join(" · ");
     const span = sp[2] ? `최근 ${sp[1]} 흐름(${daily ? "매일" : "매주"})` : `${new Date(tFrom).getUTCFullYear()}년부터 흐름(매주)`;
     return wrap(`<div class="mx-chart-t">${span} <span>${chg}</span></div>
@@ -248,8 +252,9 @@
   // 겹친 그래프는 미국·한국 자료(wamo_macro)와 일본 자료(macro_JP)를 같이 쓴다. 지금 화면에 없는 쪽을 조용히 받아 다시 그린다
   function cvEnsure() {
     const redraw = () => { if (!$("#viewMacro").hidden) document.querySelectorAll("[data-cvcard]").forEach((b) => { b.outerHTML = curveCard(b.dataset.cvcard); }); };
-    if (!st.data && !st.cvA) st.cvA = fetch(SRC + "?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j && !st.data) { st.data = j; redraw(); } }).catch(() => {});
-    if (!st.jp && !st.cvB) st.cvB = fetch(SRC_JP + "?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j && !st.jp) { st.jp = j; redraw(); } }).catch(() => {});
+    // 실패하면 표시를 지워 다음 그리기 때 다시 받는다(자동 새로고침 reload 도 표시를 지운다)
+    if (!st.data && !st.cvA) st.cvA = fetch(SRC + "?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j && !st.data) { st.data = j; redraw(); } else if (!j) st.cvA = null; }).catch(() => { st.cvA = null; });
+    if (!st.jp && !st.cvB) st.cvB = fetch(SRC_JP + "?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => { if (j && !st.jp) { st.jp = j; redraw(); } else if (!j) st.cvB = null; }).catch(() => { st.cvB = null; });
   }
 
   // 그래프 기간 버튼(모든 지표 그래프에 함께 적용)
@@ -518,5 +523,5 @@
     finally { st.loading = null; }
   }
 
-  window.__macro = { show: () => load(false), rerender: () => { if ((st.data || isJP()) && !$("#viewMacro").hidden) render(); }, reload: () => { st.data = null; st.jp = null; if (!$("#viewMacro").hidden) load(true); } };
+  window.__macro = { show: () => load(false), rerender: () => { if ((st.data || isJP()) && !$("#viewMacro").hidden) render(); }, reload: () => { st.data = null; st.jp = null; st.cvA = st.cvB = null; if (!$("#viewMacro").hidden) load(true); } };
 })();

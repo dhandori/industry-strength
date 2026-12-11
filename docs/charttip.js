@@ -22,7 +22,7 @@
   }
 
   // ---- 글씨 크기 맞추기 ----
-  const TARGET = () => (innerWidth < 640 ? 12.5 : 13);
+  const TARGET = () => (innerWidth < 640 ? 12 : 13);   // 휴대폰 12px: 12.5면 '-100%' 같은 왼쪽 눈금이 잘렸다
   function fit(root) {
     (root || document).querySelectorAll("#viewMacro svg[viewBox]").forEach((svg) => {
       const vb = svg.viewBox.baseVal, w = svg.getBoundingClientRect().width;
@@ -38,11 +38,12 @@
     });
   }
   // ---- 가로축 날짜 눈금 손보기(모든 탭의 SVG 그래프) ----
-  // ① 'M/D' 눈금만 있고 연도가 하나도 없는 축은 맨 왼쪽 눈금과 해가 바뀐 뒤 첫 눈금에 '25년 ' 을 붙인다(자리가 있을 때만).
-  //    연도는 맨 오른쪽 눈금을 오늘 기준 최근 날짜로 보고, 왼쪽으로 가며 달이 커지면 한 해 앞으로 센다.
+  // ① 'M/D'·'N월' 눈금은 맨 앞 눈금과 1월 눈금 없이 해가 바뀐 첫 눈금에 '2025년 '(자리가 없으면 '25년 ')을 붙인다.
+  //    연도는 '2026년' 같은 눈금이 있으면 그것을, 없으면 맨 오른쪽 눈금을 오늘(한국 날짜) 이전 가장 가까운 날로 보고 왼쪽으로 센다.
   // ② 눈금 글자끼리 겹치면 연도 글자는 남기고 다른 쪽을 숨긴다(예: '1/5' 와 '2026' 이 겹쳐 '1/₂026' 처럼 보이던 것).
   const MD = /^(\d{1,2})\/(\d{1,2})$/, YR = /^(\d{2}|\d{4})년(\s|$)|^\d{4}$/;
   const DATEISH = (t) => MD.test(t) || YR.test(t) || /^\d{1,2}월$/.test(t) || /^오늘$/.test(t);
+  const t0 = (t) => t.textContent.trim();
   function axisFix(svg) {
     if (svg.dataset.axfix === "1") return;
     const vb = svg.viewBox && svg.viewBox.baseVal;
@@ -57,17 +58,40 @@
       if (ts.length < 2) return;
       ts.sort((a, b) => a.getBBox().x - b.getBBox().x);
       const now = new Date(), gap = vb.width / (svg.getBoundingClientRect().width || vb.width) * 6;
-      // ①
-      if (!ts.some((t) => YR.test(t.textContent.trim())) && ts.every((t) => MD.test(t.textContent.trim()))) {
-        const md = ts.map((t) => t.textContent.trim().match(MD).slice(1).map(Number));
-        let y = now.getFullYear(); if (md.at(-1)[0] > now.getMonth() + 1) y--;
-        const yrs = []; for (let i = md.length - 1; i >= 0; i--) { if (i < md.length - 1 && md[i][0] > md[i + 1][0]) y--; yrs[i] = y; }
-        ts.forEach((t, i) => {
-          if (i > 0 && yrs[i] === yrs[i - 1]) return;
-          const old = t.textContent; t.textContent = `${String(yrs[i]).slice(2)}년 ${old.trim()}`;
-          const b = t.getBBox(), nx = ts[i + 1] && ts[i + 1].getBBox(), px = ts[i - 1] && ts[i - 1].getBBox();
-          const room = b.x >= -1 && b.x + b.width <= vb.width + 1 && (!nx || b.x + b.width + gap <= nx.x) && (!px || px.x + px.width + gap <= b.x);
-          if (!room) t.textContent = old;
+      // ① 연도 붙이기: 'M/D'·'N월' 눈금 앞에 연도가 없으면 맨 앞 눈금과, 1월 눈금 없이 해가 바뀐 첫 눈금에 '2025년 ' 을 붙인다
+      const parse = (t) => {
+        const s = t.textContent.trim(); let m;
+        if ((m = s.match(MD))) return { m: +m[1], d: +m[2] };
+        if ((m = s.match(/^(\d{1,2})월$/))) return { m: +m[1], d: 1 };
+        if ((m = s.match(/^(\d{4})년?$/))) return { y: +m[1], m: 1, d: 1, anchor: 1 };
+        if (s === "오늘") return { skip: 1 };
+        return null;
+      };
+      const P = ts.map(parse);
+      if (P.every(Boolean) && P.some((q) => !q.anchor && !q.skip)) {
+        const kst = new Date(Date.now() + 9 * 3600e3), nm = kst.getUTCMonth() + 1, nd = kst.getUTCDate();
+        const idx = P.map((q, i) => i).filter((i) => !P[i].skip);
+        let y = kst.getUTCFullYear(), next = null;
+        const last = P[idx.at(-1)];
+        if (!last.anchor && (last.m > nm || (last.m === nm && last.d > nd))) y--;
+        for (let k = idx.length - 1; k >= 0; k--) {
+          const q = P[idx[k]];
+          if (q.anchor) y = q.y;
+          else if (next && (q.m > next.m || (q.m === next.m && q.d >= next.d))) y--;
+          q.y = y; next = q;
+        }
+        let prevY = null;
+        idx.forEach((i, k) => {
+          const q = P[i], need = !q.anchor && (k === 0 || q.y !== prevY);
+          prevY = q.y;
+          if (!need) return;
+          const old = t0(ts[i]);
+          for (const lab of [`${q.y}년 ${old}`, `${String(q.y).slice(2)}년 ${old}`]) {
+            ts[i].textContent = lab;
+            const b = ts[i].getBBox(), nx = ts[i + 1] && ts[i + 1].getBBox(), px = ts[i - 1] && ts[i - 1].getBBox();
+            if (b.x >= -1 && b.x + b.width <= vb.width + 1 && (!nx || b.x + b.width + gap <= nx.x) && (!px || px.x + px.width + gap <= b.x)) return;
+          }
+          ts[i].textContent = old;
         });
       }
       // ②
@@ -90,7 +114,9 @@
   let pend = 0;
   const later = () => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; fit(); document.querySelectorAll("main svg[viewBox]").forEach(axisFix); }); };
   const start = () => {
-    new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    // 날짜 상자(.ct-tip)·세로선(.ct-g)이 바뀔 때는 다시 재지 않는다(마우스를 움직일 때마다 화면 계산을 되풀이하지 않게)
+    const mine = (n) => n.nodeType === 1 && (n.classList.contains("ct-g") || n.classList.contains("ct-tip") || n.closest(".ct-tip"));
+    new MutationObserver((recs) => { if (recs.some((r) => !mine(r.target) && ![...r.addedNodes, ...r.removedNodes].every(mine))) later(); }).observe(document.body, { childList: true, subtree: true });
     const v = document.getElementById("viewMacro");
     if (v) new MutationObserver(later).observe(v, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
     later();

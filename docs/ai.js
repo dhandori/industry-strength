@@ -717,7 +717,7 @@
     ms.forEach((d, i) => {
       const yr = d.m.slice(2, 4), mo = +d.m.slice(5);
       const show = !narrow || i % 2 === n % 2 || i === n - 1;
-      if (show) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${mo === 1 ? `20${yr}년` : i === 0 ? `${yr}년 ${mo}월` : `${mo}월`}</text>`;
+      if (show) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="ai-tk">${mo === 1 ? `20${yr}년` : `${mo}월`}</text>`;
       if (d.tok == null) return;
       s += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Y(d.tok).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(0) - Y(d.tok)).toFixed(1)}" rx="3" class="ai-mbar-tok${d.partial ? " partial" : ""}"/>`;
       if (!narrow || i === n - 1) lab += `<text x="${X(i)}" y="${Y(d.tok) - 5}" text-anchor="middle" class="ai-mv tok">${Math.round(d.tok)}</text>`;
@@ -840,7 +840,7 @@
   const rTot = (o) => Object.values(o || {}).reduce((s, v) => s + v, 0);
   const rShare = (w, k, mk) => { const t = rTot(w[k]); return t ? (w[k][mk] || 0) / t * 100 : null; };
   const rWk = (w) => `${md(w.s)}~${md(w.e)}`;
-  const yq = (d, first) => { const [y, m] = d.split("-"); return +m === 1 ? `${y}년` : first ? `${y.slice(2)}년 ${+m}월` : `${+m}월`; };   // 1월은 연도, 맨 앞 눈금과 해가 바뀐 뒤 첫 눈금은 연도+달   // '25.4' 가 숫자처럼 읽혀 바꿈(2026-12-11)
+  const yq = (d) => { const [y, m] = d.split("-"); return +m === 1 ? `${y}년` : `${+m}월`; };   // 1월은 연도. 맨 앞 눈금과 해가 바뀐 첫 눈금의 연도는 charttip.js 가 붙인다   // '25.4' 가 숫자처럼 읽혀 바꿈(2026-12-11)
   function rampChart(rp, W) {
     const k = RAMP.metric, share = RAMP.view === "share";
     const rows = (rp.weeks || []).slice(W < 520 ? -52 : -110), n = rows.length;
