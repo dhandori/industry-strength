@@ -961,3 +961,11 @@ section.card.clipped > .clip-more { display: block; position: absolute; z-index:
 .mb-i b.up { color: var(--good); } .mb-i b.down { color: var(--down); }
 .mb-means { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .mb-text { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+
+/* 그래프 날짜·값 띄우기 (charttip.js, 2026-12-11) */
+svg[data-tip] { touch-action: pan-y; cursor: crosshair; }
+.ct-tip { position: fixed; z-index: 60; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 13px; line-height: 1.5; box-shadow: 0 4px 16px rgba(0,0,0,.14); max-width: 260px; }
+.ct-tip .ct-d { font-weight: 800; font-size: 14px; margin-bottom: 2px; }
+.ct-tip .ct-d small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.ct-tip div i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.ct-tip b { font-variant-numeric: tabular-nums; }

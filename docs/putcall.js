@@ -59,12 +59,12 @@
     let xt = "";
     if (s.length <= 80) { const j = Math.max(1, Math.ceil(s.length / (small ? 4 : 7))); for (let i = s.length - 1; i >= 0; i -= j) if (x(i) - L > 14) xt += tick(i, md(ds[i])); }
     else { const every = yrs > 12 ? 4 : yrs > 6 ? 2 : yrs > 2.5 ? 1 : 0; let last = "";
-      ds.forEach((d, i) => { const key = every ? d.slice(0, 4) : d.slice(0, 7); if (key === last) return; const show = last && (every ? +d.slice(0, 4) % every === 0 : (+d.slice(5, 7) - 1) % (yrs > 1.2 ? (small ? 6 : 3) : (small ? 3 : 2)) === 0); last = key; if (show) xt += tick(i, every ? d.slice(0, 4) : `${d.slice(2, 4)}.${d.slice(5, 7)}`); }); }
+      ds.forEach((d, i) => { const key = every ? d.slice(0, 4) : d.slice(0, 7); if (key === last) return; const show = last && (every ? +d.slice(0, 4) % every === 0 : (+d.slice(5, 7) - 1) % (yrs > 1.2 ? (small ? 6 : 3) : (small ? 3 : 2)) === 0); last = key; if (show) xt += tick(i, every ? d.slice(0, 4) : window.__ct ? __ct.mlab(d) : `${d.slice(2, 4)}.${d.slice(5, 7)}`); }); }
     const srcB = `<span class="mx-mini pc-src" role="group" aria-label="자료">${[["us", "미국 전체"], ["cb", "Cboe 장기"]].filter(([kk]) => st[kk]).map(([kk, t]) => `<button type="button" data-pcsrc="${kk}" aria-pressed="${k === kk}">${t}</button>`).join("")}</span>`;
     const mini = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${SP[k].map(([kk, t]) => `<button type="button" data-pcsp="${kk}" aria-pressed="${sp === kk}">${t}</button>`).join("")}</span>`;
     const title = (k === "us" ? "미국 전체 거래소" : "Cboe 거래소") + " · " + (sp && n === sp + 1 ? (sp >= 500 ? `최근 ${Math.round(sp / 250)}년` : `최근 ${sp}거래일`) : `${ds[0].slice(0, 4)}년부터`);
-    return `<div class="mx-chart" id="pcChart"><div class="pc-btns">${srcB}${mini}</div><div class="mx-chart-t">${title} <span>${ds[0].slice(2).replace(/-/g, ".")} ~ ${ds.at(-1).slice(2).replace(/-/g, ".")}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주식 풋콜레이시오 추이">${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}
+    return `<div class="mx-chart" id="pcChart"><div class="pc-btns">${srcB}${mini}</div><div class="mx-chart-t">${title} <span>${ds[0].replace(/-/g, ".")} ~ ${ds.at(-1).replace(/-/g, ".")}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="주식 풋콜레이시오 추이"${window.__ct ? __ct.attr({ x: ds.map((_, i) => x(i)), d: ds, s: [{ n: "하루 값", c: "var(--muted)", t: vs.map((v) => v == null ? "" : v.toFixed(2)) }, { n: "평균선", c: "var(--price)", t: m.map((v) => v == null ? "" : v.toFixed(2)) }] }) : ""}>${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}
       <path d="${path(vs)}" fill="none" stroke="var(--muted)" stroke-width="${s.length > 600 ? 0.7 : 1.1}" opacity=".8"/>
       <path d="${path(m)}" fill="none" stroke="var(--price)" stroke-width="2.2" stroke-linejoin="round"/>
       <circle cx="${x(s.length - 1)}" cy="${y(S.M.at(-1))}" r="4.5" fill="${col(levelOf(S.rank)[0])}" stroke="var(--surface)" stroke-width="2"/></svg>

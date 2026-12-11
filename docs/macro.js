@@ -112,14 +112,14 @@
       // 3년 넘게: 해(年) 눈금 — 길수록 띄엄띄엄
       const yrs = months / 12, every = yrs > 30 ? 10 : yrs > 14 ? (small ? 5 : 2) : yrs > 7 ? (small ? 2 : 1) : 1;
       let lastY = "";
-      ds.forEach((d, i) => { const yy = d.slice(0, 4); if (yy === lastY) return; if (lastY && +yy % every === 0) xt += tick(i, small || every > 1 ? yy : `${yy.slice(2)}년`); lastY = yy; });
+      ds.forEach((d, i) => { const yy = d.slice(0, 4); if (yy === lastY) return; if (lastY && +yy % every === 0) xt += tick(i, yy); lastY = yy; });
     } else {
       const step = months > 15 ? (small ? 6 : 3) : months > 6 ? (small ? 3 : 2) : 1;   // 2년치는 3개월(휴대폰 6개월) 간격
       let lastM = "";
       ds.forEach((d, i) => {
         const m = d.slice(0, 7);
         if (m === lastM) return;
-        if (lastM && (+d.slice(5, 7) - 1) % step === 0) xt += tick(i, `${d.slice(2, 4)}.${d.slice(5, 7)}`);
+        if (lastM && (+d.slice(5, 7) - 1) % step === 0) xt += tick(i, window.__ct ? __ct.mlab(d) : `${d.slice(2, 4)}.${d.slice(5, 7)}`);
         lastM = m;
       });
     }
@@ -131,14 +131,16 @@
     if (isDD(r)) refs.push(-10, -20);
     const rf = refs.filter((v) => v > lo && v < hi).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mx2)" stroke-dasharray="2 3" opacity=".7"/>`).join("");
     const span = isLong ? (LONG[sp][0] ? `최근 ${LONG[sp][0]}년 흐름(매주)` : `${ds[0].slice(0, 4)}년부터 흐름(매주)`) : sp && N === sp + 1 ? `최근 ${sp}거래일 흐름` : months >= 20 ? "최근 2년 흐름" : months >= 10 ? "최근 1년 흐름" : `최근 ${Math.max(1, Math.round(months))}개월 흐름`;
-    const fmtD = (d) => s.length <= 80 ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : d.slice(2, 7).replace("-", ".");
+    const fmtD = (d) => `${d.slice(0, 4)}.${+d.slice(5, 7)}.${+d.slice(8, 10)}`;   // 범위는 연도까지(2026-12-11)
     // 기간 처음 → 지금 변화(지표 단위 그대로)
     const dv = vs[vs.length - 1] - vs[0];
     const u = r.unit === "bp" ? "bp" : r.unit === "점" ? "점" : isDD(r) ? "%p" : "";
     const dTxt = `${dv > 0 ? "+" : dv < 0 ? "−" : ""}${num(Math.abs(dv), r.unit)}${u}`;
     const opts = SPANS.concat(lg ? Object.entries(LONG).map(([k, [, t]]) => [k, t]) : []);
     const mini = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${opts.map(([n, t]) => `<button type="button" data-cspan="${n}" data-key="${esc(r.key)}" aria-pressed="${sp === n}">${t}</button>`).join("")}</span>`;
-    return `<div class="mx-chart">${mini}<div class="mx-chart-t">${span} <span>${fmtD(ds[0])} ~ ${fmtD(ds[ds.length - 1])} · 이 기간 ${num(vs[0], r.unit)} → ${num(vs[vs.length - 1], r.unit)} (${dTxt})</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nm(r))} 최근 추이">${g}${rf}
+    const ut = r.unit && r.unit !== "x" ? r.unit : "", ft = (v) => v == null ? "" : num(v, r.unit) + ut;
+    const tip = window.__ct ? __ct.attr({ x: s.map((_, i) => x(i)), d: ds, w: isLong ? "매주 값" : "", s: [{ n: short(r), c: "var(--price)", t: vs.map(ft) }, { n: isLong ? "52주 평균" : "20일 평균", c: "var(--ma20)", t: m20.map(ft) }].concat(isLong ? [] : [{ n: "60일 평균", c: "var(--ma50)", t: m60.map(ft) }]) }) : "";
+    return `<div class="mx-chart">${mini}<div class="mx-chart-t">${span} <span>${fmtD(ds[0])} ~ ${fmtD(ds[ds.length - 1])} · 이 기간 ${num(vs[0], r.unit)} → ${num(vs[vs.length - 1], r.unit)} (${dTxt})</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nm(r))} 최근 추이"${tip}>${g}${rf}
       <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--muted)"/>${xt}
       <path d="${path(m60)}" fill="none" stroke="var(--ma50)" stroke-width="1.6" stroke-dasharray="5 3"/>
       <path d="${path(m20)}" fill="none" stroke="var(--ma20)" stroke-width="1.6" stroke-dasharray="4 3"/>
@@ -219,10 +221,10 @@
     const d0 = new Date(tFrom);
     if (months > 40) {
       const yrs = months / 12, every = yrs > 30 ? (small ? 10 : 5) : yrs > 14 ? (small ? 5 : 2) : yrs > 7 ? (small ? 2 : 1) : 1;
-      for (let yy = d0.getUTCFullYear() + 1; ; yy++) { const t = Date.UTC(yy, 0, 1); if (t > tEnd) break; if (yy % every === 0 && x(t) - L > 14) xt += tick(t, small || every > 1 ? String(yy) : `${String(yy).slice(2)}년`); }
+      for (let yy = d0.getUTCFullYear() + 1; ; yy++) { const t = Date.UTC(yy, 0, 1); if (t > tEnd) break; if (yy % every === 0 && x(t) - L > 14) xt += tick(t, String(yy)); }
     } else {
       const step = months > 15 ? (small ? 6 : 3) : months > 6 ? (small ? 3 : 2) : 1;
-      for (let m = d0.getUTCMonth() + 1, yy = d0.getUTCFullYear(); ; m++) { const t = Date.UTC(yy, m, 1); if (t > tEnd) break; const dt = new Date(t); if (dt.getUTCMonth() % step === 0 && x(t) - L > 14) xt += tick(t, `${String(dt.getUTCFullYear()).slice(2)}.${String(dt.getUTCMonth() + 1).padStart(2, "0")}`); }
+      for (let m = d0.getUTCMonth() + 1, yy = d0.getUTCFullYear(); ; m++) { const t = Date.UTC(yy, m, 1); if (t > tEnd) break; const dt = new Date(t); if (dt.getUTCMonth() % step === 0 && x(t) - L > 14) xt += tick(t, __ct.mlab(new Date(t).toISOString())); }
     }
     const zero = `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--mx1)" stroke-dasharray="4 3" stroke-width="1.2" opacity=".8"/>`;
     const paths = lines.slice().reverse().map((l) => {
@@ -232,10 +234,14 @@
       const lp = l.p.at(-1);
       return `<path d="${dpath}" fill="none" stroke="${l.c}" stroke-width="${l.k === "us2" ? 1.9 : 1.6}" stroke-linejoin="round"/><circle cx="${x(Date.parse(lp[0])).toFixed(1)}" cy="${y(lp[1]).toFixed(1)}" r="3.5" fill="${l.c}" stroke="var(--surface)" stroke-width="1.5"/>`;
     }).join("");
+    // 날짜·값 띄우기: 모든 선의 날짜를 합쳐 한 줄로, 그 날짜에 값이 없는 선은 빈칸
+    const allD = [...new Set(lines.flatMap((l) => l.p.map((p) => p[0])))].sort();
+    const maps = lines.map((l) => new Map(l.p.map((p) => [p[0], p[1]])));
+    const cvTip = window.__ct ? __ct.attr({ x: allD.map((d) => x(Date.parse(d))), d: allD, w: daily ? "" : "매주 값", s: lines.map((l, j) => ({ n: l.t, c: l.c, t: allD.map((d) => maps[j].has(d) ? `${Math.round(maps[j].get(d))}bp` : "") })) }) : "";
     const chg = lines.map((l) => { const a = l.p[0][1], b = l.p.at(-1)[1], dv = Math.round(b - a); return `${l.t} ${Math.round(a)} → ${Math.round(b)}bp(${dv > 0 ? "+" : dv < 0 ? "−" : ""}${Math.abs(dv)})`; }).join(" · ");
     const span = sp[2] ? `최근 ${sp[1]} 흐름(${daily ? "매일" : "매주"})` : `${new Date(tFrom).getUTCFullYear()}년부터 흐름(매주)`;
     return wrap(`<div class="mx-chart-t">${span} <span>${chg}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="장단기 금리차 겹친 그래프">${rec}${g}${zero}
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="장단기 금리차 겹친 그래프"${cvTip}>${rec}${g}${zero}
       <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--muted)"/>${xt}${paths}</svg>
       <div class="chart-legend">${lines.map((l) => `<span><i style="background:${l.c}"></i>${l.t}</span>`).join("")}<span><i style="background:var(--muted);opacity:.35"></i>미국 경기침체</span><span><i style="background:var(--mx1)"></i>0bp(이 아래가 역전)</span></div>`);
   }

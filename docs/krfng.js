@@ -44,12 +44,12 @@
     const tick = (i, s) => { const xx = x(i).toFixed(1), end = W - R - x(i) < 18; return `<line x1="${xx}" x2="${xx}" y1="${H - B}" y2="${H - B + 4}" stroke="var(--muted)"/><text x="${end ? W - R : xx}" y="${H - 8}" text-anchor="${end ? "end" : "middle"}" font-size="12" fill="var(--muted)">${s}</text>`; };
     let xt = "";
     if (n <= 80) { const j = Math.max(1, Math.ceil(n / (small ? 4 : 7))); for (let i = n - 1; i >= 0; i -= j) if (x(i) - L > 14) xt += tick(i, md(ds[i])); }
-    else { let last = ""; const stp = yrs > 1.6 ? (small ? 6 : 3) : (small ? 3 : 2); ds.forEach((d, i) => { const m = d.slice(0, 7); if (m === last) return; if (last && (+d.slice(5, 7) - 1) % stp === 0) xt += tick(i, `${d.slice(2, 4)}.${d.slice(5, 7)}`); last = m; }); }
+    else { let last = ""; const stp = yrs > 1.6 ? (small ? 6 : 3) : (small ? 3 : 2); ds.forEach((d, i) => { const m = d.slice(0, 7); if (m === last) return; if (last && (+d.slice(5, 7) - 1) % stp === 0) xt += tick(i, window.__ct ? __ct.mlab(d) : `${d.slice(2, 4)}.${d.slice(5, 7)}`); last = m; }); }
     const path = (a, f) => { let d = "", pen = false; a.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + f(v).toFixed(1); pen = true; }); return d; };
     const lastV = t.at(-1);
     const mini = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${SP.map(([k, s]) => `<button type="button" data-kfsp="${k}" aria-pressed="${sp === k}">${s}</button>`).join("")}</span>`;
-    return `<div class="mx-chart" id="kfChart">${mini}<div class="mx-chart-t">${sp && N > sp ? `최근 ${SP.find((s) => s[0] === sp)[1]}` : `${ds[0].slice(0, 4)}년 ${+ds[0].slice(5, 7)}월부터`} <span>${ds[0].slice(2).replace(/-/g, ".")} ~ ${ds.at(-1).slice(2).replace(/-/g, ".")}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="한국 공포탐욕지수와 코스피">${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}
+    return `<div class="mx-chart" id="kfChart">${mini}<div class="mx-chart-t">${sp && N > sp ? `최근 ${SP.find((s) => s[0] === sp)[1]}` : `${ds[0].slice(0, 4)}년 ${+ds[0].slice(5, 7)}월부터`} <span>${ds[0].replace(/-/g, ".")} ~ ${ds.at(-1).replace(/-/g, ".")}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="한국 공포탐욕지수와 코스피"${window.__ct ? __ct.attr({ x: ds.map((_, i) => x(i)), d: ds, s: [{ n: "공포탐욕", c: "var(--price)", t: t.map((v) => v == null ? "" : `${Math.round(v)}점`) }, { n: "코스피", c: "var(--ma50)", t: kp.map((v) => v == null ? "" : Math.round(v).toLocaleString()) }] }) : ""}>${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}
       <path d="${path(kp, ky)}" fill="none" stroke="var(--ma50)" stroke-width="1.3" opacity=".75"/>
       <path d="${path(t, y)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
       ${lastV == null ? "" : `<circle cx="${x(n - 1)}" cy="${y(lastV)}" r="4.5" fill="${zoneOf(lastV)[2]}" stroke="var(--surface)" stroke-width="2"/>`}</svg>

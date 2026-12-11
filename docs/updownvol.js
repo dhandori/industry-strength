@@ -8,7 +8,7 @@
   const st = { j: null, sp: 120 };
   const SP = [[60, "60일"], [120, "6개월"], [250, "1년"], [750, "3년"]];
   const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-  const ymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
+  const ymd = (d) => d.replace(/-/g, ".");
   fetch("data/updown_vol.json?v=" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
     if (!j || !j.markets || !j.markets.NYSE) return;
     st.j = j;
@@ -52,12 +52,12 @@
       if (key === last) return;
       const show = last && (+r[0].slice(5, 7) - 1) % (small ? every * 2 : every) === 0;
       last = key;
-      if (show && n > 70) xt += `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${r[0].slice(2, 4)}.${r[0].slice(5, 7)}</text>`;
+      if (show && n > 70) xt += `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${window.__ct ? __ct.mlab(r[0]) : `${r[0].slice(2, 4)}.${r[0].slice(5, 7)}`}</text>`;
     });
     if (n <= 70) for (let i = n - 1; i >= 0; i -= Math.ceil(n / (small ? 4 : 7))) xt += `<text x="${(x(i) + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${md(s[i][0])}</text>`;
     const mini = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${SP.map(([k, t]) => `<button type="button" data-udsp="${k}" aria-pressed="${st.sp === k}">${t}</button>`).join("")}</span>`;
     return `<div class="mx-chart" id="udChart"><div class="pc-btns"><span></span>${mini}</div><div class="mx-chart-t">NYSE 하루 비율 · 최근 ${n}거래일 <span>${ymd(s[0][0])} ~ ${ymd(s.at(-1)[0])}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="NYSE 상승·하락 거래량 비율">${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}</svg>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="NYSE 상승·하락 거래량 비율"${window.__ct ? __ct.attr({ x: s.map((_, i) => x(i) + bw / 2), d: s.map((r) => r[0]), s: [{ n: "상승:하락", c: "var(--mx5)", t: s.map((r) => ratioTxt(r[1], r[2])) }] }) : ""}>${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}</svg>
       <div class="chart-legend"><span><i style="background:var(--mx5)"></i>상승 거래량이 많은 날</span><span><i style="background:var(--mx1)"></i>하락 거래량이 많은 날</span><span>진한 막대 = 10:1 넘은 날 · ★ = 확인된 날</span></div></div>`;
   }
 

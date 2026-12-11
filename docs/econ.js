@@ -10,7 +10,7 @@
   const st = { data: null, loading: null, span: 60 };
   const SPANS = [[24, "2년"], [60, "5년"], [120, "10년"], [0, "전체"]];
   try { const v = localStorage.getItem("ec-span"); if (v != null && SPANS.some(([n]) => n === +v)) st.span = +v; } catch (e) {}
-  const ym = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}`;
+  const ym = (d) => `${d.slice(0, 4)}.${+d.slice(5, 7)}`;
   const ymK = (d) => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월`;
   const mdK = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
@@ -97,7 +97,7 @@
       const show = every ? (last && yr % every === 0) : (last && (mo - 1) % mstep === 0);
       last = key;
       if (!show) return;
-      xt += tk(i, every ? yr : ym(p[0]));   // 오른쪽 끝 글자는 잘리지 않게 끝에 맞춤
+      xt += tk(i, every ? yr : window.__ct ? __ct.mlab(p[0]) : ym(p[0]));   // 오른쪽 끝 글자는 잘리지 않게 끝에 맞춤
     });
     let body = "";
     if (opt.bars) {
@@ -121,7 +121,10 @@
     });
     const lv = lines[0].v.at(-1);
     if (!opt.bars && lv != null) body += `<circle cx="${x(s.length - 1)}" cy="${y(lv)}" r="4.5" fill="${opt.dot || "var(--price)"}" stroke="var(--surface)" stroke-width="2"/>`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img">${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}${body}</svg>`;
+    // 날짜·값 띄우기(charttip.js): 주인공 선과 이름 붙은 선만. 값 글자는 opt.tf(없으면 축 글자 방식)
+    const tf = opt.tf || opt.ax, tl = lines.filter((ln, k) => k === 0 || ln.n);
+    const tip = window.__ct ? __ct.attr({ x: s.map((_, i) => x(i)), d: s.map((p) => p[0]), s: (opt.bars && !opt.lines ? [{ n: opt.name, c: "var(--price)", t: s.map((p) => tf(p[1])) }] : tl.map((ln, k) => ({ n: ln.n || (k === 0 ? opt.name : ""), c: ln.c, t: ln.v.map((v) => v == null ? "" : tf(v)) }))) }) : "";
+    return `<svg viewBox="0 0 ${W} ${H}" role="img"${tip}>${g}<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/>${xt}${body}</svg>`;
   }
   // 그래프마다 기간 단추 (2026-10-31). 매일·매주 자료 = 20·60·200거래일 + 2년·5년·전체, 매월 자료 = 1년·2년·5년·10년·20년·전체
   // (매월 자료는 한 달에 점 하나라 20·60거래일로는 그릴 게 없다). 위쪽 '그래프 기간' 버튼을 누르면 모두 그 기간으로 돌아간다.
@@ -154,7 +157,7 @@
     if (i.key === "claims") { const v = i.series.map((p) => p[1]); avg = v.map((_, k) => k < 3 ? null : (v[k] + v[k - 1] + v[k - 2] + v[k - 3]) / 4); }
     const ax = i.key === "claims" || i.key === "cont_claims" ? (v) => (v / 1e4).toFixed(0) + "만" : i.key === "payrolls" ? (v) => (v / 10).toFixed(0) + "만" : (v) => v.toFixed(1);
     const wk = i.key === "claims" || i.key === "cont_claims";
-    const svg = chart(i.series, { ...spOpt(i.key, D.daily), weekly: wk, ref: D.ref, ax, bars: D.bars, avg: D.bars ? avg : null, dot: lv ? col(lv[0]) : null,
+    const svg = chart(i.series, { ...spOpt(i.key, D.daily), weekly: wk, ref: D.ref, ax, tf: D.f, name: D.n.split(" (")[0], bars: D.bars, avg: D.bars ? avg : null, dot: lv ? col(lv[0]) : null,
       lines: !D.bars && avg ? [{ v: i.series.map((p) => p[1]), c: "var(--muted)", w: 1.2 }, { v: avg, c: "var(--price)", w: 2 }] : D.bars ? [{ v: i.series.map((p) => p[1]) }] : null });
     const legend = i.key === "claims" ? `<div class="chart-legend"><span><i style="background:var(--muted)"></i>매주 값</span><span><i style="background:var(--price)"></i>4주 평균</span>${D.ref.length ? "" : ""}</div>`
       : i.key === "payrolls" ? `<div class="chart-legend"><span><i style="background:var(--up)"></i>늘어난 달</span><span><i style="background:var(--down)"></i>줄어든 달</span><span><i style="background:var(--ink)"></i>3개월 평균</span></div>`
@@ -179,9 +182,9 @@
     const cm = Object.fromEntries(cpiS), um = Object.fromEntries(unS);
     const sub = s.filter((p) => p[0] >= (cpiS[0] || [""])[0]);
     const lines = months && cpiS.length
-      ? [{ v: sub.map((p) => p[1]), c: "var(--price)", w: 2.4 }, { v: sub.map((p) => cm[p[0]] ?? null), c: "var(--ma20)", w: 1.4, dash: "4 3" }, { v: sub.map((p) => um[p[0]] ?? null), c: "var(--ma50)", w: 1.4, dash: "4 3" }]
+      ? [{ v: sub.map((p) => p[1]), c: "var(--price)", w: 2.4, n: "고통지수" }, { v: sub.map((p) => cm[p[0]] ?? null), c: "var(--ma20)", w: 1.4, dash: "4 3", n: "물가" }, { v: sub.map((p) => um[p[0]] ?? null), c: "var(--ma50)", w: 1.4, dash: "4 3", n: "실업률" }]
       : null;
-    const svg = chart(lines ? sub : s, { months, ref: [m.avg], refC: "var(--muted)", ax: (v) => v.toFixed(0), dot: col(lv[0]), lines, h: innerWidth < 640 ? 190 : 210 });
+    const svg = chart(lines ? sub : s, { months, ref: [m.avg], refC: "var(--muted)", ax: (v) => v.toFixed(0), tf: (v) => v.toFixed(1), name: "고통지수", dot: col(lv[0]), lines, h: innerWidth < 640 ? 190 : 210 });
     // 2026-10-30: 맨 위 따로 튀던 큰 카드 → 경기 묶음 첫 카드(다른 지표 카드와 같은 모양, 접으면 값·구성만)
     return `<article class="card mx-card ec-hero" style="--c:${col(lv[0])}">
       <div class="mx-head"><div><div class="mx-name">미국 고통지수 (Misery Index)</div><div class="mx-dir">물가상승률 + 실업률 · 높을수록 체감 경기 나쁨</div></div><span class="mx-chip" style="--c:${col(lv[0])}">${lv[1]}</span></div>
@@ -229,7 +232,8 @@
     const row = (k) => `<tr><td><i class="ec-dot" style="background:${TR[k][1]}"></i><b>${TR[k][0]}</b></td><td class="num"><b>${f(t.now[k])}</b></td>
       <td class="num">${bp(t.now[k], t.w1 && t.w1[k + 1])}</td><td class="num">${bp(t.now[k], t.m1 && t.m1[k + 1])}</td><td class="num">${bp(t.now[k], t.y1 && t.y1[k + 1])}</td></tr>`;
     const svg = chart(s.map((r) => [r[0], r[2]]), { ...spOpt("treasury", true), ax: (v) => v.toFixed(1), h: innerWidth < 640 ? 200 : 230,
-      lines: [{ v: s.map((r) => r[2]), c: TR[1][1], w: 2 }, { v: s.map((r) => r[1]), c: TR[0][1], w: 1.6 }, { v: s.map((r) => r[3]), c: TR[2][1], w: 1.6 }] });
+      tf: (v) => v.toFixed(2) + "%",
+      lines: [{ v: s.map((r) => r[2]), c: TR[1][1], w: 2, n: TR[1][0] }, { v: s.map((r) => r[1]), c: TR[0][1], w: 1.6, n: TR[0][0] }, { v: s.map((r) => r[3]), c: TR[2][1], w: 1.6, n: TR[2][0] }] });
     const sp = (a, b) => Math.round((a - b) * 100);
     const c102 = sp(t.now[1], t.now[0]), c3010 = sp(t.now[2], t.now[1]);
     const curve = c102 < 0 ? `10년이 2년보다 <b>${-c102}bp 낮은 역전 상태</b>입니다. 과거에는 경기침체를 앞두고 이런 역전이 자주 나타났습니다.` : `10년이 2년보다 <b>${c102}bp 높${c102 < 30 ? "지만</b> 차이가 작아 거의 평평합니다" : "습니다</b>"}.`;
