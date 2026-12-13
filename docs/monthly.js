@@ -46,21 +46,26 @@
     const now = T - 1, cur = top1(now), prev = top1(now - 1);
     const runOf = (id, t, ok) => { let k = 0; while (t - k >= 0 && ok(at(id, t - k))) k++; return k; };
     const lines = [];
-    const tag = M.partial ? "이번 달(아직 진행 중)" : "이번 달";
+    const mon = +M.months[now].slice(5);
+    const tag = M.partial ? `${mon}월 들어 ${+M.last_date.slice(8)}일까지` : `${mon}월`;
     if (cur && prev && cur !== prev) {
       const run = runOf(prev, now - 1, (r) => r === 1);
-      lines.push(`${tag} 1위는 ${name(cur)}입니다. ${run >= 2 ? `${run}개월 연속 1위였던 ` : "지난달 1위 "}${jo(prev, "은", "는")} ${at(prev, now) ?? "-"}위로 내려왔습니다.`);
+      lines.push(`${tag} 1위는 ${name(cur)}입니다. ${run >= 2 ? `${run}개월 연속 1위를 지키던 ` : "지난달 1위였던 "}${jo(prev, "은", "는")} ${at(prev, now) ?? "-"}위로 내려왔습니다.`);
     } else if (cur) {
       const run = runOf(cur, now, (r) => r === 1);
       lines.push(run >= 2 ? `${jo(cur, "이", "가")} ${run}개월째 1위를 지키고 있습니다.` : `${tag} 1위는 ${name(cur)}입니다.`);
     }
     const cut = (t) => Math.max(3, Math.round((M.n[t] || items.length) * 0.25));
     const runs = items.map((it) => ({ id: it.id, k: runOf(it.id, now, (r) => r != null && r <= cut(now)) })).filter((x) => x.k >= 2).sort((a, b) => b.k - a.k);
-    if (runs.length) lines.push(`상위 25% 안에 가장 오래 머문 산업은 ${jo(runs[0].id, "으로")} ${runs[0].k}개월째입니다.${runs[1] && runs[1].k >= 3 ? ` 그다음은 ${name(runs[1].id)}(${runs[1].k}개월)입니다.` : ""}`);
+    if (runs.length) lines.push(runs[1] && runs[1].k === runs[0].k
+      ? `${jo(runs[0].id, "과", "와")} ${jo(runs[1].id, "이", "가")} 나란히 ${runs[0].k}개월째 상위 25% 안에 머물러 있습니다.`
+      : runs[1] && runs[1].k >= 3
+      ? `상위 25% 안에 가장 오래 머문 산업은 ${jo(runs[0].id, "으로")} ${runs[0].k}개월째이고, ${jo(runs[1].id, "이", "가")} ${runs[1].k}개월째로 뒤를 잇습니다.`
+      : `상위 25% 안에 가장 오래 머문 산업은 ${jo(runs[0].id, "으로")} ${runs[0].k}개월째입니다.`);
     const mv = items.map((it) => ({ id: it.id, c: at(it.id, now - 1) != null && at(it.id, now) != null ? at(it.id, now - 1) - at(it.id, now) : null })).filter((x) => x.c != null);
     const up = mv.slice().sort((a, b) => b.c - a.c)[0], dn = mv.slice().sort((a, b) => a.c - b.c)[0];
     if (up && dn && up.c > 0 && dn.c < 0)
-      lines.push(`지난달보다 가장 많이 오른 산업은 ${name(up.id)}(${at(up.id, now - 1)}위 → ${at(up.id, now)}위), 가장 많이 내린 산업은 ${name(dn.id)}(${at(dn.id, now - 1)}위 → ${at(dn.id, now)}위)입니다.`);
+      lines.push(`지난달보다 순위가 가장 많이 오른 산업은 ${jo(up.id, "으로")} ${at(up.id, now - 1)}위에서 ${at(up.id, now)}위가 됐고, 가장 많이 내린 산업은 ${jo(dn.id, "으로")} ${at(dn.id, now - 1)}위에서 ${at(dn.id, now)}위까지 밀렸습니다.`);
     return `<div class="mr-head">${lines.map((l) => `<p>${l}</p>`).join("")}</div>`;
   }
 
@@ -85,9 +90,9 @@
     const nm = (id) => (d.items.find((x) => x.id === id) || {}).name || id;
     const chips = s.picks.map((id, k) => `<span class="mr-pick p${k}${s.focus === id ? " on" : ""}"><button type="button" class="mr-f" data-id="${esc(id)}" title="구성 종목 보기">${esc(nm(id))}</button><button type="button" class="mr-x" data-id="${esc(id)}" title="색 끄기" aria-label="${esc(nm(id))} 색 끄기">✕</button></span>`).join("");
     return `<div class="mr-ctl">
-      <div class="mr-picks">${chips || `<span class="mr-none">칸을 누르면 그 산업이 모든 달에서 켜지고 구성 종목이 보입니다.</span>`}
-        <button type="button" class="mr-reset">지금 상위 5개로</button>${s.picks.length ? `<button type="button" class="mr-clear">모두 끄기</button>` : ""}</div>
-      <div class="mr-groups" aria-label="큰 분류 한꺼번에 켜기"><span class="mr-lab">분류 켜기</span>${groups.map((g) => `<button type="button" class="mr-g${s.group === g ? " on" : ""}" data-group="${esc(g)}" aria-pressed="${s.group === g}">${esc(g)}</button>`).join("")}</div>
+      <div class="mr-picks">${chips || `<span class="mr-none">칸을 누르면 그 산업이 달마다 같은 색으로 칠해지고 구성 종목이 나옵니다.</span>`}
+        <button type="button" class="mr-reset">상위 5개 다시 보기</button>${s.picks.length ? `<button type="button" class="mr-clear">색 모두 지우기</button>` : ""}</div>
+      <div class="mr-groups" aria-label="큰 분류별로 칠하기"><span class="mr-lab">분류별로 칠하기</span>${groups.map((g) => `<button type="button" class="mr-g${s.group === g ? " on" : ""}" data-group="${esc(g)}" aria-pressed="${s.group === g}">${esc(g)}</button>`).join("")}</div>
     </div>`;
   }
 
@@ -115,7 +120,7 @@
       const lit = s.picks.slice();
       const out = M.months.map((_, t) => lit.map((id) => ({ id, r: M.rank[id][t] })).filter((x) => x.r != null && x.r > rows).sort((a, b) => a.r - b.r));
       if (out.some((x) => x.length))
-        body += `<tr class="mr-out"><th class="mr-rk">${rows}위<br>밖</th>${out.map((xs, t) => `<td class="${t === T - 1 ? "mr-last" : ""}">${xs.map((x) => `<div class="${colorOf(x.id, d, s)}" data-id="${esc(x.id)}" title="${esc(M.short[x.id])} ${x.r}위"><b>${x.r}위</b><span>${esc(M.short[x.id])}</span></div>`).join("")}</td>`).join("")}</tr>`;
+        body += `<tr class="mr-out"><th class="mr-rk">${rows}위<br>아래</th>${out.map((xs, t) => `<td class="${t === T - 1 ? "mr-last" : ""}">${xs.map((x) => `<div class="${colorOf(x.id, d, s)}" data-id="${esc(x.id)}" title="${esc(M.short[x.id])} ${x.r}위"><b>${x.r}위</b><span>${esc(M.short[x.id])}</span></div>`).join("")}</td>`).join("")}</tr>`;
     }
     return `<div class="mr-scroll"><table class="mr-t mr-month">${head}${body}</table></div>
       ${nmax > ROWS ? `<button type="button" class="mr-more">${st.all ? `${ROWS}위까지만 보기` : `전체 ${nmax}개 보기`}</button>` : ""}`;
@@ -126,7 +131,7 @@
     const T = M.months.length, now = T - 1;
     const list = d.items.filter((it) => M.rank[it.id]).sort((a, b) => (M.rank[a.id][now] ?? 1e9) - (M.rank[b.id][now] ?? 1e9));
     const shown = st.all ? list : list.slice(0, ROWS);
-    const head = `<tr><th class="mr-nm">산업 <small>지금 순위 순</small></th>${M.months.map((m, t) => `<th class="${t === T - 1 ? "mr-lastn" : ""}">${t === T - 1 ? lastLab(M) : monLab(m, t, M)}</th>`).join("")}</tr>`;
+    const head = `<tr><th class="mr-nm">산업 <small>지금 순위대로</small></th>${M.months.map((m, t) => `<th class="${t === T - 1 ? "mr-lastn" : ""}">${t === T - 1 ? lastLab(M) : monLab(m, t, M)}</th>`).join("")}</tr>`;
     // 순위를 백분위로 바꿔 5단계 색(상위 10%·25%·50%·75%·나머지). 상위 25%가 '상위권'이다.
     const lvl = (r, n) => { const p = (r - 1) / Math.max(1, n - 1); return p < 0.1 ? 1 : p < 0.25 ? 2 : p < 0.5 ? 3 : p < 0.75 ? 4 : 5; };
     const body = shown.map((it) => {
@@ -134,7 +139,7 @@
       return `<tr><th class="mr-nm ${c}" data-id="${esc(it.id)}" title="${esc(it.name)} · ${esc(it.group)}"><span>${esc(M.short[it.id] || it.name)}</span></th>${M.rank[it.id].map((r, t) => r == null ? `<td></td>` : `<td class="lv${lvl(r, M.n[t])}">${r}</td>`).join("")}</tr>`;
     }).join("");
     return `<div class="mr-scroll"><table class="mr-t mr-ind">${head}${body}</table></div>
-      <div class="mr-legend"><span class="lv1">상위 10%</span><span class="lv2">25%</span><span class="lv3">50%</span><span class="lv4">75%</span><span class="lv5">하위</span></div>
+      <div class="mr-legend"><span class="lv1">상위 10%</span><span class="lv2">상위 25%</span><span class="lv3">상위 절반</span><span class="lv4">하위 절반</span><span class="lv5">하위 25%</span></div>
       ${list.length > ROWS ? `<button type="button" class="mr-more">${st.all ? `${ROWS}개까지만 보기` : `전체 ${list.length}개 보기`}</button>` : ""}`;
   }
 
@@ -153,7 +158,7 @@
     };
     const c = colorOf(it.id, d, s);
     return `<div class="mr-mem">
-      <div class="mr-mem-h"><span class="mr-dot ${c}"></span><b>${esc(it.name)}</b><span class="mr-mem-sub">구성 종목 ${list.length}개${r ? ` · ${M.partial ? "이번 달" : "최근 달"} ${r}위` : ""} · RS 높은 순</span>
+      <div class="mr-mem-h"><span class="mr-dot ${c}"></span><b>${esc(it.name)}</b><span class="mr-mem-sub">구성 종목 ${list.length}개${r ? ` · 이번 달 ${r}위` : ""} · RS 높은 종목부터</span>
         <span class="mr-mem-btns"><button type="button" class="mr-go" data-id="${esc(it.id)}">산업 상세</button><button type="button" class="mr-close" aria-label="구성 종목 닫기">닫기</button></span></div>
       ${list.length ? `<div class="mr-mem-scroll"><table class="mr-mt"><tr><th>종목</th><th>1일</th><th>20일</th><th>60일</th><th>RS</th></tr>
         ${list.map((m) => `<tr><td class="nm">${btn(m)}${m.stale ? '<span class="stale">지연</span>' : ""}</td><td class="${pctCls(m.chg1)}">${pctTxt(m.chg1)}</td><td class="${pctCls(m.ret20)}">${pctTxt(m.ret20)}</td><td class="${pctCls(m.ret60)}">${pctTxt(m.ret60)}</td><td>${m.rs_rating == null ? "–" : Math.round(m.rs_rating)}</td></tr>`).join("")}</table></div>`
@@ -187,10 +192,13 @@
     card.hidden = false;
     const s = ms();
     picks(d, M);
-    $(".sub", card).textContent = `${M.months[0].replace("-", ".")} ~ ${M.last_date.replace(/-/g, ".")} · 그 달 종합 순위 평균`;
+    $(".sub", card).textContent = `${M.months[0].replace("-", ".")} ~ ${M.last_date.replace(/-/g, ".")}`;
     const prevScroll = $(".mr-scroll", el);
     const keepLeft = prevScroll && prevScroll.dataset.view === st.view ? prevScroll.scrollLeft : null;
-    el.innerHTML = headline(d, M) + controls(d, s) + members(d, M, s) + (st.view === "month" ? monthTable(d, M, s) : industryTable(d, M, s));
+    const how = st.view === "month"
+      ? `세로는 순위, 가로는 달입니다. 같은 색 칸을 오른쪽으로 따라가면 그 산업이 몇 달째 위에 있는지, 언제 아래로 밀려났는지 보입니다. 칸을 누르면 그 산업이 색으로 칠해지고 구성 종목이 나옵니다.`
+      : `산업마다 한 줄에 달별 순위를 적었습니다. 빨간 칸이 길게 이어진 산업이 그동안 상위권을 지킨 산업이고, 파란 칸으로 바뀐 달부터 힘이 빠졌습니다. 산업 이름을 누르면 구성 종목이 나옵니다.`;
+    el.innerHTML = `<p class="mr-how"><b>보는 법</b>${how}</p>` + headline(d, M) + controls(d, s) + members(d, M, s) + (st.view === "month" ? monthTable(d, M, s) : industryTable(d, M, s));
     const sc = $(".mr-scroll", el);
     sc.dataset.view = st.view;
     fit(card, sc);
