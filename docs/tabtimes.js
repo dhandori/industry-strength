@@ -98,7 +98,7 @@
   if (!nav) return;
   nav.after(bar);
 
-  function paint() {
+  function draw() {
     nav.querySelectorAll("button[data-view]").forEach((b) => {
       const v = b.dataset.view;
       if (!SCHED[v]) return;
@@ -116,6 +116,13 @@
       bar.textContent = `${ico ? ico.textContent + " " : ""}${name} · ${a}${n ? " · " + n : ""}`;
     }
   }
+  // 탭이 화면 폭보다 넓으면(미국 6개 탭 + 갱신 시각, 폴드 펼친 화면 등) 탭 안 시각을 숨기고 휴대폰처럼 아래 한 줄(vt-bar)로 보인다.
+  // 넘치는 탭 줄이 페이지 전체를 옆으로 밀던 문제(2026-12-13 사용자 지적).
+  function fit() {
+    nav.classList.remove("vt-tight");
+    if (nav.scrollWidth > nav.clientWidth + 1) nav.classList.add("vt-tight");
+  }
+  function paint() { draw(); fit(); }
   async function refresh() {
     await Promise.all(Object.entries(SCHED).map(async ([v, s]) => {
       last[v] = await head(s.src, s.key);
@@ -124,7 +131,8 @@
     paint();
   }
   // 탭·시장을 바꾸면 다시 그린다(다음 갱신은 시장마다 다르다)
-  new MutationObserver(paint).observe(nav, { attributes: true, subtree: true, attributeFilter: ["aria-selected"] });
+  new MutationObserver(paint).observe(nav, { attributes: true, subtree: true, attributeFilter: ["aria-selected", "hidden"] });
+  addEventListener("resize", fit);
   document.querySelectorAll(".seg[role=tablist] button").forEach((b) => b.addEventListener("click", () => setTimeout(paint, 0)));
   paint();
   refresh();
