@@ -196,7 +196,7 @@
     $("#groupSel").innerHTML = groups.map((g) => `<option${g === state.group ? " selected" : ""}>${esc(g)}</option>`).join("");
     if (!groups.includes(state.rsstGroup)) state.rsstGroup = "전체";
     $("#rsstGroup").innerHTML = groups.map((g) => `<option${g === state.rsstGroup ? " selected" : ""}>${esc(g)}</option>`).join("");
-    renderTiles(d); renderSectors(d); window.__flow && window.__flow.render(d); renderSignals(d); window.__supply && window.__supply.renderForeign(d); renderExplore(d); renderTable(); renderRsStocks(d); renderHeat(d); renderGroups(d); renderStageMix(d); renderBreadth(d);
+    renderTiles(d); renderSectors(d); window.__flow && window.__flow.render(d); window.__monthly && window.__monthly.render(d); renderSignals(d); window.__supply && window.__supply.renderForeign(d); renderExplore(d); renderTable(); renderRsStocks(d); renderHeat(d); renderGroups(d); renderStageMix(d); renderBreadth(d);
   }
 
   // ---------- 섹터 워치: 큰 업종 칸. 위 단추로 당일·5일·20일·60일·200일 가운데 기간을 고르면

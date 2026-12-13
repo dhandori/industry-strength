@@ -817,6 +817,7 @@ def compute(mkey: str, m: dict, close: pd.DataFrame, volume: pd.DataFrame, sourc
             "score": {i: ser(score[i], 1) for i in ids},
         },
     }
+    summary["monthly"] = monthly_ranks(mkey, items, comp_rank, n_avail, last)
     nd = 4 if mkey == "US" else 2
     series = {"dates": [d.strftime("%Y-%m-%d") for d in hist_idx],
               "bench": {"close": ser(bench, nd), "ma50": ser(b_ma50, nd), "ma200": ser(b_ma200, nd)},
@@ -830,6 +831,56 @@ def compute(mkey: str, m: dict, close: pd.DataFrame, volume: pd.DataFrame, sourc
             "vol": ser(vol[i], 0) if i in vol else [],
         }
     return summary, series
+
+
+MONTHLY_MAX = 24            # 월별 순위표에 보내는 달 수
+
+
+def short_name(name: str) -> str:
+    """월별 순위표 칸에 넣을 짧은 이름: 괄호 안 설명만 뗀다(칸 안에서 두 줄까지 보인다)."""
+    import re
+    return re.sub(r"\s*\(.*?\)", "", name).strip() or name
+
+
+def monthly_ranks(mkey: str, items: list[dict], comp_rank: pd.DataFrame, n_avail: pd.Series, last) -> dict:
+    """월별 순위표(2026-12-13 사용자 요청, 한규범 Han's Memo 의 월별 업종 순위표 모양).
+
+    그 달 거래일마다 종합 순위를 백분위(1위=100, 꼴찌=0)로 바꿔 평균하고, 그 평균으로 산업끼리 다시 순위를 매긴다.
+    월말 하루 값보다 덜 튀고, 산업 강도 표의 종합 순위와 같은 잣대다. 그 달 거래일의 절반 이상 값이 있는 산업만 순위에 넣는다.
+    가격 이력이 짧은 첫 달들(산업 80% 미만이 순위에 든 달, 거래일 10일 미만인 달)은 빼되 진행 중인 이번 달은 넣는다.
+    """
+    ids = [it["id"] for it in items]
+    try:
+        over = json.loads((ROOT / "config/monthly_short_names.json").read_text(encoding="utf-8")).get(mkey, {})
+    except (OSError, ValueError):
+        over = {}
+    pct = 1 - (comp_rank[ids] - 1).div((n_avail - 1).replace(0, np.nan), axis=0)
+    pct = pct.dropna(how="all")
+    per = pct.index.to_period("M")
+    months, days, n_in, rank = [], [], [], {i: [] for i in ids}
+    cur = last.to_period("M")
+    for p in sorted(set(per)):
+        block = pct[per == p]
+        nd = len(block)
+        ok = block.notna().sum() >= max(1, nd / 2)
+        avg = block.mean().where(ok)
+        cnt = int(avg.notna().sum())
+        if p != cur and (nd < 10 or cnt < len(ids) * 0.8):
+            continue
+        rk = avg.rank(ascending=False, method="first")   # 같은 값이면 앞 산업이 먼저(한 칸에 한 산업)
+        months.append(str(p)); days.append(nd); n_in.append(cnt)
+        for i in ids:
+            v = rk.get(i)
+            rank[i].append(None if v is None or pd.isna(v) else int(v))
+    k = max(0, len(months) - MONTHLY_MAX)
+    return {
+        "months": months[k:], "days": days[k:], "n": n_in[k:],
+        "last_date": last.strftime("%Y-%m-%d"),
+        # 이번 달이 아직 끝나지 않았으면(다음 평일이 같은 달) 화면이 'N일까지'로 표시한다
+        "partial": bool(months) and months[-1] == str(cur) and (last + pd.offsets.BDay(1)).month == last.month,
+        "rank": {i: v[k:] for i, v in rank.items()},
+        "short": {it["id"]: over.get(it["id"]) or short_name(it["name"]) for it in items},
+    }
 
 
 def sector_watch(m: dict, close: pd.DataFrame, basis: str) -> list[dict]:
