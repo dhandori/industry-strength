@@ -13,7 +13,7 @@
   const st = { view: "month", all: false, d: null, by: {} };
   const ms = () => {
     const k = st.d.market;
-    return st.by[k] || (st.by[k] = { picks: null, group: null });
+    return st.by[k] || (st.by[k] = { picks: null, group: null, focus: null });
   };
 
   const monLab = (m, i, M) => {
@@ -83,9 +83,9 @@
   function controls(d, s) {
     const groups = [...new Set(d.items.map((it) => it.group))];
     const nm = (id) => (d.items.find((x) => x.id === id) || {}).name || id;
-    const chips = s.picks.map((id, k) => `<span class="mr-pick p${k}"><button type="button" class="mr-x" data-id="${esc(id)}" title="색 끄기">${esc(nm(id))} ✕</button><button type="button" class="mr-go" data-id="${esc(id)}" title="산업 상세 열기">상세</button></span>`).join("");
+    const chips = s.picks.map((id, k) => `<span class="mr-pick p${k}${s.focus === id ? " on" : ""}"><button type="button" class="mr-f" data-id="${esc(id)}" title="구성 종목 보기">${esc(nm(id))}</button><button type="button" class="mr-x" data-id="${esc(id)}" title="색 끄기" aria-label="${esc(nm(id))} 색 끄기">✕</button></span>`).join("");
     return `<div class="mr-ctl">
-      <div class="mr-picks">${chips || `<span class="mr-none">칸을 누르면 그 산업이 모든 달에서 켜집니다.</span>`}
+      <div class="mr-picks">${chips || `<span class="mr-none">칸을 누르면 그 산업이 모든 달에서 켜지고 구성 종목이 보입니다.</span>`}
         <button type="button" class="mr-reset">지금 상위 5개로</button>${s.picks.length ? `<button type="button" class="mr-clear">모두 끄기</button>` : ""}</div>
       <div class="mr-groups" aria-label="큰 분류 한꺼번에 켜기"><span class="mr-lab">분류 켜기</span>${groups.map((g) => `<button type="button" class="mr-g${s.group === g ? " on" : ""}" data-group="${esc(g)}" aria-pressed="${s.group === g}">${esc(g)}</button>`).join("")}</div>
     </div>`;
@@ -115,7 +115,7 @@
       const lit = s.picks.slice();
       const out = M.months.map((_, t) => lit.map((id) => ({ id, r: M.rank[id][t] })).filter((x) => x.r != null && x.r > rows).sort((a, b) => a.r - b.r));
       if (out.some((x) => x.length))
-        body += `<tr class="mr-out"><th class="mr-rk">${rows}위<br>밖</th>${out.map((xs, t) => `<td class="${t === T - 1 ? "mr-last" : ""}">${xs.map((x) => `<div class="${colorOf(x.id, d, s)}" data-id="${esc(x.id)}" title="${esc(M.short[x.id])} ${x.r}위"><b>${x.r}</b><span>${esc(M.short[x.id])}</span></div>`).join("")}</td>`).join("")}</tr>`;
+        body += `<tr class="mr-out"><th class="mr-rk">${rows}위<br>밖</th>${out.map((xs, t) => `<td class="${t === T - 1 ? "mr-last" : ""}">${xs.map((x) => `<div class="${colorOf(x.id, d, s)}" data-id="${esc(x.id)}" title="${esc(M.short[x.id])} ${x.r}위"><b>${x.r}위</b><span>${esc(M.short[x.id])}</span></div>`).join("")}</td>`).join("")}</tr>`;
     }
     return `<div class="mr-scroll"><table class="mr-t mr-month">${head}${body}</table></div>
       ${nmax > ROWS ? `<button type="button" class="mr-more">${st.all ? `${ROWS}위까지만 보기` : `전체 ${nmax}개 보기`}</button>` : ""}`;
@@ -138,6 +138,45 @@
       ${list.length > ROWS ? `<button type="button" class="mr-more">${st.all ? `${ROWS}개까지만 보기` : `전체 ${list.length}개 보기`}</button>` : ""}`;
   }
 
+  // ---------- 고른 산업의 구성 종목(다른 카드와 같은 종목 이름 단추: 누르면 종목 상세 창, 52주 신고가 중이면 🚀)
+  const pctTxt = (v) => v == null ? "–" : `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+  const pctCls = (v) => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+  function members(d, M, s) {
+    const it = s.focus && d.items.find((x) => x.id === s.focus);
+    if (!it) return "";
+    const mk = d.market, now = M.months.length - 1, r = (M.rank[it.id] || [])[now];
+    const list = (it.members || []).filter((m) => !m.missing)
+      .sort((a, b) => (b.rs_rating ?? -1) - (a.rs_rating ?? -1) || (b.ret20 ?? -1e9) - (a.ret20 ?? -1e9));
+    const btn = (m) => {
+      const code = mk === "KR" ? m.code : (m.ticker || m.code);
+      return `<button class="lnk sk-name" type="button" data-stock="${esc(code)}" data-sname="${esc(m.name)}" data-smarket="${mk}" title="${esc(m.name)} 종목 상세">${esc(m.name)}</button>${window.__stock ? window.__stock.highMark(code, mk) : ""}`;
+    };
+    const c = colorOf(it.id, d, s);
+    return `<div class="mr-mem">
+      <div class="mr-mem-h"><span class="mr-dot ${c}"></span><b>${esc(it.name)}</b><span class="mr-mem-sub">구성 종목 ${list.length}개${r ? ` · ${M.partial ? "이번 달" : "최근 달"} ${r}위` : ""} · RS 높은 순</span>
+        <span class="mr-mem-btns"><button type="button" class="mr-go" data-id="${esc(it.id)}">산업 상세</button><button type="button" class="mr-close" aria-label="구성 종목 닫기">닫기</button></span></div>
+      ${list.length ? `<div class="mr-mem-scroll"><table class="mr-mt"><tr><th>종목</th><th>1일</th><th>20일</th><th>60일</th><th>RS</th></tr>
+        ${list.map((m) => `<tr><td class="nm">${btn(m)}${m.stale ? '<span class="stale">지연</span>' : ""}</td><td class="${pctCls(m.chg1)}">${pctTxt(m.chg1)}</td><td class="${pctCls(m.ret20)}">${pctTxt(m.ret20)}</td><td class="${pctCls(m.ret60)}">${pctTxt(m.ret60)}</td><td>${m.rs_rating == null ? "–" : Math.round(m.rs_rating)}</td></tr>`).join("")}</table></div>`
+        : `<p class="mr-none">가격이 있는 구성 종목이 없습니다.</p>`}
+    </div>`;
+  }
+
+  // 칸 너비를 표 폭에 딱 맞게 나눈다: 오른쪽 끝(최근 달)에 맞췄을 때 왼쪽 열이 반쯤 잘려 보이지 않게
+  function fit(card, sc) {
+    const cs = getComputedStyle(card), px = (k) => parseFloat(cs.getPropertyValue(k)) || 0;
+    const w = sc.clientWidth;
+    if (!w) return;
+    if (st.view === "month") {
+      const avail = w - px("--mr-rk") - px("--mr-last"), min = px("--mr-min");
+      const n = Math.max(1, Math.floor(avail / min));
+      card.style.setProperty("--mr-col", `${avail / n}px`);
+    } else {
+      const avail = w - px("--mr-nm"), min = px("--mr-imin");
+      const n = Math.max(1, Math.floor(avail / min));
+      card.style.setProperty("--mr-ic", `${avail / n}px`);
+    }
+  }
+
   function render(d) {
     if (d) st.d = d;
     d = st.d;
@@ -151,24 +190,37 @@
     $(".sub", card).textContent = `${M.months[0].replace("-", ".")} ~ ${M.last_date.replace(/-/g, ".")} · 그 달 종합 순위 평균`;
     const prevScroll = $(".mr-scroll", el);
     const keepLeft = prevScroll && prevScroll.dataset.view === st.view ? prevScroll.scrollLeft : null;
-    el.innerHTML = headline(d, M) + controls(d, s) + (st.view === "month" ? monthTable(d, M, s) : industryTable(d, M, s));
+    el.innerHTML = headline(d, M) + controls(d, s) + members(d, M, s) + (st.view === "month" ? monthTable(d, M, s) : industryTable(d, M, s));
     const sc = $(".mr-scroll", el);
     sc.dataset.view = st.view;
+    fit(card, sc);
     // 처음엔 최근 달이 보이게 오른쪽 끝으로
     sc.scrollLeft = keepLeft ?? sc.scrollWidth;
 
-    const toggle = (id) => {
-      const k = s.picks.indexOf(id);
-      if (k >= 0) s.picks.splice(k, 1);
-      else { if (s.picks.length >= NPICK) s.picks.shift(); s.picks.push(id); }
+    // 칸을 누르면: 그 산업에 색을 켜고(이미 켜져 있으면 그대로) 구성 종목을 보여 준다. 같은 산업을 다시 누르면 종목 판만 닫는다.
+    const focus = (id) => {
+      if (!s.picks.includes(id)) { if (s.picks.length >= NPICK) s.picks.shift(); s.picks.push(id); }
+      s.focus = s.focus === id ? null : id;
+      render();
+      const box = $(".mr-mem", el);
+      if (box) {
+        const r = box.getBoundingClientRect();
+        if (r.top < 60 || r.top > innerHeight - 120) box.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+    const unpick = (id) => {
+      s.picks = s.picks.filter((x) => x !== id);
+      if (s.focus === id) s.focus = null;
       render();
     };
-    $$(".mr-month td[data-id], .mr-out div[data-id]", el).forEach((c) => c.addEventListener("click", (e) => { e.stopPropagation(); toggle(c.dataset.id); }));
-    $$(".mr-ind th[data-id]", el).forEach((c) => c.addEventListener("click", () => toggle(c.dataset.id)));
-    $$(".mr-x", el).forEach((b) => b.addEventListener("click", () => toggle(b.dataset.id)));
+    $$(".mr-month td[data-id], .mr-out div[data-id]", el).forEach((c) => c.addEventListener("click", (e) => { e.stopPropagation(); focus(c.dataset.id); }));
+    $$(".mr-ind th[data-id]", el).forEach((c) => c.addEventListener("click", () => focus(c.dataset.id)));
+    $$(".mr-f", el).forEach((b) => b.addEventListener("click", () => focus(b.dataset.id)));
+    $$(".mr-x", el).forEach((b) => b.addEventListener("click", () => unpick(b.dataset.id)));
+    $(".mr-close", el)?.addEventListener("click", () => { s.focus = null; render(); });
     $$(".mr-go", el).forEach((b) => b.addEventListener("click", () => window.__isBoard && window.__isBoard().open(b.dataset.id)));
-    $(".mr-reset", el).addEventListener("click", () => { s.picks = null; s.group = null; render(); });
-    $(".mr-clear", el)?.addEventListener("click", () => { s.picks = []; s.group = null; render(); });
+    $(".mr-reset", el).addEventListener("click", () => { s.picks = null; s.group = null; s.focus = null; render(); });
+    $(".mr-clear", el)?.addEventListener("click", () => { s.picks = []; s.group = null; s.focus = null; render(); });
     $$(".mr-g", el).forEach((b) => b.addEventListener("click", () => { s.group = s.group === b.dataset.group ? null : b.dataset.group; render(); }));
     $(".mr-more", el)?.addEventListener("click", () => { st.all = !st.all; render(); });
   }
@@ -178,5 +230,7 @@
     $$("#mrSeg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
     st.d && render();
   }));
+  let rt;
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => st.d && render(), 150); });
   window.__monthly = { render };
 })();
