@@ -31,7 +31,7 @@
     viewStrength: { intro: "어느 <b>산업</b>으로 돈이 가는지 순위로 봅니다. 위에서부터 시장, 산업, 종목 순서로 좁혀 갑니다.",
       groups: [
         { no: "①", name: "오늘 한눈에", why: "오늘 새로 생긴 신호와 섹터 움직임입니다.", cards: ["오늘의 신호", "섹터 워치", "업종 탐색"] },
-        { no: "②", name: "돈의 흐름", why: "힘이 어느 분류로 옮겨 가는지, 강세가 넓게 퍼졌는지 봅니다.", cards: ["산업 흐름", "월별 순위표", "큰 분류별 확산", "산업 폭", "상승 추세 종목 비중"] },
+        { no: "②", name: "돈의 흐름", why: "힘이 어느 분류로 옮겨 가는지, 어느 산업이 몇 달째 위에 있는지, 강세가 넓게 퍼졌는지 봅니다.", cards: ["산업 흐름", "월별 순위표", "큰 분류별 확산", "산업 폭", "상승 추세 종목 비중"] },
         { no: "③", name: "산업 순위", why: "세부 산업 순위와 그 순위가 며칠째 이어지는지 봅니다.", cards: ["세부 산업 순위", "순위 흐름"] },
         { no: "④", name: "종목 고르기", why: "고른 산업 안에서 강한 종목을 찾습니다.", cards: ["RS 강한 종목", "외국인·기관 보유 변화"] },
       ], foot: "계산 방법과 용어는 맨 아래 <b>읽는 법</b>에 있습니다." },
@@ -65,7 +65,7 @@
     const i = cfg.groups.findIndex((g) => cardIn(g, t));
     return i >= 0 ? i : cfg.groups.findIndex((g) => g.rest);
   }
-  function guideBox(m, cfg) {
+  function guideBox(m, cfg, list) {
     let box = m.querySelector(":scope > .tab-guide");
     if (!cfg || cfg.board) { box?.remove(); return; }   // AI 탭은 ai.js 의 '한눈에' 판이 안내를 맡는다
     if (!box) {
@@ -78,8 +78,16 @@
       else if (anchor) anchor.after(box);
       else m.prepend(box);
     }
-    const html = `<p><b>📖 이 탭은</b> ${cfg.intro}${cfg.foot ? ` ${cfg.foot}` : ""}</p>`;
-    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+    // 목차(2026-12-13 사용자 요청): 묶음마다 이 탭에 실제로 있는 카드 이름을 나열하고, 누르면 그 카드로 간다
+    const toc = cfg.groups && list && list.length ? `<div class="tg-toc">${cfg.groups.map((g, gi) => {
+      const cs = list.map((x, i) => ({ x, i })).filter((o) => o.x.g === gi);
+      return cs.length ? `<div class="tg-row"><b>${g.no ? g.no + " " : ""}${esc(g.name)}</b>${cs.map((o) => `<button type="button" class="tg-card" data-i="${o.i}">${esc(o.x.t)}</button>`).join("")}</div>` : "";
+    }).join("")}</div>` : "";
+    const html = `<p><b>📖 이 탭은</b> ${cfg.intro}${cfg.foot ? ` ${cfg.foot}` : ""}</p>${toc}`;
+    if (box._h !== html) {
+      box._h = html; box.innerHTML = html;
+      box.querySelectorAll(".tg-card").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); go(+b.dataset.i); }));
+    }
   }
   // 읽는 법 접기(2026-11-18 가시성 정비): 카드 바로 아래 붙은 회색 설명(p.foot-note)을 카드 끝 '읽는 법 ▸' 하나로 모은다.
   // 화면 코드는 id 로 설명을 채우므로 옮겨도 그대로 갱신된다. 매크로(2026-11-11 사용자: 모두 펼쳐 보이게)와 포지셔닝은 제외.
@@ -148,7 +156,7 @@
       items.forEach((x, i) => { x.g = groupIndex(cfg, x.t); x.o = i; });
       items.sort((a, b) => (a.g < 0 ? 99 : a.g) - (b.g < 0 ? 99 : b.g) || a.o - b.o);
     }
-    if (m) { guideBox(m, cfg); bands(m, cfg); notes(m, cfg); clips(m, cfg); }
+    if (m) { guideBox(m, cfg, items); bands(m, cfg); notes(m, cfg); clips(m, cfg); }
     nav.hidden = items.length < 3;
     if (!nav.hidden) {
       // 끝에 '모두 펼치기/모두 접기': 지금 탭의 접을 수 있는 카드를 한 번에(2026-11-13)
