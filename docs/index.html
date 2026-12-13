@@ -87,65 +87,16 @@
     <p class="foot-note" id="secNote"></p>
   </section>
 
-  <section class="card" aria-labelledby="ex-h" data-fold="closed">
-    <div class="card-head wrap">
-      <h2 id="ex-h">업종 탐색 <span class="sub" id="exSub"></span></h2>
-      <div class="filters">
-      <div class="seg small" id="exSrc" aria-label="분류 기준">
-        <button data-src="board" aria-pressed="true">강도판 분류</button>
-        <button data-src="naver" aria-pressed="false">네이버 업종</button>
-      </div>
-      <div class="seg small" id="exSeg" aria-label="기간">
-        <button data-k="chg1" aria-pressed="true">1일</button>
-        <button data-k="ret5" aria-pressed="false">5일</button>
-        <button data-k="ret20" aria-pressed="false">20일</button>
-        <button data-k="ret60" aria-pressed="false">60일</button>
-      </div>
-      </div>
-    </div>
-    <div id="explore" class="explore"></div>
-    <p class="foot-note" id="exNote"></p>
-  </section>
-
-  <section class="card flow-card" aria-labelledby="flow-h">
-    <div class="card-head wrap">
-      <h2 id="flow-h">산업 흐름 <span class="sub"></span></h2>
-      <div class="seg small" id="flowSeg" aria-label="비교 기간">
-        <button data-k="5" aria-pressed="false">5일</button>
-        <button data-k="20" aria-pressed="true">20일</button>
-        <button data-k="60" aria-pressed="false">60일</button>
-        <button data-k="200" aria-pressed="false">200일</button>
-      </div>
-    </div>
-    <div id="flow" class="flow"></div>
-    <p class="foot-note"><b>강도</b>는 한 분류에 속한 세부 산업들의 종합 순위를 0점(꼴찌)~100점(1위)으로 바꿔 평균한 값입니다. 날마다 들쭉날쭉한 것을 줄이려고 고른 기간에 맞춰 이동평균을 냈습니다(5일은 그대로, 20일은 5일, 60일은 10일, 200일은 20일 평균). 지도의 <b>오른쪽 위</b>에는 이미 강한데 더 강해지는 분류가, <b>왼쪽 위</b>에는 약했다가 힘이 붙고 있는 분류가 놓입니다. ‘큰 분류 흐름’ 그래프는 모든 분류의 선이 고른 기간 첫날 강도에서 똑같이 출발하도록 맞춰 그려서, 그 뒤로 각 분류가 얼마나 오르내렸는지 서로 견줘 볼 수 있습니다. 이름 아래 작은 <b>20일·60일·200일</b> 숫자는 고른 기간과 상관없이 늘 함께 보여 주는 기간별 변화인데, 이 숫자로 짧은 흐름과 긴 흐름이 같은 방향인지 확인할 수 있습니다. 순위 이동 그림에서 <b>빈 점</b>은 기간이 시작될 때 자리이고 <b>찬 점</b>은 지금 자리입니다. <b>추세↑</b>는 가격도 함께 오르는 산업에, <b>가격↓</b>는 순위만 올랐고 가격 추세는 아직 약한 산업에 붙습니다. 분류를 누르면 아래 순위표가 그 분류만 남도록 걸러지고, 세부 산업을 누르면 상세 화면이 열립니다.</p>
-  </section>
-
-  <section class="card mr-card" aria-labelledby="mr-h">
-    <div class="card-head wrap">
-      <h2 id="mr-h">월별 순위표 <span class="sub"></span></h2>
-      <div class="seg small" id="mrSeg" aria-label="보는 방식">
-        <button data-v="month" aria-pressed="true">달별 순위</button>
-        <button data-v="ind" aria-pressed="false">산업별 흐름</button>
-      </div>
-    </div>
-    <div id="monthly"></div>
-    <p class="foot-note">순위는 그 달 거래일마다 매긴 종합 순위를 평균해서 다시 매겼습니다. 종합 순위는 5일, 20일, 60일 수익률을 20%, 40%, 40% 비중으로 섞어 매기는데, 아래 세부 산업 순위와 같은 방식입니다. 월말 하루 값만 쓰면 그날 급등락에 순위가 크게 흔들려서 한 달 평균을 썼습니다.</p>
-    <p class="foot-note">처음에는 지금 상위 5개 산업이 색으로 칠해져 있고, 칸을 누를 때마다 산업이 하나씩 더해져 6개까지 칠할 수 있습니다. 분류 단추를 누르면 그 분류에 속한 산업이 한 가지 색으로 칠해집니다. 칠한 산업이 20위 아래로 내려간 달에는 표 맨 아래 줄에 그 순위가 남습니다.</p>
-    <p class="foot-note">가격 자료가 2024년 10월부터 있어서 2025년 1월 순위는 60일 수익률이 다 차지 않은 상태로 계산했습니다. 산업 구성도 지금 목록을 과거에 그대로 적용해서, 최근에 새로 만든 산업은 예전 순위가 실제보다 좋게 나왔을 수 있습니다. 한 달 단위라 움직임이 느리니 큰 흐름을 확인하는 데 쓰고, 빠른 변화는 위 산업 흐름 카드에서 보시면 됩니다.</p>
-  </section>
-
-
   <div class="two-col">
-    <section class="card" aria-labelledby="grp-h">
-      <div class="card-head"><h2 id="grp-h">큰 분류별 확산</h2></div>
-      <div id="groups" class="groups"></div>
-      <p class="foot-note">한 분류 안에서 여러 세부 산업이 함께 상위권이면 일시적 테마보다는 <b>업종 확산</b>일 가능성이 큽니다.</p>
-    </section>
     <section class="card" aria-labelledby="br-h">
       <div class="card-head"><h2 id="br-h">산업 폭 <span class="sub">50일선 위, 상승 추세, RS 신고가인 산업의 비율</span></h2></div>
       <div id="breadthChart" class="chart sm"></div>
       <p class="foot-note">이 선이 오르면 강세가 여러 산업으로 퍼지고 있고, 내리면 일부 산업만 버티고 있습니다.</p>
+    </section>
+    <section class="card" aria-labelledby="grp-h">
+      <div class="card-head"><h2 id="grp-h">큰 분류별 확산</h2></div>
+      <div id="groups" class="groups"></div>
+      <p class="foot-note">한 분류 안에서 여러 세부 산업이 함께 상위권이면 일시적 테마보다는 <b>업종 확산</b>일 가능성이 큽니다.</p>
     </section>
   </div>
 
@@ -209,6 +160,20 @@
     <p class="foot-note" id="tableNote"></p>
   </section>
 
+  <section class="card flow-card" aria-labelledby="flow-h">
+    <div class="card-head wrap">
+      <h2 id="flow-h">산업 흐름 <span class="sub"></span></h2>
+      <div class="seg small" id="flowSeg" aria-label="비교 기간">
+        <button data-k="5" aria-pressed="false">5일</button>
+        <button data-k="20" aria-pressed="true">20일</button>
+        <button data-k="60" aria-pressed="false">60일</button>
+        <button data-k="200" aria-pressed="false">200일</button>
+      </div>
+    </div>
+    <div id="flow" class="flow"></div>
+    <p class="foot-note"><b>강도</b>는 한 분류에 속한 세부 산업들의 종합 순위를 0점(꼴찌)~100점(1위)으로 바꿔 평균한 값입니다. 날마다 들쭉날쭉한 것을 줄이려고 고른 기간에 맞춰 이동평균을 냈습니다(5일은 그대로, 20일은 5일, 60일은 10일, 200일은 20일 평균). 지도의 <b>오른쪽 위</b>에는 이미 강한데 더 강해지는 분류가, <b>왼쪽 위</b>에는 약했다가 힘이 붙고 있는 분류가 놓입니다. ‘큰 분류 흐름’ 그래프는 모든 분류의 선이 고른 기간 첫날 강도에서 똑같이 출발하도록 맞춰 그려서, 그 뒤로 각 분류가 얼마나 오르내렸는지 서로 견줘 볼 수 있습니다. 이름 아래 작은 <b>20일·60일·200일</b> 숫자는 고른 기간과 상관없이 늘 함께 보여 주는 기간별 변화인데, 이 숫자로 짧은 흐름과 긴 흐름이 같은 방향인지 확인할 수 있습니다. 순위 이동 그림에서 <b>빈 점</b>은 기간이 시작될 때 자리이고 <b>찬 점</b>은 지금 자리입니다. <b>추세↑</b>는 가격도 함께 오르는 산업에, <b>가격↓</b>는 순위만 올랐고 가격 추세는 아직 약한 산업에 붙습니다. 분류를 누르면 위 세부 산업 순위가 그 분류만 남도록 걸러지고, 세부 산업을 누르면 상세 화면이 열립니다.</p>
+  </section>
+
   <section class="card" aria-labelledby="heat-h">
     <div class="card-head wrap">
       <h2 id="heat-h">순위 흐름 <span class="sub">최근 40거래일 종합 순위, 처음에는 상위 25%만 보여 줍니다</span></h2>
@@ -227,6 +192,40 @@
     <div class="heat-wrap"><div id="heat" class="heat"></div></div>
     <button class="toggle" id="heatMore" style="margin-top:10px" hidden></button>
     <p class="foot-note">빨간 칸이 길게 이어질수록 그 산업이 꾸준히 강했습니다. 회색이나 파랑이던 칸이 빨강으로 바뀐 날에 강세가 <b>시작됐습니다</b>. ‘최근 상승 순’은 표시된 기간 첫날보다 순위가 많이 오른 산업부터 보여 줍니다(이름 앞 ▲숫자가 오른 계단 수). ‘지금 순위 순’에서는 점선 위쪽에 지금 상위 25%에 든 산업이 놓입니다. 맨 오른쪽 테두리 칸이 가장 최근 거래일입니다.</p>
+  </section>
+
+  <section class="card mr-card" aria-labelledby="mr-h">
+    <div class="card-head wrap">
+      <h2 id="mr-h">월별 순위표 <span class="sub"></span></h2>
+      <div class="seg small" id="mrSeg" aria-label="보는 방식">
+        <button data-v="month" aria-pressed="true">달별 순위</button>
+        <button data-v="ind" aria-pressed="false">산업별 흐름</button>
+      </div>
+    </div>
+    <div id="monthly"></div>
+    <p class="foot-note">순위는 그 달 거래일마다 매긴 종합 순위를 평균해서 다시 매겼습니다. 종합 순위는 5일, 20일, 60일 수익률을 20%, 40%, 40% 비중으로 섞어 매기는데, 위 세부 산업 순위와 같은 방식입니다. 월말 하루 값만 쓰면 그날 급등락에 순위가 크게 흔들려서 한 달 평균을 썼습니다.</p>
+    <p class="foot-note">처음에는 지금 상위 5개 산업이 색으로 칠해져 있고, 칸을 누를 때마다 산업이 하나씩 더해져 6개까지 칠할 수 있습니다. 분류 단추를 누르면 그 분류에 속한 산업이 한 가지 색으로 칠해집니다. 칠한 산업이 20위 아래로 내려간 달에는 표 맨 아래 줄에 그 순위가 남습니다.</p>
+    <p class="foot-note">가격 자료가 2024년 10월부터 있어서 2025년 1월 순위는 60일 수익률이 다 차지 않은 상태로 계산했습니다. 산업 구성도 지금 목록을 과거에 그대로 적용해서, 최근에 새로 만든 산업은 예전 순위가 실제보다 좋게 나왔을 수 있습니다. 한 달 단위라 움직임이 느리니 큰 흐름을 확인하는 데 쓰고, 빠른 변화는 위 산업 흐름 카드에서 보시면 됩니다.</p>
+  </section>
+
+  <section class="card" aria-labelledby="ex-h" data-fold="closed">
+    <div class="card-head wrap">
+      <h2 id="ex-h">업종 탐색 <span class="sub" id="exSub"></span></h2>
+      <div class="filters">
+      <div class="seg small" id="exSrc" aria-label="분류 기준">
+        <button data-src="board" aria-pressed="true">강도판 분류</button>
+        <button data-src="naver" aria-pressed="false">네이버 업종</button>
+      </div>
+      <div class="seg small" id="exSeg" aria-label="기간">
+        <button data-k="chg1" aria-pressed="true">1일</button>
+        <button data-k="ret5" aria-pressed="false">5일</button>
+        <button data-k="ret20" aria-pressed="false">20일</button>
+        <button data-k="ret60" aria-pressed="false">60일</button>
+      </div>
+      </div>
+    </div>
+    <div id="explore" class="explore"></div>
+    <p class="foot-note" id="exNote"></p>
   </section>
 
   <section class="card" aria-labelledby="rsst-h">
@@ -513,7 +512,7 @@
 <script src="charttip.js?v=d6666184c3"></script>
 <script src="links.js?v=41cf324f28"></script>
 <script src="refresh.js?v=2d5fe52567"></script>
-<script src="flow.js?v=00a8fa93c8"></script>
+<script src="flow.js?v=881c2c19f6"></script>
 <script src="monthly.js?v=a71f69b924"></script>
 <script src="rsbox.js?v=64ff5c7fa4"></script>
 <script src="stock.js?v=b886737f6c"></script>
@@ -532,6 +531,6 @@
 <script src="pairs.js?v=7b02481412"></script>
 <script src="positioning.js?v=b40d4a468d"></script>
 <script src="tabtimes.js?v=4905448ed4"></script>
-<script src="ui.js?v=359b946d16"></script>
+<script src="ui.js?v=955ff0a8b2"></script>
 </body>
 </html>
