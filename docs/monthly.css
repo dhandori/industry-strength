@@ -1,5 +1,5 @@
 /* 월별 순위표 (docs/monthly.js) */
-.mr-card { --mr-col: 64px; --mr-last: 132px; --mr-rk: 30px; --mr-nm: 112px;
+.mr-card { --mr-min: 68px; --mr-col: 68px; --mr-last: 132px; --mr-rk: 30px; --mr-nm: 112px; --mr-imin: 40px; --mr-ic: 40px;
   --p0: #f6c445; --p1: #2fb35b; --p2: #f08a3e; --p3: #e86f9a; --p4: #4a92ea; --p5: #9b6ad6; --pg: #7fd1a0; }
 .mr-head { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin: 4px 0 10px; }
 .mr-head p { margin: 2px 0; font-size: 14px; line-height: 1.55; color: var(--ink); }
@@ -8,7 +8,10 @@
 .mr-lab, .mr-none { font-size: 12px; color: var(--muted); margin-right: 2px; }
 .mr-pick { display: inline-flex; border-radius: 999px; overflow: hidden; font-size: 12px; }
 .mr-pick button { border: 0; font: inherit; padding: 4px 8px; cursor: pointer; color: #111; background: transparent; }
-.mr-pick .mr-go { border-left: 1px solid rgba(0,0,0,.18); font-weight: 600; }
+.mr-pick .mr-go, .mr-pick .mr-x { border-left: 1px solid rgba(0,0,0,.18); }
+.mr-pick .mr-x { padding: 4px 7px; }
+.mr-pick.on { box-shadow: 0 0 0 2px var(--ink); }
+.mr-pick.on .mr-f { font-weight: 700; }
 .mr-reset, .mr-clear, .mr-g, .mr-more { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
   border-radius: 999px; padding: 4px 9px; font: inherit; font-size: 12px; cursor: pointer; }
 .mr-g.on { background: var(--pg); color: #111; border-color: transparent; font-weight: 600; }
@@ -16,7 +19,7 @@
 
 .mr-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; }
 .mr-t { border-collapse: separate; border-spacing: 0; font-size: 12px; table-layout: fixed; }
-.mr-t th, .mr-t td { border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); padding: 0 3px; height: 32px; }
+.mr-t th, .mr-t td { box-sizing: border-box; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); padding: 0 3px; height: 32px; }
 .mr-t thead th, .mr-t tr:first-child th { position: sticky; top: 0; background: var(--surface-2); color: var(--ink-2);
   font-weight: 600; height: 34px; z-index: 2; line-height: 1.15; text-align: center; }
 .mr-t small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
@@ -26,7 +29,8 @@
 .mr-t tr:first-child th.mr-rk, .mr-t tr:first-child th.mr-nm { z-index: 3; }
 
 /* 월별 순위: 칸 = 산업 이름(두 줄까지) */
-.mr-month td { width: var(--mr-col); min-width: var(--mr-col); max-width: var(--mr-col); color: var(--muted); cursor: pointer; line-height: 1.2; }
+.mr-month td, .mr-month th:not(.mr-rk):not(.mr-last) { width: var(--mr-col); min-width: var(--mr-col); max-width: var(--mr-col); }
+.mr-month td { color: var(--muted); cursor: pointer; line-height: 1.2; }
 .mr-month td span, .mr-ind th.mr-nm span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
 .mr-month td.mr-last, .mr-month th.mr-last { width: var(--mr-last); min-width: var(--mr-last); max-width: var(--mr-last); }
 .mr-month td.mr-last { color: var(--ink-2); }
@@ -39,8 +43,9 @@
 .mr-out div[class^="p"], .mr-ind th.mr-nm[class*=" p"] { color: #111; font-weight: 600; }
 .mr-out td { vertical-align: top; padding: 3px; cursor: default; }
 .mr-out th.mr-rk { font-size: 12px; }
-.mr-out div { display: flex; gap: 3px; border-radius: 5px; padding: 2px 4px; margin-bottom: 2px; cursor: pointer; line-height: 1.3; white-space: nowrap; }
-.mr-out div span { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 500; }
+.mr-out div { border-radius: 5px; padding: 2px 4px; margin-bottom: 3px; cursor: pointer; line-height: 1.25; }
+.mr-out div b { display: block; }
+.mr-out div span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; font-weight: 500; }
 
 /* 산업별 길: 칸 = 순위 숫자, 높을수록 진하게 */
 .mr-ind th.mr-nm { position: sticky; left: 0; z-index: 1; width: var(--mr-nm); min-width: var(--mr-nm); max-width: var(--mr-nm);
@@ -49,8 +54,7 @@
 .mr-ind th.mr-nm.p0 { background: var(--p0); } .mr-ind th.mr-nm.p1 { background: var(--p1); } .mr-ind th.mr-nm.p2 { background: var(--p2); }
 .mr-ind th.mr-nm.p3 { background: var(--p3); } .mr-ind th.mr-nm.p4 { background: var(--p4); } .mr-ind th.mr-nm.p5 { background: var(--p5); }
 .mr-ind th.mr-nm.pg { background: var(--pg); }
-.mr-ind td { width: 40px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
-.mr-ind th.mr-lastn { min-width: 64px; }
+.mr-ind td, .mr-ind th:not(.mr-nm) { width: var(--mr-ic); min-width: var(--mr-ic); max-width: var(--mr-ic); text-align: center; font-variant-numeric: tabular-nums; }
 .lv1 { background: var(--h1); color: #fff; font-weight: 700; }
 .lv2 { background: var(--h2); color: #fff; font-weight: 600; }
 .lv3 { background: var(--h3); color: var(--ink); }
@@ -58,6 +62,21 @@
 .lv5 { background: var(--h5); color: var(--ink); }
 .mr-legend { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 12px; }
 .mr-legend span { padding: 2px 8px; border-radius: 6px; }
+/* 고른 산업의 구성 종목 */
+.mr-mem { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 6px; margin: 0 0 10px; background: var(--surface); }
+.mr-mem-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; font-size: 14px; }
+.mr-mem-sub { font-size: 12px; color: var(--muted); }
+.mr-mem-btns { margin-left: auto; display: flex; gap: 5px; }
+.mr-mem-btns button { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.mr-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+.mr-mem-scroll { max-height: 360px; overflow: auto; }
+.mr-mt { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mr-mt th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-weight: 500; font-size: 12px; text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.mr-mt th:first-child, .mr-mt td.nm { text-align: left; }
+.mr-mt td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.mr-mt td.nm { white-space: normal; }
+.mr-mt td.up { color: var(--up); } .mr-mt td.down { color: var(--down); }
 @media (max-width: 600px) {
-  .mr-card { --mr-col: 58px; --mr-last: 104px; --mr-nm: 96px; }
+  .mr-card { --mr-min: 64px; --mr-last: 104px; --mr-nm: 96px; }
+  .mr-mt th, .mr-mt td { padding: 4px 4px; }
 }
