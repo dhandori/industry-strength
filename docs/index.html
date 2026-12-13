@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="pairs.css?v=20aaadff0e">
 <link rel="stylesheet" href="positioning.css?v=610181b871">
 <link rel="stylesheet" href="supply.css?v=2ff10a6c5d">
-<link rel="stylesheet" href="monthly.css?v=6dd696e141">
+<link rel="stylesheet" href="monthly.css?v=7ed6889616">
 <link rel="stylesheet" href="sectorflow.css?v=2707236736">
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>window.LightweightCharts || document.write('<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
@@ -125,12 +125,14 @@
     <div class="card-head wrap">
       <h2 id="mr-h">월별 순위표 <span class="sub"></span></h2>
       <div class="seg small" id="mrSeg" aria-label="보는 방식">
-        <button data-v="month" aria-pressed="true">달마다 누가 위에</button>
-        <button data-v="ind" aria-pressed="false">산업별 길</button>
+        <button data-v="month" aria-pressed="true">달별 순위</button>
+        <button data-v="ind" aria-pressed="false">산업별 흐름</button>
       </div>
     </div>
     <div id="monthly"></div>
-    <p class="foot-note"><b>순위</b>는 그 달 거래일마다 세부 산업의 종합 순위(5·20·60일 수익률을 20·40·40%로 섞은 순위)를 0점(꼴찌)~100점(1위)으로 바꿔 평균하고, 그 평균으로 다시 매긴 것입니다. 월말 하루 값보다 덜 튀고, 위 순위표와 같은 잣대입니다. <b>달마다 누가 위에</b>는 칸마다 그 달 그 순위였던 산업 이름이 들어가고, 고른 산업만 색이 칠해집니다. 처음에는 지금 상위 5개가 켜져 있고, 칸을 누르면 그 산업이 모든 달에서 같은 색으로 켜지거나 꺼집니다(6개까지). 분류 단추를 누르면 그 분류의 산업이 한 색으로 켜집니다. 고른 산업이 20위 밖으로 밀린 달은 맨 아래 줄에 이름과 순위로 남습니다. <b>산업별 길</b>은 같은 자료를 산업마다 한 줄로 바꿔 순위 숫자를 적은 것이라, 한 산업이 언제 올라와 언제 꺾였는지 읽기 좋습니다. 가격 이력이 2024년 10월부터라 2025년 1월은 60일 수익률이 덜 찬 상태로 계산했고, 바구니 구성은 지금 목록을 과거에도 그대로 썼습니다. 그래서 최근에 새로 만든 산업은 과거 순위가 실제보다 좋아 보일 수 있습니다. 월 단위라 느린 표이니 큰 흐름을 확인할 때 쓰고, 빠른 변화는 위 산업 흐름 카드로 봅니다.</p>
+    <p class="foot-note">순위는 그 달 거래일마다 매긴 종합 순위를 평균해서 다시 매겼습니다. 종합 순위는 5일, 20일, 60일 수익률을 20%, 40%, 40% 비중으로 섞어 매기는데, 아래 세부 산업 순위와 같은 방식입니다. 월말 하루 값만 쓰면 그날 급등락에 순위가 크게 흔들려서 한 달 평균을 썼습니다.</p>
+    <p class="foot-note">처음에는 지금 상위 5개 산업이 색으로 칠해져 있고, 칸을 누를 때마다 산업이 하나씩 더해져 6개까지 칠할 수 있습니다. 분류 단추를 누르면 그 분류에 속한 산업이 한 가지 색으로 칠해집니다. 칠한 산업이 20위 아래로 내려간 달에는 표 맨 아래 줄에 그 순위가 남습니다.</p>
+    <p class="foot-note">가격 자료가 2024년 10월부터 있어서 2025년 1월 순위는 60일 수익률이 다 차지 않은 상태로 계산했습니다. 산업 구성도 지금 목록을 과거에 그대로 적용해서, 최근에 새로 만든 산업은 예전 순위가 실제보다 좋게 나왔을 수 있습니다. 한 달 단위라 움직임이 느리니 큰 흐름을 확인하는 데 쓰고, 빠른 변화는 위 산업 흐름 카드에서 보시면 됩니다.</p>
   </section>
 
 
@@ -512,7 +514,7 @@
 <script src="links.js?v=41cf324f28"></script>
 <script src="refresh.js?v=2d5fe52567"></script>
 <script src="flow.js?v=00a8fa93c8"></script>
-<script src="monthly.js?v=d05bb8a04d"></script>
+<script src="monthly.js?v=a71f69b924"></script>
 <script src="rsbox.js?v=64ff5c7fa4"></script>
 <script src="stock.js?v=b886737f6c"></script>
 <script src="supply.js?v=491a663008"></script>
