@@ -10,6 +10,11 @@
   SEC는 요청마다 연락처를 요구해서 환경변수 SEC_CONTACT(깃허브 비밀값)를 쓴다.
 - GPU 임대료: Vast.ai 공개 마켓 검색(지금 빌릴 수 있는 매물의 GPU 1장당 시간당 값, GPU 수로 가중한 중앙값)과
   RunPod 공개 정가(시큐어·커뮤니티). 과거 이력은 공개되지 않아 매일 한 줄씩 쌓는다(2026-11-03부터).
+  2026-12-14 출처 셋을 더함(열쇠 없이 받는 공개 자료, 이날부터 쌓임):
+  · Shadeform: Lambda·Crusoe·Hyperstack 등 여러 클라우드 정가 모음. 클라우드마다 가장 싼 1장당 값 → 클라우드 사이 중앙값,
+    재고가 있는 클라우드 수(avail)/전체(clouds).
+  · AWS 스팟: EC2 스팟 가격표(spot.json). 8장짜리 인스턴스 값/8의 지역 중앙값.
+  · Azure: 공개 소매가 API. 8장짜리 VM 정가(미국 동부)/8과 스팟가 지역 중앙값/8. 스팟가가 정가와 같으면 스팟이 없는 것으로 본다.
 
 python scripts/ai_infra.py            # 수집 + 저장
 python scripts/ai_infra.py --dry-run  # 저장하지 않고 요약만 출력
@@ -235,16 +240,100 @@ def runpod():
     return out
 
 
+# Shadeform gpu_type, AWS 인스턴스(8장), Azure VM(8장)
+SHADE = {"A100": "A100_80G", "H100": "H100", "H200": "H200", "B200": "B200", "B300": "B300"}
+AWS = {"A100": ["p4de.24xlarge"], "H100": ["p5.48xlarge"], "H200": ["p5e.48xlarge", "p5en.48xlarge"],
+       "B200": ["p6-b200.48xlarge"], "B300": ["p6-b300.48xlarge"]}
+AZURE = {"A100": "Standard_ND96amsr_A100_v4", "H100": "Standard_ND96isr_H100_v5", "H200": "Standard_ND96isr_H200_v5"}
+
+
+def median(v):
+    v = sorted(v)
+    n = len(v)
+    return None if not n else v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
+def shadeform():
+    items = getj("https://api.shadeform.ai/v1/instances/types", timeout=60).get("instance_types") or []
+    out = {}
+    for key, name in SHADE.items():
+        best, avail = {}, set()
+        for x in items:
+            c = x.get("configuration") or {}
+            n = c.get("num_gpus") or 0
+            if c.get("gpu_type") != name or not n or not x.get("hourly_price"):
+                continue
+            cloud, v = x.get("cloud"), x["hourly_price"] / 100 / n   # 센트 → 달러, 1장당
+            best[cloud] = min(v, best.get(cloud, v))
+            if any(a.get("available") for a in x.get("availability") or []):
+                avail.add(cloud)
+        if not best:
+            out[key] = {"clouds": 0}
+            continue
+        av = [best[c] for c in avail]
+        out[key] = {"med": round(median(best.values()), 3), "low": round(min(av), 3) if av else None,
+                    "clouds": len(best), "avail": len(avail), "by": {c: round(v, 2) for c, v in sorted(best.items(), key=lambda t: t[1])}}
+    if not any(v.get("clouds") for v in out.values()):
+        raise RuntimeError("Shadeform: 매물 없음")
+    return out
+
+
+def aws_spot():
+    d = getj("https://website.spot.ec2.aws.a2z.com/spot.json", timeout=60)
+    want = {s: k for k, ss in AWS.items() for s in ss}
+    got = {k: [] for k in AWS}
+    for r in d["config"]["regions"]:
+        for t in r.get("instanceTypes") or []:
+            for z in t.get("sizes") or []:
+                k = want.get(z.get("size"))
+                if not k:
+                    continue
+                try:
+                    v = float(z["valueColumns"][0]["prices"]["USD"])
+                except (KeyError, IndexError, ValueError):   # 'N/A*' 등
+                    continue
+                if v > 0:
+                    got[k].append(v / 8)
+    out = {k: {"med": round(median(v), 3), "low": round(min(v), 3), "n": len(v)} if v else {"n": 0} for k, v in got.items()}
+    if not any(v.get("n") for v in out.values()):
+        raise RuntimeError("AWS 스팟: 해당 인스턴스 없음")
+    return out
+
+
+def azure():
+    f = "serviceName eq 'Virtual Machines' and priceType eq 'Consumption' and (" + " or ".join(f"armSkuName eq '{s}'" for s in AZURE.values()) + ")"
+    url = "https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=" + urllib.parse.quote(f)
+    items = []
+    for _ in range(10):
+        d = getj(url, timeout=60)
+        items += d.get("Items") or []
+        url = d.get("NextPageLink")
+        if not url:
+            break
+    out = {}
+    for key, sku in AZURE.items():
+        rows = [i for i in items if i.get("armSkuName") == sku and "Windows" not in i.get("productName", "") and "Low Priority" not in i.get("skuName", "")]
+        od = {i["armRegionName"]: i["retailPrice"] for i in rows if "Spot" not in i["skuName"]}
+        sp = [i["retailPrice"] for i in rows if "Spot" in i["skuName"] and i["retailPrice"] < od.get(i["armRegionName"], 1e9) * 0.95]
+        o = od.get("eastus") or (min(od.values()) if od else None)
+        out[key] = {"od": round(o / 8, 3) if o else None, "spot": round(median(sp) / 8, 3) if sp else None, "n": len(sp)}
+    if not any(v.get("od") for v in out.values()):
+        raise RuntimeError("Azure: 해당 VM 없음")
+    return out
+
+
 def gpu(prev, today):
     hist = {h["d"]: h for h in (prev.get("days") or [])}
     rec = dict(hist.get(today) or {"d": today})
     errs = []
-    for k, fn in (("vast", vast), ("runpod", runpod)):
+    fns = (("vast", vast), ("runpod", runpod), ("shade", shadeform), ("aws", aws_spot), ("azure", azure))
+    for k, fn in fns:
         try:
             rec[k] = fn()
         except Exception as e:  # noqa: BLE001
-            errs.append(f"{k}: {type(e).__name__}")
-    if "vast" not in rec and "runpod" not in rec:
+            print(f"GPU {k}: 실패 {type(e).__name__}: {e}")
+            errs.append(k)
+    if not any(k in rec for k, _ in fns):
         raise RuntimeError("; ".join(errs))
     hist[today] = rec
     return {"days": [hist[k] for k in sorted(hist)][-1100:], "errors": errs}
@@ -279,6 +368,8 @@ def main():
         print(f"설비투자 {t['q']}: ${t['usd'] / 1e9:.1f}B ({t['n']}개사)")
     gd = ((data.get("gpu") or {}).get("days") or [{}])[-1]
     print("GPU:", {k: v.get("med") for k, v in (gd.get("vast") or {}).items()}, gd.get("runpod"))
+    for k in ("shade", "aws", "azure"):
+        print(f"GPU {k}:", {g: {a: b for a, b in v.items() if a != "by"} for g, v in (gd.get(k) or {}).items()})
     if dry:
         return
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

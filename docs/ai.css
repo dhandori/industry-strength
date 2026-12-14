@@ -273,3 +273,11 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .ai-more-b { padding-top: 6px; }
 .wl-simple { display: none; }
 @media (max-width: 560px) { .wl-full { display: none; } .wl-simple { display: flex; } p.wl-simple { display: block; } }
+
+/* GPU 임대료 카드(2026-12-14): 휴대폰에서도 표 네 칸이 옆으로 밀리지 않게 첫 칸(출처 설명)을 줄바꿈 */
+.gp-tabs { margin: 4px 0 10px; }
+.gp-tbl { width: 100%; table-layout: fixed; }
+.gp-tbl th:first-child { width: 44%; }
+.gp-tbl td, .gp-tbl th { white-space: normal; }
+.gp-tbl td small { font-size: 11.5px; line-height: 1.35; display: inline-block; }
+@media (max-width: 520px) { .gp-tbl td, .gp-tbl th { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }
