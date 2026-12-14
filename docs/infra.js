@@ -2,6 +2,8 @@
    데이터: docs/data/ai_infra.json — scripts/ai_infra.py 가 매일 09:40·12:40 KST에 만든다(.github/workflows/ai-infra.yml).
    토큰 = OpenRouter 주간 합계(월요일 09:00 KST 마감), 지출 = 빅테크 설비투자(SEC 분기 공시) + OpenRouter 지출 추정(정가 x 토큰),
    GPU = Vast.ai 공개 마켓 중앙값 + RunPod 공개 정가(매일 한 줄씩 쌓음).
+   2026-12-14 사용자 요청: GPU 임대료를 '자세히 보기'에서 꺼내 'GPU 임대료' 카드로 따로 세우고, 출처를 다섯 곳으로 늘림
+   (Shadeform 클라우드 정가 모음, AWS 스팟, Azure 정가·스팟). 새 출처는 이날부터 쌓인다.
    ai.js·chips.js와 코드를 섞지 않는다. window.__ai(show·rerender·reload)에 얹어서 함께 움직인다. */
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -16,9 +18,38 @@
   const bn = (v) => `${Math.round(v / 1e8).toLocaleString()}억 달러`;   // 2026-11-18: 탭 전체를 억 달러로 맞춤(예전 $B)
   const bnAx = (v) => `${Math.round(v / 1e8).toLocaleString()}억`;
   const hr = (v) => v == null ? "–" : `$${v.toFixed(2)}`;
-  const st = { data: null, loading: null, tlog: false, crange: "5y", gpuOff: new Set(["A100"]) };
+  const st = { data: null, loading: null, tlog: false, crange: "5y", gpuOff: new Set(["A100"]), gsel: "H100", srcOff: new Set(["azod"]) };
   const CO = [["Amazon", "아마존", "var(--cp-s2)"], ["Alphabet", "구글", "var(--cp-s3)"], ["Microsoft", "마이크로소프트", "var(--cp-s1)"], ["Meta", "메타", "var(--cp-s4)"], ["Oracle", "오라클", "var(--cp-s5)"]];
   const GPU = [["B300", "var(--cp-s5)"], ["B200", "var(--cp-s4)"], ["H200", "var(--cp-s2)"], ["H100", "var(--cp-s1)"], ["A100", "var(--cp-s6)"]];
+  // 출처: [키, 이름, 그래프 꼬리표, 색, 하루 기록에서 값 꺼내기, 성격]
+  const SRC = [
+    ["vast", "Vast 시장 중앙값", "Vast", "var(--cp-s1)", (d, k) => d.vast?.[k]?.med, "개인·소형 업체 매물"],
+    ["shade", "클라우드 정가 중앙값", "클라우드", "var(--cp-s2)", (d, k) => d.shade?.[k]?.med, "Shadeform에 올라온 클라우드들의 정가"],
+    ["aws", "AWS 스팟", "AWS", "var(--cp-s3)", (d, k) => d.aws?.[k]?.med, "AWS 남는 물량 경매가, 지역 중앙값"],
+    ["azsp", "Azure 스팟", "Azure", "var(--cp-s4)", (d, k) => d.azure?.[k]?.spot, "Azure 남는 물량 할인가, 지역 중앙값"],
+    ["runpod", "RunPod 정가", "RunPod", "var(--cp-s5)", (d, k) => d.runpod?.[k]?.secure, "RunPod 데이터센터 정가"],
+    ["azod", "Azure 정가", "Azure정가", "var(--cp-s7)", (d, k) => d.azure?.[k]?.od, "대형 클라우드 정가, 미국 동부"],
+  ];
+  const DAY = 864e5;
+  // 기록 [{d, v}]에서 lag일 전(그날 또는 그 전 가장 가까운 날) 값과 비교한 변화율. 기록이 그만큼 오래되지 않았으면 null
+  function chgAt(pts, lag) {
+    if (pts.length < 2) return null;
+    const last = pts.at(-1), cut = Date.parse(last.d) - lag * DAY;
+    const old = pts.filter((p) => Date.parse(p.d) <= cut).at(-1);
+    return old && old.v ? (last.v / old.v - 1) * 100 : null;
+  }
+  // 최근 7일 평균을 lag일 전 7일 평균과 비교(하루치 매물 변동을 누그러뜨림)
+  function chgAvg(pts, lag) {
+    if (!pts.length) return null;
+    const t1 = Date.parse(pts.at(-1).d), win = (end) => pts.filter((p) => { const t = Date.parse(p.d); return t <= end && t > end - 7 * DAY; }).map((p) => p.v);
+    const a = win(t1), b = win(t1 - lag * DAY);
+    if (a.length < 3 || b.length < 3) return null;
+    const m = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+    return { now: m(a), then: m(b), pct: (m(a) / m(b) - 1) * 100 };
+  }
+  const chg = (pts, lag) => { const a = chgAvg(pts, lag); return a ? a.pct : null; };
+  const pctTd = (v) => `<td class="num ${v == null ? "muted" : v >= 0 ? "up" : "down"}">${v == null ? "쌓는 중" : sgn(v, 1) + "%"}</td>`;
+  const tagW = (t) => [...t].reduce((s, ch) => s + (ch.charCodeAt(0) > 255 ? 12.5 : 7.4), 0);
 
   function bindTip(el) {
     const tip = $("#tip");
@@ -88,42 +119,134 @@
   }
 
 
-  // ---------- GPU 임대료: 날짜별 선(모델마다) + 7일 이동평균
-  function gpuChart(days, w) {
-    const mobile = w < 520, H = Math.round(Math.max(240, Math.min(340, w * 0.42))), P = { l: 8, r: mobile ? 76 : 82, t: 14, b: 40 };
-    const on = GPU.filter(([k]) => !st.gpuOff.has(k)).map(([k, c]) => ({ k, c, pts: days.map((d) => ({ d: d.d, v: d.vast?.[k]?.med })).filter((p) => p.v) })).filter((s) => s.pts.length);
-    if (!on.length) return "<p class='none'>보여 줄 GPU를 하나 이상 골라 주십시오.</p>";
-    const all = on.flatMap((s) => s.pts.map((p) => p.v)), S = yScale(0, Math.max(...all), false);
-    const t1 = Date.parse(days.at(-1).d), t0 = Math.min(Date.parse(days[0].d), t1 - 13 * 864e5), tEnd = t1 + 864e5;
+  // ---------- 날짜별 선 그래프(GPU 임대료·물량). series: [{tag, c, pts:[{d,v}]}], days: 날짜 목록
+  // o.fmt 눈금 글자, o.tagFmt 꼬리표 값, o.ma 이동평균 점선, o.tip(날짜) 풍선 글
+  function lineChart(series, days, w, o) {
+    const mobile = w < 520, H = Math.round(Math.max(240, Math.min(340, w * 0.42)));
+    const on = series.filter((s) => s.pts.length);
+    if (!on.length) return `<p class='none'>${o.empty || "보여 줄 선을 하나 이상 골라 주십시오."}</p>`;
+    const tagTxt = (s) => `${s.tag} ${o.tagFmt(s.pts.at(-1).v)}`;
+    const P = { l: 8, r: Math.max(mobile ? 56 : 62, Math.ceil(Math.max(...on.map((s) => tagW(tagTxt(s))))) + 16), t: 14, b: 40 };
+    // 하루만 튄 값(그 선 중앙값의 2.5배 넘음)은 눈금 계산에서 빼고 그래프 위 끝에 ▲로 붙인다(풍선에는 실제 값)
+    const medOf = (v) => { const a = [...v].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+    on.forEach((s) => { const m = medOf(s.pts.map((p) => p.v)); s.cap = m * 2.5; });
+    const all = on.flatMap((s) => s.pts.filter((p) => p.v <= s.cap).map((p) => p.v)), hi = Math.max(...all);
+    const S = yScale(0, hi, false), top = S.ticks.at(-1), cv = (s, v) => Math.min(v, Math.max(top, hi));
+    const t1 = Date.parse(days.at(-1)), t0 = Math.min(Date.parse(days[0]), t1 - 13 * DAY), tEnd = t1 + DAY;
     const X = (d) => P.l + (Date.parse(d) - t0) / (tEnd - t0) * (w - P.l - P.r), Y = (v) => P.t + (1 - S.f(v)) * (H - P.t - P.b);
     let g = "";
-    S.ticks.forEach((v) => { g += `<line class="ai-grid" x1="${P.l}" x2="${w - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ai-tk" x="${w - P.r + 6}" y="${Y(v) + 3.5}">$${v}</text>`; });
-    const span = (tEnd - t0) / 864e5, dd = new Date(t0); dd.setHours(0, 0, 0, 0);
+    S.ticks.forEach((v) => { g += `<line class="ai-grid" x1="${P.l}" x2="${w - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ai-tk" x="${w - P.r + 6}" y="${Y(v) + 3.5}">${o.fmt(v)}</text>`; });
+    const span = (tEnd - t0) / DAY, dd = new Date(t0); dd.setHours(0, 0, 0, 0);
     while (+dd <= tEnd) {
       const iso = `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, "0")}-${String(dd.getDate()).padStart(2, "0")}`;
       if (span <= 70 ? dd.getDay() === 1 : dd.getDate() === 1) g += `<text class="ai-tk" x="${X(iso)}" y="${H - P.b + 14}" text-anchor="middle">${span <= 70 ? md(iso) : dd.getMonth() + 1 + "월"}</text>`;
       dd.setDate(dd.getDate() + 1);
     }
     on.forEach((s) => {
-      if (s.pts.length > 1) g += `<polyline points="${s.pts.map((p) => `${X(p.d)},${Y(p.v)}`).join(" ")}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
-      s.pts.forEach((p) => { g += `<circle cx="${X(p.d)}" cy="${Y(p.v)}" r="${s.pts.length > 30 ? 0 : 3.2}" fill="${s.c}"/>`; });
-      if (s.pts.length >= 7) {
+      if (s.pts.length > 1) g += `<polyline points="${s.pts.map((p) => `${X(p.d)},${Y(cv(s, p.v))}`).join(" ")}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      s.pts.forEach((p) => { g += `<circle cx="${X(p.d)}" cy="${Y(cv(s, p.v))}" r="${s.pts.length > 30 ? 0 : 3.2}" fill="${s.c}"/>`; });
+      s.pts.filter((p) => p.v > Math.max(top, hi)).forEach((p) => { g += `<text x="${X(p.d)}" y="${P.t + 9}" text-anchor="middle" font-size="11" font-weight="700" fill="${s.c}">▲${esc(o.tagFmt(p.v))}</text>`; });
+      if (o.ma && s.pts.length >= 7) {
         const m = ma(s.pts.map((p) => p.v), 7);
-        const pts = s.pts.map((p, i) => m[i] == null ? null : `${X(p.d)},${Y(m[i])}`).filter(Boolean);
+        const pts = s.pts.map((p, i) => m[i] == null ? null : `${X(p.d)},${Y(cv(s, m[i]))}`).filter(Boolean);
         if (pts.length > 1) g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${s.c}" stroke-width="1.3" stroke-dasharray="4 3" opacity=".75"/>`;
       }
     });
-    const tags = on.map((s) => ({ s, v: s.pts.at(-1).v, y: Y(s.pts.at(-1).v) })).sort((a, b) => a.y - b.y);
+    const tags = on.map((s) => ({ s, y: Y(cv(s, s.pts.at(-1).v)) })).sort((a, b) => a.y - b.y);
     for (let k = 1; k < tags.length; k++) if (tags[k].y - tags[k - 1].y < 17) tags[k].y = tags[k - 1].y + 17;
     const over = tags.length ? tags.at(-1).y - (H - P.b - 8) : 0;
     if (over > 0) tags.forEach((t) => (t.y -= over));
-    tags.forEach(({ s, v, y }) => { const x = w - P.r + 1, tw = P.r - 4; g += `<path d="M${x},${y} l6,-8 h${tw - 6} v16 h-${tw - 6} z" fill="${s.c}"/><text x="${x + 8}" y="${y + 4}" font-size="12" font-weight="700" fill="#fff">${s.k} ${hr(v).slice(1)}</text>`; });
+    tags.forEach(({ s, y }) => { const x = w - P.r + 1, tw = P.r - 4; g += `<path d="M${x},${y} l6,-8 h${tw - 6} v16 h-${tw - 6} z" fill="${s.c}"/><text x="${x + 8}" y="${y + 4}" font-size="12" font-weight="700" fill="#fff">${esc(tagTxt(s))}</text>`; });
     days.forEach((d, i) => {
-      const x = X(d.d), xp = i ? (X(days[i - 1].d) + x) / 2 : P.l, xn = i < days.length - 1 ? (x + X(days[i + 1].d)) / 2 : w - P.r;
-      g += `<rect class="cp-hov" x="${xp}" y="${P.t}" width="${Math.max(2, xn - xp)}" height="${H - P.t - P.b}" ${tipAttr(`${ymd(d.d)} · ` + on.map((s) => d.vast?.[s.k]?.med ? `${s.k} ${hr(d.vast[s.k].med)}` : null).filter(Boolean).join(", "))}/>`;
+      const x = X(d), xp = i ? (X(days[i - 1]) + x) / 2 : P.l, xn = i < days.length - 1 ? (x + X(days[i + 1])) / 2 : w - P.r;
+      g += `<rect class="cp-hov" x="${xp}" y="${P.t}" width="${Math.max(2, xn - xp)}" height="${H - P.t - P.b}" ${tipAttr(o.tip(d))}/>`;
     });
     g += `<line class="cp-axis" x1="${P.l}" x2="${w - P.r}" y1="${H - P.b}" y2="${H - P.b}"/><line class="cp-axis" x1="${w - P.r}" x2="${w - P.r}" y1="${P.t}" y2="${H - P.b}"/>`;
-    return `<svg class="ai-svg" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="GPU 시간당 임대료 추이">${g}</svg>`;
+    return `<svg class="ai-svg" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${esc(o.aria)}">${g}</svg>`;
+  }
+
+  // ---------- GPU 임대료 카드(2026-12-14 'AI 인프라 수요'의 '자세히 보기'에서 꺼냄)
+  function gpuCard(d) {
+    const gd = d.gpu?.days || [], gl = gd.at(-1);
+    if (!gl) return "";
+    const k = st.gsel, days = gd.map((x) => x.d);
+    const ser = (fn, kk = k) => gd.map((x) => ({ d: x.d, v: fn(x, kk) })).filter((p) => p.v);
+    const ERR = { vast: "Vast", runpod: "RunPod", shade: "Shadeform", aws: "AWS", azure: "Azure" };
+    const errs = (d.gpu?.errors || []).map((e) => ERR[e] || e);
+
+    // 한 줄 결론: Vast(기록이 가장 긴 출처)의 최근 7일 평균을 30일 전 7일 평균과 비교 + 물량 + 다른 출처 확인
+    const vp = ser(SRC[0][4]), vq = ser((x, kk) => x.vast?.[kk]?.gpus);
+    const pc = chgAvg(vp, 30), qc = chgAvg(vq, 30);
+    let lead = "";
+    if (pc) {
+      const pTxt = Math.abs(pc.pct) < 3 ? `30일 전(${hr(pc.then)})과 거의 같습니다` : `30일 전 ${hr(pc.then)}보다 <b class="${pc.pct >= 0 ? "up" : "down"}">${sgn(pc.pct, 1)}%</b> ${pc.pct >= 0 ? "올랐습니다" : "내렸습니다"}`;
+      lead = `${k} 시장가(Vast 중앙값, 최근 7일 평균)는 <b>${hr(pc.now)}</b>로 ${pTxt}.`;
+      if (qc) lead += ` 같은 기간 빌릴 수 있는 ${k}는 하루 평균 ${Math.round(qc.now).toLocaleString()}장으로 ${Math.abs(qc.pct) < 5 ? "거의 그대로입니다" : `<b class="${qc.pct >= 0 ? "up" : "down"}">${sgn(qc.pct, 0)}%</b> ${qc.pct >= 0 ? "늘었습니다" : "줄었습니다"}`}.`;
+      if (qc && pc.pct >= 3 && qc.pct <= -5) lead += " 값이 오르는데 물량은 줄고 있어서 공급이 빠듯해지는 쪽으로 기울었습니다.";
+      else if (qc && pc.pct <= -3 && qc.pct >= 5) lead += " 값이 내리는데 물량은 늘고 있어서 공급이 넉넉해지는 쪽으로 기울었습니다.";
+    }
+    const wk = SRC.filter(([sk]) => ["vast", "shade", "aws", "azsp"].includes(sk)).map(([sk, n, , , fn]) => ({ n, v: chg(ser(fn), 7) })).filter((x) => x.v != null);
+    if (wk.length >= 2) {
+      const up = wk.filter((x) => x.v >= 2).length, dn = wk.filter((x) => x.v <= -2).length;
+      lead += !up && !dn ? ` 지난주와 비교하면 시세 출처 ${wk.length}곳이 모두 2% 안쪽에서 움직였습니다.`
+        : ` 지난주와 비교하면 시세 출처 ${wk.length}곳 가운데 ${up}곳이 오르고 ${dn}곳이 내렸습니다${up >= 2 && !dn ? ". 여러 출처가 함께 올라서 시장 전체 값이 오르는 것으로 보입니다" : dn >= 2 && !up ? ". 여러 출처가 함께 내려서 시장 전체 값이 내리는 것으로 보입니다" : ". 출처마다 방향이 달라서 아직 한쪽으로 기울었다고 보기 어렵습니다"}.`;
+    } else {
+      const since = gd.find((x) => x.shade || x.aws || x.azure)?.d;
+      if (since) lead += ` 다른 출처 네 곳은 ${+since.slice(5, 7)}월 ${+since.slice(8)}일부터 쌓기 시작했습니다. 2주가 지나면 지난주 값과 비교해서 출처들이 같은 방향으로 움직이는지 함께 따집니다.`;
+    }
+
+    const gTabs = GPU.slice().reverse().map(([g]) => `<button class="toggle" aria-pressed="${g === k}" data-gsel="${g}">${g}</button>`).join("");
+    const sBtns = SRC.map(([sk, n, , c, fn]) => { const v = fn(gl, k); return v ? `<button class="cp-lgb${st.srcOff.has(sk) ? " off" : ""}" data-src="${sk}" style="--c:${c}"><i></i><span>${n}</span><b>${hr(v)}</b></button>` : ""; }).join("");
+    const sRows = SRC.map(([sk, n, , c, fn, about]) => {
+      const pts = ser(fn);
+      if (!pts.length) return "";
+      const lastD = pts.at(-1).d;
+      return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${n}</b><br><small class="muted">${about}${lastD !== gl.d ? ` · ${ymd(lastD)} 값` : ""}</small></td><td class="num"><b>${hr(pts.at(-1).v)}</b></td>${pctTd(chg(pts, 7))}${pctTd(chg(pts, 30))}</tr>`;
+    }).join("");
+    const sh = gl.shade?.[k];
+    const shTxt = sh?.clouds ? `Shadeform에 ${k}를 올린 클라우드 ${sh.clouds}곳 가운데 지금 바로 빌릴 수 있는 곳은 <b>${sh.avail}곳</b>입니다${sh.low ? `. 그중 가장 싼 값은 ${hr(sh.low)}입니다` : ""}.` : "";
+    const gRows = GPU.slice().reverse().map(([g, c]) => {
+      const v = gl.vast?.[g] || {};
+      return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${g}</b></td><td class="num"><b>${hr(v.med)}</b><br><small class="muted">${v.p25 ? `${hr(v.p25)} ~ ${hr(v.p75)}` : ""}</small></td><td class="num muted">${v.gpus ? v.gpus.toLocaleString() + "장" : "매물 없음"}</td>${pctTd(chg(ser(SRC[0][4], g), 30))}</tr>`;
+    }).join("");
+    const gBtns = GPU.slice().reverse().map(([g, c]) => `<button class="cp-lgb${st.gpuOff.has(g) ? " off" : ""}" data-gpu="${g}" style="--c:${c}"><i></i><span>${g}</span><b>${hr(gl.vast?.[g]?.med)}</b></button>`).join("");
+
+    return `<section class="card in-card gp-card">
+      <div class="card-head wrap"><h2>GPU 임대료 <span class="sub">AI 칩 1장을 1시간 빌리는 값 · 출처 다섯 곳</span></h2></div>
+      <p class="ai-meta">${ymd(gl.d)} 값 · 매일 09:40·12:40 KST 자동 수집${errs.length ? ` · <b class="ai-bad">이번 수집 실패: ${errs.join(", ")} (지난 값 표시)</b>` : ""}</p>
+      <div class="cp-tabs gp-tabs">${gTabs}</div>
+      ${lead ? `<p class="ai-lead">${lead}</p>` : ""}
+      <h3 class="ai-h3">출처별 값 <span class="sub">${k} · 1장 1시간, 달러</span></h3>
+      <div class="cp-lgs">${sBtns}</div>
+      <div id="gpSrc"></div>
+      <p class="cp-sub">이름표를 누르면 선을 켜고 끌 수 있습니다.${gl.azure?.[k]?.od ? " Azure 정가는 다른 값보다 훨씬 비싸서 처음에는 꺼 두었습니다." : ""}</p>
+      <div class="ai-tw"><table class="ai-rep cp-tbl gp-tbl"><thead><tr><th>출처</th><th class="num">지금</th><th class="num">지난주 대비</th><th class="num">한 달 전 대비</th></tr></thead><tbody>${sRows}</tbody></table></div>
+      <h3 class="ai-h3">빌릴 수 있는 물량 <span class="sub">${k} · Vast에 지금 나와 있는 GPU 수</span></h3>
+      <div id="gpQty"></div>
+      <p class="cp-sub">${shTxt} 값이 오르면서 물량이 줄면 공급이 빠듯해지고 있다는 뜻입니다.</p>
+      <h3 class="ai-h3">GPU 모델별 시장가 <span class="sub">Vast 중앙값 · 점선은 7일 이동평균</span></h3>
+      <div class="cp-lgs">${gBtns}</div>
+      <div id="gpAll"></div>
+      <div class="ai-tw"><table class="ai-rep cp-tbl gp-tbl"><thead><tr><th>GPU</th><th class="num">시장 중앙값</th><th class="num">빌릴 수 있는 수</th><th class="num">한 달 전 대비</th></tr></thead><tbody>${gRows}</tbody></table></div>
+      <p class="foot-note">값이 움직이는 순서가 있습니다. 남는 물량을 경매로 파는 스팟가와 개인·소형 업체 매물값(Vast)이 수요에 가장 먼저 반응하고, 클라우드 정가는 몇 주에서 몇 달 늦게 따라옵니다. 그래서 스팟가와 매물값이 함께 오르고 물량이 줄어들 때 공급이 빠듯해지기 시작했다고 봅니다. 출처 한 곳만 움직일 때는 그 회사 사정일 수 있어서, 두 곳 이상이 같은 방향으로 움직이는지 확인합니다.</p>
+      <p class="foot-note">Vast는 지금 빌릴 수 있는 매물의 1장당 값을 GPU 수로 가중한 중앙값이고, 칸 아래 작은 글씨는 가운데 절반이 놓인 범위입니다. H100 매물은 하루 수십 장 수준이라 몇 건만 빠져도 값이 흔들립니다. 그래서 표의 변화율은 하루 값끼리 비교하지 않고 최근 7일 평균을 지난주·한 달 전의 7일 평균과 비교했습니다. 그래프에서 하루만 크게 튄 값은 위 끝에 ▲와 실제 값으로 표시했습니다. 클라우드 정가 중앙값은 Shadeform에 올라온 Lambda, Crusoe, Hyperstack 같은 클라우드마다 가장 싼 1장당 정가를 하나씩 뽑아 그 가운데 값을 냈습니다. AWS 스팟은 8장짜리 서버(H100은 p5, H200은 p5e·p5en, B200·B300은 p6, A100은 p4de)의 스팟가를 8로 나눈 값의 지역 중앙값이고, Azure도 8장짜리 VM 값을 8로 나눴습니다. Azure H200은 스팟 할인이 없어서 정가만 나옵니다. RunPod 정가는 회사가 공개한 정찰가라 자주 바뀌지 않아서, 정가가 오르면 가격 인상이 확정됐다고 보면 됩니다.</p>
+      <p class="foot-note">과거 기록을 공개하는 곳이 없어서 Vast와 RunPod는 2026년 11월 3일부터, 나머지 세 곳은 2026년 12월 14일부터 매일 한 줄씩 쌓고 있습니다. 공개 보도에 따르면 H100 1년 계약가는 2025년 10월 시간당 1.70달러에서 2026년 3월 2.35달러로 약 40% 올랐습니다(SemiAnalysis). 자료: <a href="https://vast.ai/" target="_blank" rel="noopener">Vast.ai</a>, <a href="https://www.shadeform.ai/" target="_blank" rel="noopener">Shadeform</a>, <a href="https://aws.amazon.com/ec2/spot/pricing/" target="_blank" rel="noopener">AWS 스팟 가격</a>, <a href="https://azure.microsoft.com/pricing/details/virtual-machines/linux/" target="_blank" rel="noopener">Azure 가격</a>, <a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a>.</p>
+    </section>`;
+  }
+  function gpuDraw(d) {
+    const gd = d.gpu?.days || [];
+    if (!gd.length || !$("#gpSrc")) return;
+    const k = st.gsel, days = gd.map((x) => x.d), byD = Object.fromEntries(gd.map((x) => [x.d, x]));
+    const ser = (fn, kk = k) => gd.map((x) => ({ d: x.d, v: fn(x, kk) })).filter((p) => p.v);
+    const on = SRC.filter(([sk]) => !st.srcOff.has(sk)).map(([sk, n, tag, c, fn]) => ({ n, tag, c, fn, pts: ser(fn) }));
+    $("#gpSrc").innerHTML = lineChart(on, days, W($("#gpSrc")), { fmt: (v) => `$${v}`, tagFmt: (v) => v.toFixed(2), aria: `${k} 출처별 시간당 임대료`,
+      tip: (dd) => `${ymd(dd)} · ` + on.map((s) => { const v = s.fn(byD[dd], k); return v ? `${s.tag} ${hr(v)}` : null; }).filter(Boolean).join(", ") });
+    const q = [{ tag: k, c: "var(--cp-s1)", pts: ser((x, kk) => x.vast?.[kk]?.gpus) }];
+    $("#gpQty").innerHTML = lineChart(q, days, W($("#gpQty")), { fmt: (v) => `${v.toLocaleString()}`, tagFmt: (v) => `${v.toLocaleString()}장`, aria: `${k} 빌릴 수 있는 GPU 수`, ma: true, empty: "아직 자료가 없습니다.",
+      tip: (dd) => `${ymd(dd)} · ${k} ${(byD[dd].vast?.[k]?.gpus ?? 0).toLocaleString()}장${byD[dd].shade?.[k]?.clouds ? ` · 재고 있는 클라우드 ${byD[dd].shade[k].avail}/${byD[dd].shade[k].clouds}곳` : ""}` });
+    const all = GPU.filter(([g]) => !st.gpuOff.has(g)).map(([g, c]) => ({ tag: g, c, pts: ser(SRC[0][4], g) }));
+    $("#gpAll").innerHTML = lineChart(all, days, W($("#gpAll")), { fmt: (v) => `$${v}`, tagFmt: (v) => v.toFixed(2), aria: "GPU 모델별 시간당 임대료 추이", ma: true, empty: "보여 줄 GPU를 하나 이상 골라 주십시오.",
+      tip: (dd) => `${ymd(dd)} · ` + all.map((s) => byD[dd].vast?.[s.tag]?.med ? `${s.tag} ${hr(byD[dd].vast[s.tag].med)}` : null).filter(Boolean).join(", ") });
   }
 
   function render() {
@@ -164,19 +287,9 @@
     const sCats = sw.map((h) => ({ label: md(h.week), sub: "", stack: [{ v: h.usd, c: "var(--ai-cost)" }], tip: `${ymd(h.week)} 주 · 추정 ${dol(h.usd)} · 100만 토큰당 $${h.usd_per_m}${h.approx ? " (근사값)" : ""}` }));
     const sTop = (sl.top || []).slice(0, 8).map((t, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(t.name)}</td><td class="num"><b>${dol(t.usd)}</b></td><td class="num muted">${sl.usd ? (t.usd / sl.usd * 100).toFixed(1) + "%" : ""}</td><td class="num muted">${tok(t.tokens)}</td><td class="num muted">$${(t.usd / t.tokens * 1e6).toFixed(2)}</td></tr>`).join("");
 
-    // GPU
-    const gd = d.gpu?.days || [], gl = gd.at(-1) || {}, g0 = gd[0] || {};
-    const gRows = GPU.slice().reverse().map(([k, c]) => {
-      const v = gl.vast?.[k] || {}, r = gl.runpod?.[k] || {}, v0 = g0.vast?.[k]?.med;
-      const ch = gd.length > 1 && v.med && v0 ? (v.med / v0 - 1) * 100 : null;
-      return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${k}</b></td><td class="num"><b>${hr(v.med)}</b></td><td class="num muted">${v.p25 ? `${hr(v.p25)} ~ ${hr(v.p75)}` : "–"}</td><td class="num muted">${v.gpus ? v.gpus.toLocaleString() + "장" : "매물 없음"}</td><td class="num">${hr(r.secure)}</td><td class="num muted">${hr(r.community)}</td>${gd.length > 1 ? `<td class="num ${ch == null ? "" : ch >= 0 ? "up" : "down"}">${ch == null ? "–" : sgn(ch, 1) + "%"}</td>` : ""}</tr>`;
-    }).join("");
-    const gBtns = GPU.slice().reverse().map(([k, c]) => `<button class="cp-lgb${st.gpuOff.has(k) ? " off" : ""}" data-gpu="${k}" style="--c:${c}"><i></i><span>${k}</span><b>${hr(gl.vast?.[k]?.med)}</b></button>`).join("");
-    const h100 = gl.vast?.H100?.med;
-
     const tile = (k, v, sub) => `<div class="tile ai-tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${sub}</div></div>`;
     box.innerHTML = `<section class="card in-card">
-      <div class="card-head wrap"><h2>AI 인프라 수요 <span class="sub">토큰 총량, 지출, GPU 단가</span></h2></div>
+      <div class="card-head wrap"><h2>AI 인프라 수요 <span class="sub">설비투자, 토큰 총량, 지출</span></h2></div>
       <p class="ai-meta">갱신 ${esc(d.updated_at)} · 매일 09:40·12:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}</p>
       ${cLast ? `<p class="ai-lead">빅테크 5사가 ${cLast.q.slice(2, 4)}년 ${cLast.q.slice(-1)}분기 데이터센터와 서버에 <b>${bn(cLast.usd)}</b>를 썼습니다${cYoY != null ? `. 1년 전과 비교하면 <b class="${cYoY >= 0 ? "up" : "down"}">${sgn(cYoY)}%</b>입니다` : ""}.${mult ? ` OpenRouter를 거친 토큰은 ${weeksSpan}주 전의 <b>${mult.toFixed(1)}배</b>로 늘었습니다.` : ""}</p>` : ""}
       <h3 class="ai-h3">빅테크 설비투자 <span class="sub">아마존, 구글, 마이크로소프트, 메타, 오라클 · 분기별 현금 지출</span></h3>
@@ -184,12 +297,11 @@
         <div class="cp-tabs">${[["3y", "3년"], ["5y", "5년"], ["all", "전체"]].map(([k, t]) => `<button class="toggle" aria-pressed="${st.crange === k}" data-cr="${k}">${t}</button>`).join("")}</div></div>
       <div id="inCap"></div>
       <p class="cp-sub">${ann ? `최근 4개 분기를 더하면 <b>${dol(ann)}</b>입니다. ` : ""}데이터센터, 서버, GPU를 사는 데 쓴 돈이라 AI 칩 수요가 가장 직접 드러납니다.</p>
-      <details class="ai-more" data-more="infra"${st.more ? " open" : ""}><summary>자세히 보기 · 숫자 요약, 토큰 총량, 회사별 표, 지출 추정, GPU 임대료</summary><div class="ai-more-b">
+      <details class="ai-more" data-more="infra"${st.more ? " open" : ""}><summary>자세히 보기 · 숫자 요약, 토큰 총량, 회사별 표, 지출 추정</summary><div class="ai-more-b">
       <div class="tiles ai-tiles">
         ${last ? tile("지난주 토큰 (OpenRouter)", tok(last.total), `${ymd(last.week)} 주${mult ? ` · ${weeksSpan}주 전의 <b class="up">${mult.toFixed(1)}배</b>` : ""}`) : ""}
         ${y52 ? tile("최근 52주 합계", tok(y52.sum), `${ymd(y52.from)} 주 ~ ${ymd(last.week)} 주 · 1년 규모`) : ""}
         ${cLast ? tile("빅테크 5사 설비투자", bn(cLast.usd), `${cLast.q.slice(2, 4)}년 ${cLast.q.slice(-1)}분기${cYoY != null ? ` · 1년 전보다 <b class="${cYoY >= 0 ? "up" : "down"}">${sgn(cYoY)}%</b>` : ""}`) : ""}
-        ${h100 ? tile("H100 시간당 임대료", hr(h100), `Vast 시장 중앙값 · RunPod 정가 ${hr(gl.runpod?.H100?.secure)}`) : ""}
       </div>
 
       <h3 class="ai-h3">주간 토큰 총량 <span class="sub">OpenRouter를 거친 입력+출력 토큰 · 주 단위</span></h3>
@@ -208,22 +320,18 @@
       <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th class="num">#</th><th>모델</th><th class="num">추정 지출</th><th class="num">비중</th><th class="num">토큰</th><th class="num">100만 토큰당</th></tr></thead><tbody>${sTop}</tbody></table></div>
       <p class="foot-note">OpenRouter는 금액 합계를 공개하지 않습니다. 그래서 모델마다 그 주에 쓰인 입력·출력·캐시 토큰에 OpenRouter 정가를 곱해 더했습니다. 무료판은 0원으로 쳤고, 대량 할인이나 개인 키(BYOK) 정산 차이는 반영하지 못해서 실제 금액과는 차이가 납니다. 토큰은 값싼 모델에서 많이 쓰이지만 지출은 비싼 상위 모델에 몰립니다.</p>
 
-      <h3 class="ai-h3">GPU 시간당 임대료 <span class="sub">GPU 1장을 1시간 빌리는 값(달러)</span></h3>
-      <div class="cp-lgs">${gBtns}</div>
-      <div id="inGpu"></div>
-      <p class="cp-sub">${gd.length < 7 ? `GPU 임대료는 공개된 과거 기록이 없어서 ${ymd(g0.d || "2026-11-03")}부터 매일 한 줄씩 쌓고 있습니다. 7일이 모이면 이동평균(점선)도 그립니다. ` : "점선은 7일 이동평균입니다. "}이름표를 누르면 선을 켜고 끌 수 있습니다.</p>
-      <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>GPU</th><th class="num">시장 중앙값</th><th class="num">중간 50% 범위</th><th class="num">빌릴 수 있는 수</th><th class="num">RunPod 정가</th><th class="num">RunPod 커뮤니티</th>${gd.length > 1 ? `<th class="num">기록 시작 대비</th>` : ""}</tr></thead><tbody>${gRows}</tbody></table></div>
-      <p class="foot-note">시장 중앙값은 Vast.ai 공개 마켓에서 지금 빌릴 수 있는 매물의 1장당 값을 GPU 수로 가중한 중앙값입니다. 개인과 소형 업체가 내놓은 매물이 많아서 대형 클라우드 정가보다 싸게 나옵니다. 빌릴 수 있는 GPU 수가 줄면서 값이 오르면 공급이 빠듯해지고 있다고 보면 됩니다. RunPod 정가는 회사가 공개한 정찰가라 자주 바뀌지 않아서, 정가가 오르면 가격 인상이 확정됐다고 보면 됩니다. 공개 보도에 따르면 H100 1년 계약가는 2025년 10월 시간당 1.70달러에서 2026년 3월 2.35달러로 약 40% 올랐습니다(SemiAnalysis).</p>
-      <p class="foot-note">자료: <a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter</a>(CC BY 4.0), <a href="https://www.sec.gov/edgar" target="_blank" rel="noopener">SEC EDGAR</a>, <a href="https://vast.ai/" target="_blank" rel="noopener">Vast.ai</a>, <a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a>. 투자 판단에 참고할 자료입니다.</p>
+      <p class="foot-note">자료: <a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter</a>(CC BY 4.0), <a href="https://www.sec.gov/edgar" target="_blank" rel="noopener">SEC EDGAR</a>. 투자 판단에 참고할 자료입니다.</p>
       </div></details>
-    </section>`;
+    </section>${gpuCard(d)}`;
     if (tw.length) $("#inTok").innerHTML = barChart(tCats, W($("#inTok")), { line: tLine, log: st.tlog, fmt: tok, aria: "OpenRouter 주간 토큰 총량" });
     if (cShow.length) $("#inCap").innerHTML = barChart(cCats, W($("#inCap")), { line: cShow.map((t) => c4map[t.q]), lineDash: "5 3", fmt: bnAx, aria: "빅테크 5사 분기 설비투자", sparse: true });
     if ($("#inSpend")) $("#inSpend").innerHTML = barChart(sCats, W($("#inSpend")), { line: ma(sw.map((h) => h.usd), 4), fmt: (v) => !v ? "0" : v >= 1e8 ? `${+(v / 1e8).toFixed(2)}억` : `${Math.round(v / 1e4).toLocaleString("ko-KR")}만`, aria: "OpenRouter 주간 지출 추정", H: 220 });
-    if (gd.length) $("#inGpu").innerHTML = gpuChart(gd, W($("#inGpu")));
+    gpuDraw(d);
     box.querySelector('[data-more="infra"]')?.addEventListener("toggle", (e) => { if (e.target.open === !!st.more) return; st.more = e.target.open; render(); });
     box.querySelectorAll("[data-tlog]").forEach((el) => el.addEventListener("click", () => { st.tlog = !st.tlog; render(); }));
     box.querySelectorAll("[data-cr]").forEach((el) => el.addEventListener("click", () => { st.crange = el.dataset.cr; render(); }));
+    box.querySelectorAll("[data-gsel]").forEach((el) => el.addEventListener("click", () => { st.gsel = el.dataset.gsel; render(); }));
+    box.querySelectorAll("[data-src]").forEach((el) => el.addEventListener("click", () => { const k = el.dataset.src; st.srcOff.has(k) ? st.srcOff.delete(k) : st.srcOff.add(k); render(); }));
     box.querySelectorAll("[data-gpu]").forEach((el) => el.addEventListener("click", () => { const k = el.dataset.gpu; st.gpuOff.has(k) ? st.gpuOff.delete(k) : st.gpuOff.add(k); render(); }));
   }
 

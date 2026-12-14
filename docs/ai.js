@@ -351,6 +351,14 @@
       out.push(tile(1, "② 흘러가는 곳 · 설비투자", won(t.usd), `${esc(t.q.slice(2).replace("Q", "년 "))}분기 빅테크 ${nMax}사 · 1년 전보다 <b class="${(yoy ?? 0) >= 0 ? "up" : "down"}">${pc(yoy)}</b>`,
         spark(T.slice(-8).map((u) => u.usd), "var(--ink)"), yoy == null ? "" : yoy >= 50 ? "투자 급증" : yoy >= 10 ? "투자 증가" : yoy >= 0 ? "투자 보합" : "투자 감소", yoy == null ? "" : yoy >= 10 ? "up" : yoy >= 0 ? "" : "down"));
     }
+    // ② 흘러가는 곳: H100 임대료(2026-12-14). Vast 중앙값 최근 7일 평균을 30일 전 7일 평균과 비교
+    const G = ((st.infra && st.infra.gpu && st.infra.gpu.days) || []).filter((g) => g.vast && g.vast.H100 && g.vast.H100.med);
+    if (G.length) {
+      const t1 = Date.parse(G.at(-1).d), avg = (end) => { const v = G.filter((g) => { const t = Date.parse(g.d); return t <= end && t > end - 7 * 864e5; }).map((g) => g.vast.H100.med); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const now = avg(t1), then = avg(t1 - 30 * 864e5), ch = now && then ? (now / then - 1) * 100 : null;
+      out.push(tile(1, "② 흘러가는 곳 · H100 임대료", `$${G.at(-1).vast.H100.med.toFixed(2)}`, `1장 1시간 · Vast 중앙값 · 30일 전보다 <b class="${(ch ?? 0) >= 0 ? "up" : "down"}">${pc(ch)}</b>`,
+        spark(G.slice(-30).map((g) => g.vast.H100.med), "var(--cp-s1)"), ch == null ? "" : ch >= 3 ? "임대료 상승" : ch <= -3 ? "임대료 하락" : "임대료 보합", ch == null ? "" : ch >= 3 ? "up" : ch <= -3 ? "down" : ""));
+    }
     // ③ 모델 경쟁: 두 회사 지출 점유율(공식)
     const W = ((or.spend || {}).official || {}).weeks || [], L = W.at(-1);
     if (L) {
@@ -615,7 +623,8 @@
     ]],
     ["인프라와 반도체", [
       ["설비투자 (capex)", "공장·데이터센터·서버처럼 오래 쓰는 자산을 사는 데 쓴 돈입니다. 이 탭은 빅테크 5사 현금흐름표의 ‘유형자산 취득’ 금액을 씁니다. AI 칩과 데이터센터 수요가 이 숫자에 가장 직접 드러납니다."],
-      ["GPU 시간당 임대료", "AI 칩(GPU) 1장을 1시간 빌리는 값입니다. 시장 중앙값은 Vast.ai 매물의 가운데 값이고, 정가는 RunPod가 공개한 값입니다. 빌릴 수 있는 GPU 수가 줄면서 값이 오르면 공급이 빠듯해지고 있다고 보면 됩니다."],
+      ["GPU 시간당 임대료", "AI 칩(GPU) 1장을 1시간 빌리는 값입니다. 시장 중앙값은 Vast.ai 매물의 가운데 값이고, 정가는 RunPod와 Shadeform에 올라온 클라우드들이 공개한 값입니다. 빌릴 수 있는 GPU 수가 줄면서 값이 오르면 공급이 빠듯해지고 있다고 보면 됩니다."],
+      ["스팟가", "클라우드 회사가 남는 서버를 싸게 빌려주는 값입니다. 쓰는 사람이 많아지면 오르고, 회사가 서버를 도로 가져가면 중간에 끊길 수 있습니다. 정가보다 수요에 빨리 반응합니다."],
       ["A100 · H100 · B200", "엔비디아의 데이터센터용 AI 칩 세대입니다. A100(2020년), H100(2022년), B200(2024년 발표) 순으로 새것이고, 새것일수록 빠르고 비쌉니다."],
       ["현물가, 계약가", "<b>현물가</b>는 대리점과 중개상 사이에서 그때그때 거래되는 값이고, <b>계약가</b>는 메모리 회사와 대형 고객이 분기마다 정하는 값입니다. 현물가가 먼저 움직이고 계약가가 뒤따르는 일이 많아서 현물가를 선행 지표로 봅니다."],
       ["D램(DDR4, DDR5), 낸드", "<b>D램</b>은 컴퓨터가 일하는 동안 자료를 잠깐 올려 두는 메모리입니다. DDR5가 최신 규격이고 DDR4는 이전 규격입니다. <b>낸드</b>는 전원을 꺼도 자료가 남는 저장용 메모리로, SSD에 들어갑니다."],
