@@ -1,0 +1,41 @@
+/* 섹터·분류 팝업(docs/grouppop.js). 서랍(z 50)과 종목 창(z 60)이 이 위에 열린다. */
+body.gp-open { overflow: hidden; }
+.gp { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; }
+.gp[hidden] { display: none; }
+.gp-back { position: absolute; inset: 0; background: rgba(0,0,0,.38); }
+.gp-panel { position: relative; width: min(640px, calc(100% - 32px)); max-height: min(86vh, 900px); overflow-y: auto; background: var(--surface);
+  border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.25); overscroll-behavior: contain; }
+.gp-body { padding: 0 16px 16px; }
+.gp-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  background: var(--surface); padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.gp-head h3 { margin: 0; font-size: 18px; color: var(--ink); }
+.gp-sub { margin: 3px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.gp-x { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 16px; cursor: pointer; }
+.gp-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.gp h4 { margin: 14px 0 6px; font-size: 14px; color: var(--ink); }
+.gp h4 span { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 4px; }
+.gp-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gp-t th { text-align: right; font-weight: 500; font-size: 12px; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.gp-t td { text-align: right; padding: 6px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.gp-t .l { text-align: left; }
+.gp-t td.nm { white-space: normal; color: var(--ink); }
+.gp-t td.nm small { display: block; font-size: 12px; color: var(--muted); }
+.gp-t td.up { color: var(--up); } .gp-t td.down { color: var(--down); }
+.gp-t td.rk { color: var(--muted); font-weight: 600; }
+.gp-t td.rk.top { color: var(--up); }
+.gp-row { cursor: pointer; }
+.gp-row:hover td, .gp-row:focus td { background: var(--accent-soft); }
+.gp-row td.nm { font-weight: 600; }
+.gp-stg { font-size: 12px; color: var(--ink-2); }
+.gp-none { font-size: 13px; color: var(--muted); }
+.gp-more, .gp-filter { display: block; margin: 10px auto 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13px; cursor: pointer; }
+.gp-filter { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); font-weight: 600; margin-top: 14px; }
+/* 휴대폰: 아래에서 올라오는 판 */
+@media (max-width: 640px) {
+  .gp { align-items: flex-end; }
+  .gp-panel { width: 100%; max-height: 88vh; border-radius: 16px 16px 0 0; }
+  .gp-body { padding: 0 12px 14px; }
+  .gp-t th, .gp-t td { padding: 5px 4px; }
+  .gp-t .gp-stg { display: none; }
+}

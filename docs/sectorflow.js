@@ -229,7 +229,7 @@
       <tbody>${stocks.map((x) => `<tr><td><button class="lnk sk-name" type="button" data-stock="${esc(x.code)}" data-sname="${esc(x.name)}" data-smarket="${market}" title="${esc(x.name)} 종목 상세">${esc(x.name)}</button></td>${PERIODS.map(([k]) => { const v = x.ret ? x.ret[k] : null; return `<td class="${cls(v)}-t${k === period ? " on" : ""}">${fmt(v, 1)}</td>`; }).join("")}</tr>`).join("")}</tbody></table>` : "";
     const go = $("#sfmGo");
     go.hidden = !s.ticker;
-    go.textContent = `${s.name} 세부 산업 순위 보기 →`;
+    go.textContent = `${s.name} 세부 산업·종목 보기`;
     go.onclick = () => { closeBig(); window.__isSectorPick && window.__isSectorPick(s.ticker, s.name, s.items); };
   }
 

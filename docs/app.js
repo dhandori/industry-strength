@@ -91,16 +91,38 @@
   }
   $$(".view-tabs button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   window.__isBoard = () => ({ data: state.data, series: state.series, open: openDetail });
-  // 섹터 차트 카드에서 '세부 산업 순위 보기'를 누르면 섹터 칸을 누른 것과 같게 거른다.
-  window.__isSectorPick = (ticker, name, items) => {
+  // 2026-12-14 사용자 요청: 섹터·분류를 누르면 순위표로 이동하지 않고 팝업(grouppop.js)을 띄운다.
+  // 팝업의 '세부 산업 순위에서 이것만 보기'를 누를 때만 예전처럼 순위표를 거르고 그리로 간다.
+  const toRank = () => document.getElementById("rank-h").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
+  function filterSector(ticker, name, items) {
     const d = state.data[state.market];
     if (!d) return;
     // 섹터 워치 칸에 없는 업종(미국 세부 업종 ETF)은 넘겨받은 세부 산업 목록으로 거른다.
     state.flowSec = (d.sectors || []).some((x) => x.ticker === ticker) ? null : { ticker, name, items: items || [] };
     state.sector = ticker; state.group = "전체"; $("#groupSel").value = "전체";
-    renderSectors(d); renderTable();
-    document.getElementById("rank-h").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+    renderSectors(d); renderTable(); toRank();
+  }
+  function popSector(ticker, name, names, extra) {
+    const d = state.data[state.market];
+    if (!d || !window.__grpPop) return filterSector(ticker, name, names);
+    const sec = (d.sectors || []).find((x) => x.ticker === ticker) || extra || {};
+    const list = names || sec.items || [];
+    const bits = [sec.en, ticker].filter(Boolean).join(" · ");
+    const rets = [["당일", sec.chg1, 2], ["20일", sec.ret20, 1], ["60일", sec.ret60, 1]].filter((r) => r[1] != null)
+      .map(([l, v, nd]) => `${l} <b class="${cls(v)}-t">${fmtPct(v, nd)}</b>`).join(" · ");
+    window.__grpPop.open({ title: name || sec.name || ticker, sub: [bits, rets].filter(Boolean).join(" · "),
+      items: d.items.filter((i) => list.includes(i.name)), market: state.market, onFilter: () => filterSector(ticker, name, list) });
+  }
+  function popGroup(g) {
+    const d = state.data[state.market];
+    if (!d) return;
+    const filter = () => { state.sector = null; state.group = g; $("#groupSel").value = g; renderSectors(d); renderTable(); toRank(); };
+    if (!window.__grpPop) return filter();
+    const items = d.items.filter((i) => i.group === g);
+    window.__grpPop.open({ title: g, sub: `큰 분류 · 세부 산업 ${items.length}개`, items, market: state.market, onFilter: filter });
+  }
+  window.__isSectorPick = (ticker, name, items) => popSector(ticker, name, items, { name });
+  window.__isGroupPick = popGroup;
   // ---------- 표 정렬 공통 (2026-11-03): 정렬 단추나 열 제목을 누르면 그 기준, 같은 걸 한 번 더 누르면 방향이 뒤집힌다.
   // 값 함수는 '클수록 좋은' 숫자를 돌려준다(순위는 −순위). 빈 값은 방향과 상관없이 늘 맨 아래. 이름은 가나다순.
   const STAGE_ORD = { "상승 추세": 5, "상승 전환 시도": 4, "바닥 다지기": 3, "상승 둔화": 2, "하락 추세": 1 };
@@ -200,7 +222,7 @@
   }
 
   // ---------- 섹터 워치: 큰 업종 칸. 위 단추로 당일·5일·20일·60일·200일 가운데 기간을 고르면
-  // 막대·큰 숫자·정렬·작은 선이 그 기간을 따른다(2026-11-26 사용자 요청). 칸을 누르면 순위표를 그 업종 소속으로 거른다.
+  // 막대·큰 숫자·정렬·작은 선이 그 기간을 따른다(2026-11-26 사용자 요청). 칸을 누르면 그 업종의 세부 산업·강한 종목 팝업을 띄운다(2026-12-14).
   const SEC_PER = { chg1: { l: "당일", n: 20 }, ret5: { l: "5일", n: 5 }, ret20: { l: "20일", n: 20 }, ret60: { l: "60일", n: 60 }, ret200: { l: "200일", n: 200 } };
   try { const v = localStorage.getItem("is-sec-per"); if (SEC_PER[v]) state.secPer = v; } catch (e) {}
   if (!state.secPer) state.secPer = "chg1";
@@ -215,10 +237,10 @@
     const card = $("#sectorCard"), all = d && d.sectors;
     window.__secflow && window.__secflow.show(state.market);
     $("#secNote").textContent = state.market === "KR"
-      ? "한국 업종 20개를 대표 업종 ETF(KODEX 반도체, PLUS K방산 등) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 아래 세부 산업 순위에 그 업종에 묶인 산업만 남습니다. 원전, 전자부품, 통신, 리츠는 아직 칸이 없습니다."
+      ? "한국 업종 20개를 대표 업종 ETF(KODEX 반도체, PLUS K방산 등) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 그 업종에 묶인 세부 산업과 강한 종목이 팝업으로 뜹니다. 원전, 전자부품, 통신, 리츠는 아직 칸이 없습니다."
       : state.market === "JP"
-      ? "도쿄 증시 TOPIX-17 업종을 노무라 NEXT FUNDS 업종 ETF(1617~1633) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 아래 세부 산업 순위에 그 업종에 묶인 산업만 남습니다. 업종 ETF는 거래가 적어서 하루 등락이 지수와 조금 다를 수 있습니다."
-      : "S&P 500 큰 업종 11개를 섹터 ETF(XLK, XLE 등) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 아래 세부 산업 순위에 그 업종에 속한 산업만 남습니다. 세부 산업은 저마다 가장 가까운 큰 업종 하나에 넣어 묶었습니다.";
+      ? "도쿄 증시 TOPIX-17 업종을 노무라 NEXT FUNDS 업종 ETF(1617~1633) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 그 업종에 묶인 세부 산업과 강한 종목이 팝업으로 뜹니다. 업종 ETF는 거래가 적어서 하루 등락이 지수와 조금 다를 수 있습니다."
+      : "S&P 500 큰 업종 11개를 섹터 ETF(XLK, XLE 등) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 그 업종에 속한 세부 산업과 강한 종목이 팝업으로 뜹니다. 세부 산업은 저마다 가장 가까운 큰 업종 하나에 넣어 묶었습니다.";
     $("#sectors").hidden = !(all && all.length);
     $("#secPer").hidden = !(all && all.length);
     card.hidden = !(all && all.length) && !(window.__secflow && window.__secflow.has(state.market));
@@ -246,10 +268,8 @@
       </button>`;
     }).join("");
     $("#sectors").querySelectorAll("[data-sec]").forEach((b) => b.addEventListener("click", () => {
-      state.sector = state.sector === b.dataset.sec ? null : b.dataset.sec;
-      state.group = "전체"; $("#groupSel").value = "전체";
-      renderSectors(d); renderTable();
-      if (state.sector) document.getElementById("rank-h").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
+      const x = list.find((y) => y.ticker === b.dataset.sec);
+      if (x) popSector(x.ticker, x.name, x.items);
     }));
     $("#secPer").onclick = (e) => {
       const b = e.target.closest("button[data-k]");
@@ -797,8 +817,7 @@
       + (!rows.length ? `<p class="none">5종목 이상인 세부 산업이 없습니다.</p>` : "");
     $$(".sm-row", el).forEach((b) => b.addEventListener("click", () => {
       if (mode === "item") { openDetail(b.dataset.k); return; }
-      state.group = b.dataset.k; const sel = $("#groupSel"); if (sel) sel.value = b.dataset.k;
-      renderTable(); const t = $("#rank-h"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+      popGroup(b.dataset.k);
     }));
     const more = $("#smMore", el); if (more) more.addEventListener("click", () => { state.smAll = true; renderStageMix(d); });
   }

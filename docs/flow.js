@@ -98,7 +98,7 @@
     for (const g of gf) (by[zoneOf(g)] || (by[zoneOf(g)] = [])).push(g);
     const line = (g) => {
       const z = zoneOf(g), a = g.then ?? g.now, b = g.now, x = cross(g);
-      const tip = `${g.g} · ${st.k}일 전 강도 ${Math.round(a)} → 지금 ${Math.round(b)} (${sgn(g.delta ?? 0)}) · 상위 25% ${g.top}/${g.n}개 · 누르면 위 세부 산업 순위에 이 분류만 남습니다`;
+      const tip = `${g.g} · ${st.k}일 전 강도 ${Math.round(a)} → 지금 ${Math.round(b)} (${sgn(g.delta ?? 0)}) · 상위 25% ${g.top}/${g.n}개 · 누르면 이 분류의 세부 산업과 강한 종목이 팝업으로 뜹니다`;
       return `<button class="mv-row z-${z}" type="button" data-group="${esc(g.g)}" title="${esc(tip)}" aria-label="${esc(tip)}">
         <span class="mv-name">${esc(g.g)}${x ? `<em class="mv-x ${x}">${x === "in" ? "강세 진입" : "강세 이탈"}</em>` : ""}</span>
         <span class="mv-track" aria-hidden="true"><i class="mv-mid"></i>
@@ -131,7 +131,7 @@
         <li><b>빈 점은 ${st.k}일 전, 화살촉은 지금</b> 자리입니다. 조금만 움직였으면 빈 점이 화살촉에 가려 보이지 않습니다. 화살표가 길수록 그 분류의 강도가 많이 움직였고, 화살촉이 가운데 세로선(50)보다 오른쪽에 있으면 그 분류가 지금 시장에서 강한 편입니다.</li>
         <li>분류는 <b>주도</b>(강하고 더 강해짐)에서 <b>식는 중</b>(강하지만 약해짐), <b>소외</b>(약하고 더 약해짐), <b>부상</b>(약하지만 강해짐)을 차례로 거쳐 다시 주도로 돌아옵니다.</li>
         <li>추세추종 매매라면 <b>주도</b>와 <b>강세 진입</b> 표시가 붙은 분류를 먼저 보고, <b>강세 이탈</b>, <b>식는 중</b>은 보유 비중을 점검하는 신호로 봅니다.</li>
-        <li>줄을 누르면 위 세부 산업 순위에 그 분류만 남습니다.</li>
+        <li>줄을 누르면 그 분류의 세부 산업과 강한 종목이 팝업으로 뜹니다.</li>
       </ul>
     </details>`;
 
@@ -228,7 +228,7 @@
     const amp = Math.max(5, ...gf.map((g) => { const b = g.line.find((x) => x != null); return Math.max(...g.line.map((x) => x == null || b == null ? 0 : Math.abs(x - b))); })) * 1.08;
     const gRows = fold("g", gf.map((g) => {
       const c = dir(g.delta);
-      return `<button class="fl-g" type="button" data-group="${esc(g.g)}" title="${esc(g.g)} · 상위 25% ${g.top}/${g.n}개 · 누르면 위 세부 산업 순위에 이 분류만 남습니다">
+      return `<button class="fl-g" type="button" data-group="${esc(g.g)}" title="${esc(g.g)} · 상위 25% ${g.top}/${g.n}개 · 누르면 이 분류의 세부 산업과 강한 종목이 팝업으로 뜹니다">
         <span class="fl-gn"><span class="fl-gt">${esc(g.g)} <em>${g.top}/${g.n}</em></span>${perLine(g.per, FLAT)}</span>
         ${spark(g.line, g.delta, amp)}
         <span class="fl-gv ${c}"><b>${Math.round(g.now)}</b><span>${g.delta == null ? "" : c === "up" ? "▲" + Math.round(g.delta) : c === "down" ? "▼" + Math.abs(Math.round(g.delta)) : Math.round(g.delta) === 0 ? "0" : (g.delta > 0 ? "+" : "−") + Math.abs(Math.round(g.delta))}</span></span></button>`;
@@ -278,15 +278,11 @@
     }));
   }
 
-  // 분류를 누르면 세부 산업 순위표를 그 분류로 거르고 그리로 이동
+  // 분류를 누르면 그 분류의 세부 산업·강한 종목 팝업(2026-12-14, 예전엔 순위표로 이동)
   function pickGroup(g) {
-    const sel = $("#groupSel");
-    if (!sel || ![...sel.options].some((o) => o.value === g)) return;
-    sel.value = g;
-    sel.dispatchEvent(new Event("change"));
-    const card = $("#rank-h");
-    if (card) card.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.__isGroupPick) window.__isGroupPick(g);
   }
+
 
   $$("#flowSeg button").forEach((b) => b.addEventListener("click", () => {
     st.k = +b.dataset.k;
