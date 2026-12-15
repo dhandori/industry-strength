@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-16 01:57 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/49595894609",
- "trigger": "schedule",
+ "updated_at": "2026-12-16 06:12 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/49648576326",
+ "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
    "ok": true,
@@ -18,37 +18,18 @@
   },
   "US": {
    "ok": true,
-   "basis_date": "2026-12-14",
+   "basis_date": "2026-12-15",
    "n": 70,
    "warnings": [
     "최신 가격이 없는 종목 1개: 발라리스"
    ],
    "tradingview": {
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "asked": 316,
     "got": 313,
     "filled": 0,
     "fixed": [
-     "__sec_XLE 58.28→57.4",
-     "NVDA 123.6→121.1",
-     "MRVL 147.5→151.7",
-     "MU 739.7→767.9",
-     "SNDK 86.2→83.86",
-     "WDC 315.4→321.6",
-     "TER 220→223.7",
-     "ENTG 132.7→136.4",
-     "UMC 12.41→12.16",
-     "ARM 151.9→160.5",
-     "SNPS 453.5→445.1",
-     "ALAB 184.3→191",
-     "CRDO 83.7→86.38",
-     "RMBS 80.15→82.31",
-     "LITE 575→593.8",
-     "COHR 252.1→247.3",
-     "FN 315.9→329.6",
-     "AAOI 32.97→31.75",
-     "HPE 41.45→42.7",
-     "NTAP 164.9→168.5"
+     "EOSE 1.225→1.25"
     ]
    }
   },
