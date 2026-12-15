@@ -19,7 +19,7 @@ import requests
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36"}
 EMAS = (20, 50, 200)
 # 추세 딱지(정배열·크로스)를 붙이지 않는 항목: 변동성지수, 금리, 달러인덱스, 환율(=X)
-NO_TREND = {"^VIX", "2YY=F", "^TNX", "^TYX", "DX-Y.NYB"}
+NO_TREND = {"^VIX", "DGS2", "^TNX", "^TYX", "DX-Y.NYB", "T10Y2Y", "KR10Y2Y", "JP10Y2Y"}
 HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
 # 일봉이 이보다 적으면 '자료 부족'으로 뺀다. 다만 상장 NEW_DAYS일 안의 신규 상장은 일봉 2개부터 차트를 그리고,
 # 기간이 모자라 뜻이 없는 정배열·크로스 딱지는 붙이지 않는다(2026-11-26 사용자 요청, 11/19 상장한 Anthropic).
@@ -43,6 +43,105 @@ def fetch_raw(sym, session):
             last = repr(e)
         time.sleep(2 + 3 * attempt)
     raise RuntimeError(last)
+
+# ── 야후에 없는 금리 자료(2026-12-16 사용자 요청) ──
+# 야후 2YY=F(2년 금리선물)가 12월부터 하루치만 돌려줘 매 회차 '자료 부족'으로 빠졌다. 그래서
+#  - 미국 2년물은 FRED DGS2(미 재무부 고시 금리), 미국 장단기 금리차는 FRED T10Y2Y(10년 − 2년)로 받는다.
+#    FRED 는 하루 늦게 올라오는 날이 많아, FRED 마지막 날 뒤의 날짜만 네이버 채권 시세(로이터 호가)로 채운다.
+#    다음 회차에 FRED 값이 올라오면 그 날은 FRED 값으로 바뀐다.
+#  - 한국·일본 장단기 금리차(10년 − 2년)는 네이버 채권 시세 두 줄을 같은 날짜끼리 빼서 만든다.
+# 종가만 있는 자료라 봉은 '전날 종가 → 오늘 종가'로 그린다(시가 = 전날 종가, 고가·저가 = 둘 중 큰 값·작은 값).
+FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
+NAVER_BOND = "https://api.stock.naver.com/marketindex/bond/{}/prices?page={}&pageSize=60"
+ALT_DAYS = 760     # 야후 range=2y 와 비슷하게(EMA200 이 1년 차트 첫날부터 자리 잡게)
+# FRED 는 브라우저처럼 꾸민 User-Agent 는 연결째 끊고, 직접 지은 이름은 응답을 미뤘다(2026-12-16 확인).
+# requests 기본 User-Agent 로는 바로 받혀서 머리말을 따로 붙이지 않는다
+FRED_UA = {}
+
+
+def _get(session, url, timeout=40, headers=UA, tries=3):
+    last = None
+    for attempt in range(tries):
+        try:
+            r = session.get(url, headers=headers, timeout=timeout)
+            if r.status_code == 200:
+                return r
+            last = f"HTTP {r.status_code}"
+        except Exception as e:
+            last = repr(e)
+        time.sleep(2 + 3 * attempt)
+    raise RuntimeError(last)
+
+
+def fred_series(sid, session, today):
+    """FRED 일별 값 {날짜: 값}. 휴일 빈칸('.' 또는 빈 값)은 뺀다."""
+    start = today - dt.timedelta(days=ALT_DAYS)
+    out = {}
+    for line in _get(session, FRED_CSV.format(sid, start), headers=FRED_UA, timeout=30, tries=2).text.splitlines()[1:]:
+        p = line.strip().split(",")
+        if len(p) == 2 and p[1] not in ("", "."):
+            try:
+                out[dt.date.fromisoformat(p[0])] = float(p[1])
+            except ValueError:
+                pass
+    if not out:
+        raise RuntimeError(f"FRED {sid} 비어 있음")
+    return out
+
+
+def naver_bond(code, session, today):
+    """네이버 채권 일별 종가 {그 시장 날짜: 값}. 한 쪽 60일씩, ALT_DAYS 만큼 거슬러 받는다."""
+    start, out = today - dt.timedelta(days=ALT_DAYS), {}
+    for page in range(1, 15):
+        rows = _get(session, NAVER_BOND.format(code, page), timeout=20).json()
+        for r in rows:
+            try:
+                out[dt.date.fromisoformat(r["localTradedAt"][:10])] = float(r["closePrice"])
+            except (KeyError, ValueError, TypeError):
+                pass
+        if len(rows) < 60 or (out and min(out) <= start):
+            break
+        time.sleep(0.2)
+    if not out:
+        raise RuntimeError(f"네이버 {code} 비어 있음")
+    return out
+
+
+def naver_line(codes, session, today):
+    """codes 가 하나면 그 값, 둘이면 첫째 − 둘째(같은 날짜만)."""
+    a = naver_bond(codes[0], session, today)
+    if len(codes) == 1:
+        return a
+    b = naver_bond(codes[1], session, today)
+    return {d: round(a[d] - b[d], 4) for d in a if d in b}
+
+
+def fetch_alt(src, session, today):
+    """item['src'] 로 받은 금리 자료를 야후 chart 응답과 같은 모양으로 바꾼다(build 가 그대로 쓰게)."""
+    line = None
+    if "fred" in src:
+        try:
+            line = fred_series(src["fred"], session, today)
+        except Exception as e:
+            # FRED 가 막히거나 느리면(2026-11-16 시간 초과 전례) 네이버 채권 시세만으로 그린다
+            if not src.get("fill"):
+                raise
+            print("FRED 실패, 네이버로 대신", src["fred"], e, file=sys.stderr)
+    if line is not None and src.get("fill"):
+        try:
+            extra = naver_line(src["fill"], session, today)
+            line.update({d: v for d, v in extra.items() if d > max(line)})
+        except Exception as e:
+            print("네이버 채움 실패", src["fred"], e, file=sys.stderr)
+    if line is None:
+        line = naver_line(src.get("naver") or src["fill"], session, today)
+    days = sorted(d for d in line if d <= today)
+    cl = [line[d] for d in days]
+    op = [cl[0]] + cl[:-1]
+    ts = [int(dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp()) for d in days]
+    return {"meta": {"gmtoffset": 0}, "timestamp": ts,
+            "indicators": {"quote": [{"open": op, "close": cl, "high": [max(a, b) for a, b in zip(op, cl)],
+                                      "low": [min(a, b) for a, b in zip(op, cl)], "volume": [0] * len(cl)}]}}
 
 
 def ema(values, span):
@@ -118,10 +217,17 @@ def build(item, raw, now):
         cut = last_day.replace(year=last_day.year - 1, day=28)
     days = [dt.datetime.fromtimestamp(r[0] + off, dt.timezone.utc).date() for r in rows]
     start = next(i for i, d in enumerate(days) if d > cut)
-    dg = digits(closes[-1])
+    dg = item.get("dg") or digits(closes[-1])
     rd = lambda xs: [round(x, dg) for x in xs[start:]]
     win = closes[start:]
     hi, lo = max(win), min(win)
+    # 금리차(u: bp)는 0 근처를 오가고 음수도 돼 % 변화가 뜻이 없다. 오늘 변화·고점·저점 거리를 bp(0.01%p)로 적는다
+    if item.get("u") == "bp":
+        chg = round((win[-1] - win[-2]) * 100, 1)
+        ph, pl = round((win[-1] - hi) * 100, 1), round((win[-1] - lo) * 100, 1)
+    else:
+        chg = round((win[-1] / win[-2] - 1) * 100, 2)
+        ph, pl = round((win[-1] / hi - 1) * 100, 1), round((win[-1] / lo - 1) * 100, 1)
     return {
         "y": item["y"], "n": item["n"], "b": item.get("b", ""), "t": item.get("t", []), "k": item.get("k", ""), "dg": dg,
         **({"tv": item["tv"]} if item.get("tv") else {}),  # TradingView 기호(카드의 'TV ↗' 단추)
@@ -131,8 +237,7 @@ def build(item, raw, now):
         "v": [int(r[5]) for r in rows[start:]],
         "e": {str(n): rd(emas[n]) for n in EMAS},
         "hi": round(hi, dg), "lo": round(lo, dg),
-        "ph": round((win[-1] / hi - 1) * 100, 1), "pl": round((win[-1] / lo - 1) * 100, 1),
-        "chg": round((win[-1] / win[-2] - 1) * 100, 2),
+        "ph": ph, "pl": pl, "chg": chg, **({"u": item["u"]} if item.get("u") else {}),
         **({"nl": len(rows)} if new else {}),  # 신규 상장: 상장 뒤 거래일 수
         **trend_flags(item["y"], closes, emas, hi, lo, new),
     }
@@ -505,8 +610,8 @@ def tab_summary(sections):
     return {"al": sum(1 for x in its if x.get("al")),
             "g": sum(1 for x in its if x.get("x") in ("gc", "gs")),
             "d": sum(1 for x in its if x.get("x") in ("dc", "ds")),
-            "up": sum(1 for x in its if x.get("chg", 0) >= 5),
-            "dn": sum(1 for x in its if x.get("chg", 0) <= -5)}
+            "up": sum(1 for x in its if x.get("u") != "bp" and x.get("chg", 0) >= 5),
+            "dn": sum(1 for x in its if x.get("u") != "bp" and x.get("chg", 0) <= -5)}
 
 
 def main():
@@ -543,7 +648,8 @@ def main():
             for item in sec["items"]:
                 total += 1
                 try:
-                    items.append(build(item, fetch_raw(item["y"], session), now))
+                    raw = fetch_alt(item["src"], session, kst_now.date()) if item.get("src") else fetch_raw(item["y"], session)
+                    items.append(build(item, raw, now))
                 except Exception as e:
                     failed.append({"y": item["y"], "n": item["n"], "why": str(e)[:80]})
                     if item["y"] in prev:
