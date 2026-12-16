@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-17 04:59 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/49891127551",
- "trigger": "schedule",
+ "updated_at": "2026-12-17 06:12 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/49906047961",
+ "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
    "ok": true,
@@ -18,36 +18,15 @@
   },
   "US": {
    "ok": true,
-   "basis_date": "2026-12-15",
+   "basis_date": "2026-12-16",
    "n": 70,
    "warnings": [],
    "tradingview": {
-    "date": "2026-12-15",
+    "date": "2026-12-16",
     "asked": 315,
     "got": 313,
     "filled": 0,
-    "fixed": [
-     "__bench2__ 626.5→638.5",
-     "__sec_XLK 152→156.3",
-     "NVDA 119.2→122.2",
-     "AVGO 350→361.1",
-     "AMD 415.8→450.6",
-     "MRVL 149.2→157.7",
-     "MU 743.3→800.5",
-     "SNDK 82.25→90.88",
-     "STX 510.7→558.6",
-     "WDC 313.2→342.9",
-     "ASML 1272→1327",
-     "AMAT 290.1→303.7",
-     "LRCX 171.3→184.4",
-     "ACMR 36.1→38.09",
-     "KLAC 132.7→140.7",
-     "NVMI 296.3→309.3",
-     "ONTO 165.1→175.1",
-     "CAMT 82.88→86.03",
-     "TER 217.9→235.3",
-     "FORM 73.16→77.33"
-    ]
+    "fixed": []
    }
   },
   "JP": {
