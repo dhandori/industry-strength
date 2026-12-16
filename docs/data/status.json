@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-17 06:12 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/49906047961",
+ "updated_at": "2026-12-17 06:50 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/49913525862",
  "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
@@ -12,8 +12,10 @@
     "date": "2026-12-16",
     "asked": 358,
     "got": 358,
-    "filled": 336,
-    "fixed": []
+    "filled": 0,
+    "fixed": [
+     "000120.KS 6.726e+04→7.11e+04"
+    ]
    }
   },
   "US": {
@@ -38,7 +40,7 @@
     "date": "2026-12-16",
     "asked": 394,
     "got": 394,
-    "filled": 394,
+    "filled": 0,
     "fixed": []
    }
   }
