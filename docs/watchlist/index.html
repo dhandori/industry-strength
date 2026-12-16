@@ -387,7 +387,13 @@ const UP = "#e8313a", DN = "#1d6ae5", UPW = "#c4161c", DNW = "#1450b8";
 // 52주 고점·저점 글씨는 가격 오르내림 색(빨강·파랑)과 헷갈리지 않게 중립색으로
 const LBL = "#374151";
 // 금리(%로 읽는 값): 야후 값이 4.912 처럼 퍼센트 숫자라 카드 가격에 %를 붙인다
-const YIELD = new Set(["2YY=F", "^TNX", "^TYX"]);
+const YIELD = new Set(["DGS2", "^TNX", "^TYX"]);
+// 장단기 금리차(it.u === "bp", 2026-12-16): 값은 %p, 오늘 변화(chg)와 52주 고점·저점 거리(ph·pl)는 bp 로 온다.
+// 0 근처를 오가고 음수도 돼 % 수익률·급등락·신고가 걸러 보기에서는 뺀다
+const isBp = it => it.u === "bp";
+const bpTxt = v => (v > 0 ? "+" : "") + v.toFixed(0) + "bp";
+const chgTxt = it => isBp(it) ? bpTxt(it.chg) : sign(it.chg, 1);
+const unitOf = it => YIELD.has(it.y) ? "%" : isBp(it) ? "%p" : "";
 // 자료는 같은 저장소의 watchlist-data 가지에 매일 덮어쓴다(기록이 쌓이지 않게). 내 컴퓨터 시험 때만 옆 폴더를 읽는다.
 const LOCAL = ["localhost","127.0.0.1"].includes(location.hostname);
 const DATA = LOCAL ? "data/" : "https://raw.githubusercontent.com/dhandori/industry-strength/watchlist-data/";
@@ -529,7 +535,7 @@ function draw(cv, it0){
 
   // 점선 바로 안쪽 왼쪽에 '52주 고점 −x%'(선 아래), '52주 저점 +x%'(선 위). 흰 바탕을 깔아 봉과 겹쳐도 읽히게.
   g.font = "600 12px -apple-system,BlinkMacSystemFont,sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
-  [[it.hi, "52주 고점 " + sign(it.ph, 1), 9, LBL], [it.lo, "52주 저점 " + sign(it.pl, 1), -9, LBL]].forEach(([v, t, dy, col]) => {
+  [[it.hi, "52주 고점 " + (isBp(it) ? bpTxt(it.ph) : sign(it.ph, 1)), 9, LBL], [it.lo, "52주 저점 " + (isBp(it) ? bpTxt(it.pl) : sign(it.pl, 1)), -9, LBL]].forEach(([v, t, dy, col]) => {
     const y = Math.max(padT + 8, Math.min(padT + pH - 8, Math.round(Y(v)) + dy)), w = g.measureText(t).width;
     g.fillStyle = "rgba(255,255,255,.88)"; g.fillRect(3, y - 8, w + 8, 16);
     g.fillStyle = col; g.fillText(t, 7, y);
@@ -750,14 +756,14 @@ function unpack(it){
 // ── 종목별 계산값: 기간 수익률, 거래량 배수, 52주 범위 위치 ──
 function metrics(it){
   const c = it.c, n = c.length, last = c[n - 1];
-  const ret = k => n > k ? (last / c[n - 1 - k] - 1) * 100 : null;
+  const ret = k => n > k && !isBp(it) ? (last / c[n - 1 - k] - 1) * 100 : null;
   let vr = null;
   if (it.v && it.v.some(v => v > 0)){
     const w = it.v.slice(Math.max(0, n - 21), n - 1).filter(v => v > 0);
     const avg = w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0;
     if (avg > 0 && it.v[n - 1] > 0) vr = it.v[n - 1] / avg;
   }
-  it.m = {r1w: ret(5), r1m: ret(21), r3m: ret(63), r6m: ret(126), r1y: (last / c[0] - 1) * 100, vr,
+  it.m = {r1w: ret(5), r1m: ret(21), r3m: ret(63), r6m: ret(126), r1y: isBp(it) ? null : (last / c[0] - 1) * 100, vr,
           pos: it.hi > it.lo ? (last - it.lo) / (it.hi - it.lo) * 100 : 50};
   if (it.k) trendMetrics(it);
 }
@@ -893,7 +899,7 @@ const rsArrow = it => it.rsd >= 5 ? " ▲" + it.rsd : it.rsd <= -5 ? " ▼" + (-
 // 정렬 기준. key 가 클수록 앞. val 은 카드·표에 보일 값. 값이 없는 종목은 맨 뒤로 간다.
 const SORTS = [
   {id:"base", g:"", name:"기본 순서"},
-  {id:"chg", g:"오늘", name:"오늘 등락률", lab:"오늘", key:it => it.chg, val:it => pct(it.chg)},
+  {id:"chg", g:"오늘", name:"오늘 등락률", lab:"오늘", key:it => isBp(it) ? null : it.chg, val:it => pct(it.chg)},
   {id:"r1w", g:"기간 수익률", name:"1주", lab:"1주", key:it => it.m.r1w, val:it => pct(it.m.r1w)},
   {id:"r1m", g:"기간 수익률", name:"1개월", lab:"1개월", key:it => it.m.r1m, val:it => pct(it.m.r1m)},
   {id:"r3m", g:"기간 수익률", name:"3개월", lab:"3개월", key:it => it.m.r3m, val:it => pct(it.m.r3m)},
@@ -909,7 +915,7 @@ const SORTS = [
   {id:"pos", g:"52주 위치", name:"52주 범위 위치", lab:"52주", key:it => it.m.pos, val:it => Math.round(it.m.pos) + "%", hide:true},
   // 추세추종(2026-11-21 사용자 요청). dd = 처음 눌렀을 때 방향(작을수록 좋은 기준은 낮은 순)
   {id:"tt", g:"추세", name:"추세 점수(미너비니)", lab:"추세", key:it => it.m.tt, val:it => it.m.tt + "/8"},
-  {id:"ph", g:"추세", name:"52주 고점 대비", lab:"고점 대비", key:it => it.ph, val:it => pct(it.ph)},
+  {id:"ph", g:"추세", name:"52주 고점 대비", lab:"고점 대비", key:it => isBp(it) ? null : it.ph, val:it => pct(it.ph)},
   // 저가대비·실적(2026-12-04)
   {id:"pl", g:"추세", name:"52주 저가대비", lab:"저가대비", key:it => it.plr != null ? it.pl : null, val:it => pct(it.pl) + " · 상위 " + it.plr + "%"},
   {id:"es", g:"실적", name:"최근 분기 매출 증가율", lab:"매출", key:it => erNum(it, "s"), val:it => pct(it.er.s)},
@@ -948,8 +954,8 @@ const CONDS = [
   ["g","골든크로스",it => it.x === "gc" || it.x === "gs","d"],["d","데드크로스",it => it.x === "dc" || it.x === "ds","g"],
   ["a2","200일선 위",it => lastOf(it.c) > lastOf(it.e["200"]),"b2"],["b2","200일선 아래",it => lastOf(it.c) <= lastOf(it.e["200"]),"a2"],
   // 신고가 임박: 고점 아래 5% 안쪽에서 다시 올라오는 중(아직 안 뚫음). 52주 신고가권: 최근 20거래일 안에 신고가를 찍고 5% 안쪽에 머묾(눌림 포함). 둘 다 걸릴 수 있다(2026-12-01)
-  ["hi","신고가 임박",it => it.ph < 0 && it.ph >= -5 && it.m.hlo != null && lastOf(it.c) > it.m.hlo && it.c.length >= 220],
-  ["hz","52주 신고가권",it => it.ph >= -5 && it.m.hid != null && it.m.hid <= 20 && it.c.length >= 220],
+  ["hi","신고가 임박",it => !isBp(it) && it.ph < 0 && it.ph >= -5 && it.m.hlo != null && lastOf(it.c) > it.m.hlo && it.c.length >= 220],
+  ["hz","52주 신고가권",it => !isBp(it) && it.ph >= -5 && it.m.hid != null && it.m.hid <= 20 && it.c.length >= 220],
   ["rs8","RS 80 이상",it => it.rs >= 80],
   ["rs895","RS 80~95",it => it.rs >= 80 && it.rs <= 95],
   ["r20","RS 80 20일 유지",it => rsStreak(it) >= 20],
@@ -959,7 +965,7 @@ const CONDS = [
   ["ac","실적 가속",it => !!(it.er && it.er.ac)],
   ["ia","인더스트리 액션",it => !!it.ia],
   ["v2","거래량 2배 이상",it => it.m.vr >= 2],
-  ["up","5% 급등",it => it.chg >= 5,"dn"],["dn","5% 급락",it => it.chg <= -5,"up"],
+  ["up","5% 급등",it => !isBp(it) && it.chg >= 5,"dn"],["dn","5% 급락",it => !isBp(it) && it.chg <= -5,"up"],
   // 마지막 거래일에 새로 생긴 신호(다섯째 칸 1): 걸러 보기 판에 '오늘 새로 생긴 신호' 묶음으로 따로 보인다
   ...SIGS.map(([k, name]) => [k, name, it => sig(it, k), {n_al:"x_al", x_al:"n_al", n_tt:"x_tt", x_tt:"n_tt"}[k], 1])];
 const COND = Object.fromEntries(CONDS.map(c => [c[0], c]));
@@ -1145,7 +1151,7 @@ function fillCard(el){
   const it = el._it, idx = +el.dataset.i, rank = +(el.dataset.r || 0);
   const ld = it.d[it.d.length - 1], sk = SORT[EFF], pd = pdg(it);
   el.innerHTML =
-    `<div class="hd"><div class="nr"><div class="nm"></div><div class="px">${fmt(lastOf(it.c), pd)}${YIELD.has(it.y) ? "%" : ""}<i class="pill ${it.chg >= 0 ? "up" : "dn"}">${sign(it.chg,1)}</i></div></div>` +
+    `<div class="hd"><div class="nr"><div class="nm"></div><div class="px">${fmt(lastOf(it.c), pd)}${unitOf(it)}<i class="pill ${it.chg >= 0 ? "up" : "dn"}">${chgTxt(it)}</i></div></div>` +
     `<div class="biz"></div><div class="bd"></div></div>` +
     `<canvas data-i="${idx}"${it.rl || hasTv(it) ? ` class="${[it.rl ? "rl" : "", hasTv(it) ? "tv" : ""].join(" ").trim()}"` : ""}></canvas>` +
     (it.bs && it.rl ? `<canvas class="ixc"></canvas>` : "") +
@@ -1240,7 +1246,7 @@ function tableRow(it, idx, rank){
   n.appendChild(sm);
   r.appendChild(n);
   r.insertAdjacentHTML("beforeend",
-    `<span><i class="pill ${it.chg >= 0 ? "up" : "dn"}">${sign(it.chg,1)}</i></span>` +
+    `<span><i class="pill ${it.chg >= 0 ? "up" : "dn"}">${chgTxt(it)}</i></span>` +
     `<span class="s ${it.m.r1m >= 0 ? "up" : "dn"}">${it.m.r1m == null ? "–" : pct(it.m.r1m)}</span>` +
     `<span>${Math.round(it.m.pos)}%<i class="mb"><u style="left:calc(${Math.max(0, Math.min(100, it.m.pos))}% - 1px)"></u></i></span>` +
     phCell(it) +
@@ -1258,6 +1264,7 @@ function tableRow(it, idx, rank){
 // 표의 '고점' 칸: 1년 최고 종가까지 남은 %. 오늘 신고가면 '신고가', 5% 안쪽(신고가 임박)은 굵게
 function phCell(it){
   if (it.ph == null || !isFinite(it.ph)) return '<span class="s">–</span>';
+  if (isBp(it)) return `<span class="s" title="1년 최고값까지 ${(-it.ph).toFixed(0)}bp 남았습니다.">${it.ph >= 0 ? "고점" : bpTxt(it.ph)}</span>`;
   if (it.ph >= 0) return '<span class="s nh0" title="오늘 종가가 1년 최고 종가입니다.">신고가</span>';
   return `<span class="s${it.ph >= -5 ? " nh" : ""}" title="1년 최고 종가까지 ${(-it.ph).toFixed(1)}% 남았습니다.">${it.ph.toFixed(1)}%</span>`;
 }

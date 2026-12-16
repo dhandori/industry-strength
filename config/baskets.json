@@ -5618,13 +5618,6 @@
        "mcap_usd_b": 6.3
       },
       {
-       "code": "VAL",
-       "name": "발라리스",
-       "ticker": "VAL",
-       "market": "NYS",
-       "mcap_usd_b": 5.8
-      },
-      {
        "code": "BORR",
        "name": "보르 드릴링",
        "ticker": "BORR",
