@@ -60,7 +60,7 @@
     const ageTxt = age <= 0 ? "오늘 갱신" : `${age}일 전 숫자`;
     return `<header class="po-hero">
       <div class="po-stamp${late ? " po-late" : ""}">
-        <b>${esc(mdw(basis))} 기준</b><span>${ageTxt}</span><span>매주 수요일 오후 1시쯤 갱신 · 다음 ${esc(mdw(next))}</span>
+        <b>${esc(mdw(basis))} 기준</b><span>${ageTxt}</span><span>매주 수요일 아침 7시쯤 갱신, 수·목·금 낮 12시쯤 보강 · 다음 ${esc(mdw(next))}</span>
         ${late ? "<span class=\"po-warnline\">이번 주 갱신이 아직 들어오지 않아 지난주 숫자를 보여 드립니다.</span>" : ""}
       </div>
       <p class="po-kicker">스마트머니 포지셔닝 · 주가 뒤에서 누가 팔고, 누가 살 수 있나</p>
