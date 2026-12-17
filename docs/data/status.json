@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-18 00:21 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/50087105910",
+ "updated_at": "2026-12-18 00:46 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/50092579240",
  "trigger": "schedule",
  "markets": {
   "KR": {
@@ -12,7 +12,7 @@
     "date": "2026-12-17",
     "asked": 358,
     "got": 358,
-    "filled": 358,
+    "filled": 336,
     "fixed": []
    }
   },
@@ -30,23 +30,23 @@
      "__bench__ 696.2→711.6",
      "__bench2__ 638.9→658.5",
      "__sec_XLK 156.5→162.6",
-     "__sec_XLE 57.19→58.18",
+     "__sec_XLE 57.19→58.5",
      "__sec_XLI 160.1→163",
-     "NVDA 123.3→133.8",
-     "AVGO 360.7→382",
-     "AMD 454.5→486.5",
-     "MRVL 159.1→170.2",
-     "MU 801.8→827",
-     "SNDK 92.01→95.22",
-     "STX 567.6→614.4",
-     "WDC 347.8→372.6",
-     "ASML 1329→1393",
-     "AMAT 304.9→321.4",
-     "LRCX 184.9→197.8",
-     "ACMR 38.47→40.81",
-     "KLAC 140.9→148.7",
-     "NVMI 311.6→320.6",
-     "ONTO 175.7→191.8"
+     "NVDA 123.3→132.9",
+     "AVGO 360.7→381",
+     "AMD 454.5→486.9",
+     "MRVL 159.1→170.1",
+     "MU 801.8→829.3",
+     "SNDK 92.01→95.57",
+     "STX 567.6→614.6",
+     "WDC 347.8→375",
+     "ASML 1329→1396",
+     "AMAT 304.9→321.9",
+     "LRCX 184.9→197.7",
+     "ACMR 38.47→40.94",
+     "KLAC 140.9→149.2",
+     "NVMI 311.6→322.1",
+     "ONTO 175.7→190.6"
     ]
    }
   },
