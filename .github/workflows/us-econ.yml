@@ -5,6 +5,7 @@ on:
   # + FINRA 신용거래 통계(매월) · 네이버 증권 증시자금동향(한국 신용융자·예탁금, 매일)
   # + 버핏 지수·세계 주식÷채권(buffett.json·stock_bond.json, 2026-12-15)
   # + 화면 링크용 미국 종목 TradingView 거래소 표(새 종목만) · 매크로 시장 지표 장기 자료(macro_long.json)
+  # + 나라별 국채 금리(yields.json, 매크로 탭 '국채 금리 한눈에', 2026-12-18)
   # 미국 동부 08:30 발표 = 한국 21:30(서머타임) / 22:30 → 그 뒤 밤에 한 번, 다음 날 아침에 한 번 확인한다.
   schedule:
     # 2026-11-11: FRED 반영은 발표(08:30 ET) 40분쯤 뒤(한국 22:10 서머타임 / 23:15 해제)라 23:20은 몇 분 차이로 빗나갈 수 있어 23:50으로.
@@ -19,6 +20,7 @@ on:
       - "scripts/tv_symbols.py"
       - "scripts/naver_us.py"
       - "scripts/macro_long.py"
+      - "scripts/yields.py"
       - "scripts/putcall.py"
       - "scripts/putcall_occ.py"
       - "scripts/kr_fng.py"
@@ -48,6 +50,9 @@ jobs:
       - name: 매크로 시장 지표 장기 자료(FRED·Yahoo, 매주 값)
         continue-on-error: true
         run: python scripts/macro_long.py
+      - name: 나라별 국채 금리(미국·한국·일본·중국 10년물·2년물)
+        continue-on-error: true
+        run: python scripts/yields.py
       - name: Cboe 풋콜레이시오(최근 3주 다시 받아 붙이기)
         continue-on-error: true
         run: python scripts/putcall.py
@@ -73,7 +78,7 @@ jobs:
         run: |
           git config user.name "industry-strength-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/data/us_econ.json docs/data/kr_credit.json docs/data/tv_ex.json docs/data/naver_us.json docs/data/macro_long.json docs/data/putcall.json docs/data/putcall_occ.json docs/data/kr_fng.json docs/data/buffett.json docs/data/stock_bond.json
+          git add docs/data/us_econ.json docs/data/kr_credit.json docs/data/tv_ex.json docs/data/naver_us.json docs/data/macro_long.json docs/data/yields.json docs/data/putcall.json docs/data/putcall_occ.json docs/data/kr_fng.json docs/data/buffett.json docs/data/stock_bond.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else
