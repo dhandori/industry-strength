@@ -41,8 +41,9 @@ def get(url, headers):
 
 
 def fred(sid):
+    # 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
     # 캐시가 옛 파일을 주지 않게 매번 다른 주소로(us_econ.py 와 같은 이유, 2026-11-11)
-    rows = list(csv.reader(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&_={int(time.time())}", {**BOT, "Cache-Control": "no-cache"}))))
+    rows = list(csv.reader(io.StringIO(get(f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={sid}&_={int(time.time())}", {**BOT, "Cache-Control": "no-cache"}))))
     out = {}
     for d, v in rows[1:]:
         try:
