@@ -61,7 +61,7 @@
 
 ## 화면 코드를 고칠 때 (2026-11-13 추가)
 
-- **캐시 버전은 손으로 쓰지 않는다.** `docs/` 의 CSS·스크립트를 고친 뒤 `python scripts/version_assets.py` 를 돌리면 `docs/index.html` 의 `?v=` 가 파일 내용 해시로 바뀐다. 그 `index.html` 을 함께 커밋한다. 잊으면 화면 검사가 막는다.
+- **캐시 버전은 손으로 쓰지 않는다.** `docs/` 의 CSS·스크립트를 고친 뒤 `python scripts/version_assets.py` 를 돌리면 `docs/index.html` 의 `?v=` 가 파일 내용 해시로 바뀐다. 그 `index.html` 을 함께 커밋한다. 잊으면 화면 검사가 막는다. 잊어도 마감 갱신 작업(`update.yml`)이 커밋 전에 `version_assets.py` 를 돌려 `index.html` 을 같이 올리므로 다음 갱신 때 저절로 맞춰진다(2026-12-20, `positioning.js` 가 캐시 버전 없이 들어가 화면 검사가 떨어졌던 일 뒤).
 - **화면 검사**: `python tests/browser_check.py` 가 탭 9개와 일본 산업 강도를 PC·휴대폰 크기로 열어 스크립트 오류, 받지 못한 파일, 가로 넘침, 깨진 값(undefined·NaN), 12px보다 작은 글씨를 본다. 그날 자료(`docs/data`)로 돌기 때문에 종목이나 숫자를 가정하지 않는다. 매크로 자료만 `tests/fixtures/wamo_macro.json` 으로 고정한다. 탭을 새로 만들면 `VIEWS` 에 더한다.
 - GitHub Actions `화면 검사`(`ci.yml`)가 PR과 화면 코드가 바뀐 main 커밋에서 같은 검사를 돌린다. 자료 커밋에는 돌지 않는다.
 - 글씨는 12px 아래로 쓰지 않는다(2026-11-23 11px에서 올림). `small`·`sup` 도 12px 바닥을 둔다(`style.css`). 화면 검사도 12px 미만을 막는다.
