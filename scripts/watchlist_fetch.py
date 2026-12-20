@@ -51,7 +51,8 @@ def fetch_raw(sym, session):
 #    다음 회차에 FRED 값이 올라오면 그 날은 FRED 값으로 바뀐다.
 #  - 한국·일본 장단기 금리차(10년 − 2년)는 네이버 채권 시세 두 줄을 같은 날짜끼리 빼서 만든다.
 # 종가만 있는 자료라 봉은 '전날 종가 → 오늘 종가'로 그린다(시가 = 전날 종가, 고가·저가 = 둘 중 큰 값·작은 값).
-FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
+# 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
+FRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={}&cosd={}"
 NAVER_BOND = "https://api.stock.naver.com/marketindex/bond/{}/prices?page={}&pageSize=60"
 ALT_DAYS = 760     # 야후 range=2y 와 비슷하게(EMA200 이 1년 차트 첫날부터 자리 잡게)
 # FRED 는 브라우저처럼 꾸민 User-Agent 는 연결째 끊고, 직접 지은 이름은 응답을 미뤘다(2026-12-16 확인).

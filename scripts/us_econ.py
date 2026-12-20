@@ -1,6 +1,6 @@
 """미국 물가·고용(고통지수) → docs/data/us_econ.json
 
-자료: 세인트루이스 연준 FRED의 공개 CSV(fredgraph.csv, API 키 필요 없음).
+자료: 세인트루이스 연준 FRED 값(2026-12-19부터 ALFRED 공개 CSV로 받음, API 키 필요 없음).
 발표 주기: CPI(매월 중순), 고용보고서·실업률(매월 첫 금요일), PCE(매월 말), 구인건수(JOLTS, 매월 초),
 신규·계속 실업수당 청구(매주 목요일). 모두 미국 동부 08:30(한국 21:30~22:30) 발표.
 → .github/workflows/us-econ.yml 이 매일 밤·아침에 돌린다.
@@ -28,7 +28,8 @@ TREASURY_FROM = "2014-01-01"   # 국채 금리(매일)는 파일이 너무 커�
 def fred(series_id):
     # 2026-11-11: GitHub 서버 쪽 캐시가 10월 CPI 발표(11/10) 뒤 15시간 넘게 9월 파일을 돌려줬다.
     # 주소에 매번 다른 값(_=시각)을 붙이고 no-cache를 요청해 늘 원본을 받는다(FRED는 모르는 값은 무시한다).
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&_={int(time.time())}"
+    # 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
+    url = f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={series_id}&_={int(time.time())}"
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, "Cache-Control": "no-cache", "Pragma": "no-cache"}), timeout=60) as r:
