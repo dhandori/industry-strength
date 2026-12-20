@@ -37,7 +37,8 @@ def get(url, headers):
 
 
 def fred(sid):
-    rows = list(csv.reader(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&_={int(time.time())}", BOT))))
+    # 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
+    rows = list(csv.reader(io.StringIO(get(f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={sid}&_={int(time.time())}", BOT))))
     out = {}
     for r in rows[1:]:
         try:

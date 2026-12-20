@@ -110,8 +110,13 @@ def mof_jgb() -> dict[str, dict[date, float]]:
 
 
 def fred(sid: str, start: date) -> dict[date, float]:
+    # 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
+    # 아카마이가 "Mozilla/5.0 (...)" 머리말을 끊어서 FRED 만은 봇 이름으로 받는다.
+    r = requests.get(f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={sid}&cosd={start:%Y-%m-%d}",
+                     headers={"User-Agent": "industry-strength-bot/1.0 (+https://github.com/dhandori/industry-strength)"}, timeout=60)
+    r.raise_for_status()
     out = {}
-    for line in get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start:%Y-%m-%d}").text.splitlines()[1:]:
+    for line in r.text.splitlines()[1:]:
         d, _, v = line.partition(",")
         try:
             out[date.fromisoformat(d)] = float(v)
