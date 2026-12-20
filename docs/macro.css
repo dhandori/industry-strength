@@ -283,14 +283,14 @@ body.v-macro #meta { display: none; }
 .fw-t th, .fw-t td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; white-space: nowrap; }
 .fw-t thead th { background: var(--surface-2); font-size: 13px; }
 .fw-t thead th b { display: block; font-size: 14px; }
-.fw-t thead th span { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+.fw-t thead th span { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
 .fw-t tbody th { text-align: left; font-size: 14px; padding: 6px 8px; position: sticky; left: 0; background: var(--surface); z-index: 1; }
 .fw-t .fw-c0 { position: sticky; left: 0; z-index: 2; text-align: left; }
 .fw-t td b { display: block; font-size: 15px; }
 .fw-t td.fw-zero b { color: var(--muted); font-weight: 400; }
 .fw-t td.fw-top b { font-size: 16px; font-weight: 800; }
 .fw-t .fw-now { border-left: 2px solid var(--ink-2); border-right: 2px solid var(--ink-2); }
-.fw-d { display: block; font-size: 11px; color: var(--muted); }
+.fw-d { display: block; font-size: 12px; color: var(--muted); }
 .fw-d.up { color: var(--up); font-weight: 700; }
 .fw-d.dn { color: var(--down); font-weight: 700; }
 .fw-t .fw-exp { font-size: 13px; color: var(--ink-2); }
