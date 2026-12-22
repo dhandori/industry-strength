@@ -219,6 +219,11 @@
       const y = T.find((u) => u.q === String(+t.q.slice(0, 4) - 1) + t.q.slice(4)), yoy = y ? (t.usd / y.usd - 1) * 100 : null, c = ((rv.quarterly || {}).combined || []).find((r) => r.q === t.q);
       out.push(row(2, "빅테크 투자는 이어지나", won(t.usd), `${+t.q.slice(-1)}분기 설비투자, 1년 전보다 ${ud(yoy)}${c ? `. 같은 분기 두 회사 매출은 이 돈의 ${Math.round(c.usd / t.usd * 100)}%` : ""}`, yoy == null ? "–" : yoy >= 50 ? "투자 급증" : yoy >= 10 ? "투자 증가" : yoy >= 0 ? "투자 보합" : "투자 감소", yoy == null ? "" : yoy >= 10 ? "up" : yoy >= 0 ? "" : "down", V.qtr(t.q)));
     }
+    const CS = st.infra && st.infra.consensus && window.__infraCons ? window.__infraCons(st.infra.consensus) : null;   // 2026-12-22 컨센서스 줄
+    if (CS) {
+      const c = st.infra.consensus, rv = CS.rev;
+      out.push(row(2, "빅테크 투자 컨센서스는 어떤가", `${c.next_year}년 ${won(CS.y1 * 1e9)}`, `증권가 예상 설비투자${CS.gr != null ? `, ${c.this_year}년보다 ${ud(CS.gr)}` : ""}${rv != null ? `. 석 달 전 예상보다 ${ud(rv, 1)}` : ""}`, rv == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(rv) < 2 ? "예상 유지" : rv > 0 ? "예상 상향" : "예상 하향", rv == null ? (CS.gr != null && CS.gr >= 10 ? "up" : "") : Math.abs(rv) < 2 ? "" : rv > 0 ? "up" : "down", V.day(c.asof)));
+    }
     const G = ((st.infra && st.infra.gpu && st.infra.gpu.days) || []).filter((g) => g.vast && g.vast.H100 && g.vast.H100.med);
     if (G.length) {
       const t1 = Date.parse(G.at(-1).d), avg = (end) => { const v = G.filter((g) => { const t = Date.parse(g.d); return t <= end && t > end - 7 * 864e5; }).map((g) => g.vast.H100.med); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; };
