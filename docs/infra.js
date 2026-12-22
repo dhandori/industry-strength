@@ -6,6 +6,7 @@
    (Shadeform 클라우드 정가 모음, AWS 스팟, Azure 정가·스팟). 새 출처는 이날부터 쌓인다.
    ai.js·chips.js와 코드를 섞지 않는다. window.__ai(show·rerender·reload)에 얹어서 함께 움직인다. */
 (() => {
+  const V = window.__aiviz;   // 공통 그래프(aiviz.js)
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const tipAttr = (t) => `data-tip="${esc(t)}"`;
@@ -212,13 +213,15 @@
     const gBtns = GPU.slice().reverse().map(([g, c]) => `<button class="cp-lgb${st.gpuOff.has(g) ? " off" : ""}" data-gpu="${g}" style="--c:${c}"><i></i><span>${g}</span><b>${hr(gl.vast?.[g]?.med)}</b></button>`).join("");
 
     return `<section class="card in-card gp-card">
-      <div class="card-head wrap"><h2>GPU 임대료 <span class="sub">AI 칩 1장을 1시간 빌리는 값 · 출처 다섯 곳</span></h2></div>
+      <div class="card-head wrap"><h2>GPU는 모자란가 <span class="sub">GPU 임대료 · AI 칩 1장을 1시간 빌리는 값</span></h2></div>
       <p class="ai-meta">${ymd(gl.d)} 값 · 매일 09:40·12:40 KST 자동 수집${errs.length ? ` · <b class="ai-bad">이번 수집 실패: ${errs.join(", ")} (지난 값 표시)</b>` : ""}</p>
       <div class="cp-tabs gp-tabs">${gTabs}</div>
       ${lead ? `<p class="ai-lead">${lead}</p>` : ""}
       <h3 class="ai-h3">출처별 값 <span class="sub">${k} · 1장 1시간, 달러</span></h3>
       <div class="cp-lgs">${sBtns}</div>
+      ${V.how("선 하나가 값을 알려 주는 곳 하나입니다. 스팟과 Vast 값이 수요에 먼저 움직이고 클라우드 정가는 늦게 따라옵니다. 여러 선이 함께 오를 때 GPU가 모자란다고 봅니다.")}
       <div id="gpSrc"></div>
+      ${V.read("", "임대료가 오르면 GPU를 찾는 곳이 공급보다 많다고 볼 수 있어 엔비디아와 GPU 임대 회사에 유리합니다. 반대로 임대료는 내리는데 빅테크 투자만 계속 늘면 공급이 남아돌 위험이 커집니다.")}
       <p class="cp-sub">이름표를 누르면 선을 켜고 끌 수 있습니다.${gl.azure?.[k]?.od ? " Azure 정가는 다른 값보다 훨씬 비싸서 처음에는 꺼 두었습니다." : ""}</p>
       <div class="ai-tw"><table class="ai-rep cp-tbl gp-tbl"><thead><tr><th>출처</th><th class="num">지금</th><th class="num">지난주 대비</th><th class="num">한 달 전 대비</th></tr></thead><tbody>${sRows}</tbody></table></div>
       <h3 class="ai-h3">빌릴 수 있는 물량 <span class="sub">${k} · Vast에 지금 나와 있는 GPU 수</span></h3>
@@ -271,7 +274,7 @@
     const cx = d.capex || {}, ctot = (cx.total || []).filter((t) => t.n === CO.length);
     const cFrom = st.crange === "all" ? "" : `${new Date().getFullYear() - (st.crange === "5y" ? 5 : 3)}Q`;
     const cShow = ctot.filter((t) => t.q >= cFrom);
-    const cLast = ctot.at(-1), cYoY = ctot.length > 4 ? (cLast.usd / ctot.at(-5).usd - 1) * 100 : null;
+    const cLast = ctot.at(-1), cYoY = ctot.length > 4 ? (cLast.usd / ctot.at(-5).usd - 1) * 100 : null, cYoYp = ctot.length > 5 ? (ctot.at(-2).usd / ctot.at(-6).usd - 1) * 100 : null;
     const c4 = ma(ctot.map((t) => t.usd), 4), c4map = Object.fromEntries(ctot.map((t, i) => [t.q, c4[i]]));
     const ann = ctot.length >= 4 ? ctot.slice(-4).reduce((s, t) => s + t.usd, 0) : null;
     const cCats = cShow.map((t, i) => ({ label: t.q.endsWith("Q1") ? `${t.q.slice(0, 4)}` : "", sub: "",
@@ -289,15 +292,17 @@
 
     const tile = (k, v, sub) => `<div class="tile ai-tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${sub}</div></div>`;
     box.innerHTML = `<section class="card in-card">
-      <div class="card-head wrap"><h2>AI 인프라 수요 <span class="sub">설비투자, 토큰 총량, 지출</span></h2></div>
+      <div class="card-head wrap"><h2>빅테크 투자는 이어지나 <span class="sub">설비투자 · 단위 억 달러</span></h2></div>
       <p class="ai-meta">갱신 ${esc(d.updated_at)} · 매일 09:40·12:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}</p>
       ${cLast ? `<p class="ai-lead">빅테크 5사가 ${cLast.q.slice(2, 4)}년 ${cLast.q.slice(-1)}분기 데이터센터와 서버에 <b>${bn(cLast.usd)}</b>를 썼습니다${cYoY != null ? `. 1년 전과 비교하면 <b class="${cYoY >= 0 ? "up" : "down"}">${sgn(cYoY)}%</b>입니다` : ""}.${mult ? ` OpenRouter를 거친 토큰은 ${weeksSpan}주 전의 <b>${mult.toFixed(1)}배</b>로 늘었습니다.` : ""}</p>` : ""}
-      <h3 class="ai-h3">빅테크 설비투자 <span class="sub">아마존, 구글, 마이크로소프트, 메타, 오라클 · 분기별 현금 지출</span></h3>
-      <div class="cp-ctl"><div class="chart-legend">${CO.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}<span><i style="background:var(--ink);height:3px"></i>4분기 이동평균(합계)</span></div>
+      ${V.how("막대 높이는 빅테크 다섯 곳이 그 분기에 데이터센터, 서버, GPU를 사는 데 쓴 돈입니다. 색이 회사이고, 맨 아래 줄은 1년 전 같은 분기와 비교한 증가율입니다.")}
+      <div id="inCapN"></div>
+      ${V.read(`${ann ? `최근 4개 분기를 더하면 <b>${dol(ann)}</b>입니다. ` : ""}${cYoY != null && cYoYp != null ? `1년 전 대비 증가율은 직전 분기 ${sgn(cYoYp)}%에서 ${sgn(cYoY)}%로 ${cYoY >= cYoYp ? "높아졌습니다" : "낮아졌습니다"}.` : ""}`, "이 돈이 엔비디아, 메모리, 전력기기 회사의 매출이 됩니다. 증가율이 꺾이면 투자액 자체는 늘어도 관련 주식이 먼저 흔들릴 수 있습니다. 빅테크에는 나중에 감가상각비로 돌아와 이익을 깎는 부담도 됩니다.")}
+      <details class="ai-more" data-more="infra"${st.more ? " open" : ""}><summary>자세히 보기 · 5년 넘게 길게 보기, 토큰 총량, 회사별 표, 지출 추정</summary><div class="ai-more-b">
+      <h3 class="ai-h3">설비투자 길게 보기 <span class="sub">점선은 4분기 이동평균</span></h3>
+      <div class="cp-ctl"><div class="chart-legend">${CO.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}</div>
         <div class="cp-tabs">${[["3y", "3년"], ["5y", "5년"], ["all", "전체"]].map(([k, t]) => `<button class="toggle" aria-pressed="${st.crange === k}" data-cr="${k}">${t}</button>`).join("")}</div></div>
       <div id="inCap"></div>
-      <p class="cp-sub">${ann ? `최근 4개 분기를 더하면 <b>${dol(ann)}</b>입니다. ` : ""}데이터센터, 서버, GPU를 사는 데 쓴 돈이라 AI 칩 수요를 가장 직접 보여 줍니다.</p>
-      <details class="ai-more" data-more="infra"${st.more ? " open" : ""}><summary>자세히 보기 · 숫자 요약, 토큰 총량, 회사별 표, 지출 추정</summary><div class="ai-more-b">
       <div class="tiles ai-tiles">
         ${last ? tile("지난주 토큰 (OpenRouter)", tok(last.total), `${ymd(last.week)} 주${mult ? ` · ${weeksSpan}주 전의 <b class="up">${mult.toFixed(1)}배</b>` : ""}`) : ""}
         ${y52 ? tile("최근 52주 합계", tok(y52.sum), `${ymd(y52.from)} 주 ~ ${ymd(last.week)} 주 · 1년 규모`) : ""}
@@ -324,6 +329,14 @@
       </div></details>
     </section>${gpuCard(d)}`;
     if (tw.length) $("#inTok").innerHTML = barChart(tCats, W($("#inTok")), { line: tLine, log: st.tlog, fmt: tok, aria: "OpenRouter 주간 토큰 총량" });
+    if (ctot.length > 5) {
+      const el = $("#inCapN"), R = ctot.slice(-Math.min(V.fit(W(el), 48), ctot.length - 4)), v = (k, q) => cx.companies?.[k]?.[q]?.usd || 0, e8 = (x) => Math.round(x / 1e8).toLocaleString();
+      const yy = R.map((t) => { const b = ctot[ctot.indexOf(t) - 4]; return b ? sgn((t.usd / b.usd - 1) * 100) + "%" : "–"; });
+      el.innerHTML = V.fig({ W: W(el), aria: "빅테크 5사 분기 설비투자", totals: R.map((t) => e8(t.usd)),
+        cols: R.map((t, i) => ({ label: `${t.q.slice(-1)}분기`, sub: i === 0 || t.q.endsWith("Q1") ? `${t.q.slice(0, 4)}년` : "", tip: `${t.q.slice(0, 4)}년 ${t.q.slice(-1)}분기 · 합계 ${bn(t.usd)} · ${CO.map(([k, n]) => `${n} ${bn(v(k, t.q))}`).join(", ")}` })),
+        bars: CO.map(([k, n, c]) => ({ name: n, color: c, vals: R.map((t) => v(k, t.q)) })),
+        rows: [...CO.map(([k, n, c]) => ({ name: n === "마이크로소프트" ? "MS" : n, color: c, vals: R.map((t) => e8(v(k, t.q))) })), { name: "합계", bold: true, vals: R.map((t) => e8(t.usd)) }, { name: "1년 전 대비", vals: yy }] });
+    }
     if (cShow.length) $("#inCap").innerHTML = barChart(cCats, W($("#inCap")), { line: cShow.map((t) => c4map[t.q]), lineDash: "5 3", fmt: bnAx, aria: "빅테크 5사 분기 설비투자", sparse: true });
     if ($("#inSpend")) $("#inSpend").innerHTML = barChart(sCats, W($("#inSpend")), { line: ma(sw.map((h) => h.usd), 4), fmt: (v) => !v ? "0" : v >= 1e8 ? `${+(v / 1e8).toFixed(2)}억` : `${Math.round(v / 1e4).toLocaleString("ko-KR")}만`, aria: "OpenRouter 주간 지출 추정", H: 220 });
     gpuDraw(d);
