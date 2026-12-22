@@ -382,7 +382,7 @@
       ${badges.length ? `<div class="sk-bds">${badges.join("")}</div>` : ""}
       ${lines.length ? `<div class="sk-sum">${lines.map((l) => `<p>${l}</p>`).join("")}</div>` : ""}
       ${m && window.__rsbox ? window.__rsbox.html({ d, kind: "stock", b2: !!m.rs_b2, score: m.rs_rating, up: m.rs_up, who: "이 종목" }) : ""}
-      ${m && m.path ? `<p class="sk-path">무엇을 하는 회사인가: ${esc(m.path)}</p>` : ""}
+      ${m && m.path ? `<p class="sk-path">하는 일: ${esc(m.path)}</p>` : ""}
       <section class="sk-sec" id="skChartSec">
         <div class="sk-ch-head"><h4>📈 주가 차트</h4><div class="seg small" id="skRange" role="group" aria-label="차트 기간">${RANGES.map(([k, t]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${t}</button>`).join("")}</div></div>
         <div class="chart-legend sk-lg" id="skLgPrice"></div>
