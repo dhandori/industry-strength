@@ -221,8 +221,11 @@
     }
     const CS = st.infra && st.infra.consensus && window.__infraCons ? window.__infraCons(st.infra.consensus) : null;   // 2026-12-22 컨센서스 줄
     if (CS) {
-      const c = st.infra.consensus, rv = CS.rev;
-      out.push(row(2, "빅테크 투자 컨센서스는 어떤가", `${c.next_year}년 ${won(CS.y1 * 1e9)}`, `증권가 예상 설비투자${CS.gr != null ? `, ${c.this_year}년보다 ${ud(CS.gr)}` : ""}${rv != null ? `. 석 달 전 예상보다 ${ud(rv, 1)}` : ""}`, rv == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(rv) < 2 ? "예상 유지" : rv > 0 ? "예상 상향" : "예상 하향", rv == null ? (CS.gr != null && CS.gr >= 10 ? "up" : "") : Math.abs(rv) < 2 ? "" : rv > 0 ? "up" : "down", V.day(c.asof)));
+      const c = st.infra.consensus, rv = CS.rev, mo = CS.mo;
+      const sub = `증권가 예상 설비투자${CS.gr != null ? `, ${c.this_year}년보다 ${ud(CS.gr)}` : ""}${CS.gr2 != null ? `. ${c.next_year + 1}년은 ${ud(CS.gr2)}` : ""}${mo != null ? `. 한 달 전 예상보다 ${ud(mo, 1)}` : rv != null ? `. 석 달 전 예상보다 ${ud(rv, 1)}` : ""}`;
+      const d = mo != null ? mo : rv, lim = mo != null ? 1 : 2;
+      const chip = d == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(d) < lim ? "예상 유지" : d > 0 ? "예상 상향" : "예상 하향";
+      out.push(row(2, "빅테크 투자 컨센서스는 어떤가", `${c.next_year}년 ${won(CS.y1 * 1e9)}`, sub, chip, d == null ? (CS.gr != null && CS.gr >= 10 ? "up" : "") : Math.abs(d) < lim ? "" : d > 0 ? "up" : "down", V.day(c.asof)));
     }
     const G = ((st.infra && st.infra.gpu && st.infra.gpu.days) || []).filter((g) => g.vast && g.vast.H100 && g.vast.H100.med);
     if (G.length) {
@@ -291,12 +294,12 @@
     const ch = S.rows.filter((r) => r.k !== "_" && r.k !== "anthropic").sort((p, q) => (q.now - q.m4) - (p.now - p.m4))[0];
     const tbl = S.rows.map((r) => `<tr><td><span class="ai-dot" style="background:${r.c}"></span>${r.nm}</td><td class="num"><b>${pct(r.now, 1)}</b></td><td class="num">${pct(r.m4, 1)}</td><td class="num">${pct(r.y, 1)}</td></tr>`).join("");
     const ylab = S.R.length > 52 ? "1년 전" : `${md(S.Y.e)} 주`;
-    return `${lead(`${md(S.L.s)}~${md(S.L.e)} 개발자 지출은 <b>Anthropic ${Math.round(a.now)}%</b>, <b>OpenAI ${Math.round(o.now)}%</b>였습니다. Anthropic 몫은 ${md(pk.e)} 주의 ${Math.round(pk.v.anthropic)}%가 가장 컸습니다.`)}
-      ${V.how("Vercel AI Gateway를 거쳐 개발자가 AI 회사에 낸 돈을 회사별로 나눴습니다. 한 주 평균이고, 모든 회사를 더하면 100%입니다. 아래쪽 주황이 얇아질수록 Anthropic 몫이 다른 회사로 넘어가고 있습니다.")}
+    return `${lead(`${md(S.L.s)}~${md(S.L.e)}에 개발자들이 낸 돈은 <b>Anthropic이 ${Math.round(a.now)}%</b>, <b>OpenAI가 ${Math.round(o.now)}%</b>를 가져갔습니다. Anthropic 몫이 가장 컸던 때는 ${md(pk.e)} 주의 ${Math.round(pk.v.anthropic)}%였습니다.`)}
+      ${V.how("개발자들이 Vercel AI Gateway를 거쳐 AI 회사에 낸 돈을 회사별로 나눠 봤습니다. 한 주씩 평균을 냈고, 다 더하면 100%입니다. 맨 아래 주황 띠가 얇아지면 Anthropic 몫이 다른 회사로 넘어가고 있다는 뜻입니다.")}
       <div id="aiVcLab"></div>
-      ${V.read(`4주 전보다 Anthropic은 ${V.chg(a.now - a.m4)}, OpenAI는 ${V.chg(o.now - o.m4)}입니다.${ch && ch.now - ch.m4 > 0.5 ? ` 가장 많이 늘어난 곳은 ${ch.nm}(${V.chg(ch.now - ch.m4)})입니다.` : ""}`, "Anthropic이 아직 가장 많이 받지만, 중국 모델(Zhipu, Moonshot, DeepSeek)처럼 값싼 모델이 늘면 Anthropic과 OpenAI가 값을 내리라는 압박을 받습니다. 다만 Vercel 한 곳에서 API로 쓴 돈만 센 것이라 회사 전체 매출과는 다릅니다.")}
+      ${V.read(`4주 전과 비교하면 Anthropic 몫은 ${V.chg(a.now - a.m4)}, OpenAI 몫은 ${V.chg(o.now - o.m4)} 바뀌었습니다.${ch && ch.now - ch.m4 > 0.5 ? ` 몫이 가장 많이 늘어난 곳은 ${ch.nm}(${V.chg(ch.now - ch.m4)})입니다.` : ""}`, "아직은 Anthropic이 가장 많이 받습니다. 하지만 Zhipu, Moonshot, DeepSeek 같은 중국의 싼 모델로 돈이 더 옮겨 가면 Anthropic과 OpenAI는 값을 내리라는 압박을 받게 됩니다. 다만 Vercel 한 곳에서 API로 쓴 돈만 센 것이라 회사 전체 매출과는 차이가 있습니다.")}
       ${more("vl", "자세히 보기 · 회사별 비중 표", `<div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>회사</th><th class="num">최근 1주</th><th class="num">4주 전</th><th class="num">${ylab}</th></tr></thead><tbody>${tbl}</tbody></table></div>
-      <p class="foot-note">자료: <a href="https://vercel.com/ai-gateway/leaderboards/labs" target="_blank" rel="noopener">Vercel AI Gateway 연구소별 순위</a>(매일, 2025년 10월부터). xAI는 Vercel에 'spacexai'로 나옵니다. 0.05%가 안 되는 회사와 표에 없는 회사는 기타에 넣었습니다.</p>`)}`;
+      <p class="foot-note">자료는 <a href="https://vercel.com/ai-gateway/leaderboards/labs" target="_blank" rel="noopener">Vercel AI Gateway 연구소별 순위</a>이고, 2025년 10월부터 매일 나옵니다. xAI는 Vercel에서 'spacexai'라는 이름으로 나옵니다. 몫이 0.05%가 안 되는 회사와 표에 없는 회사는 기타로 묶었습니다.</p>`)}`;
   }
 
   function walletCard(or, vl) {
