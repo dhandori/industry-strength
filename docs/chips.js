@@ -3,6 +3,7 @@
    메모리 현물가 = DRAMeXchange 첫 화면 공개 표를 하루 한 줄씩 쌓은 것(2026-11-02부터). 계약가 전망·CPU 인상 = 뉴스 자동 판독 + 수동 확인분.
    ai.js와 코드를 섞지 않는다. ai.js의 window.__ai(show·rerender·reload)에 얹어서 함께 움직인다. */
 (() => {
+  const V = window.__aiviz;   // 공통 그래프(aiviz.js)
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const tipAttr = (t) => `data-tip="${esc(t)}"`;
@@ -229,7 +230,7 @@
 
     const pm = pr.length ? ago(pr, 30) : null, pName = pr.length ? nm(st.pick, items[st.pick]) : "";
     box.innerHTML = `<section class="card cp-card">
-      <div class="card-head wrap"><h2>반도체 가격 <span class="sub">메모리 현물가, 계약가 전망, CPU 가격 인상</span></h2></div>
+      <div class="card-head wrap"><h2>반도체 값은 오르고 있나 <span class="sub">메모리 현물가, 계약가 전망, CPU 가격 인상</span></h2></div>
       <p class="ai-meta">갱신 ${esc(d.updated_at)} · 평일 12:40·16:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}</p>
 
       ${pr.length ? `<p class="ai-lead">${esc(pName)} 현물가는 <b>${usd(pr.at(-1).avg)}</b>${pm != null ? `로 한 달 전보다 <b class="${pm >= 0 ? "up" : "down"}">${sgn(pm)}%</b>입니다` : "입니다"}.${mc[0] ? ` 트렌드포스는 ${esc((mc[0].qtr || "").replace(/^20(\d\d)Q(\d)$/, "$1년 $2분기"))} ${esc(mc[0].product)} 계약가 상승률을 <b class="${mc[0].pct_hi < 0 ? "down" : "up"}">${mc[0].pct_lo === mc[0].pct_hi ? sgn(mc[0].pct_hi, 0) : `${sgn(mc[0].pct_lo, 0)}~${Math.abs(mc[0].pct_hi)}`}%</b>로 내다봅니다.` : ""}</p>` : ""}
@@ -237,9 +238,11 @@
       <div class="tiles ai-tiles">${tiles}</div>
       <div class="cp-ctl"><div class="cp-tabs">${gtabs}</div><div class="cp-tabs">${rtabs}<button class="toggle" aria-pressed="${st.ma}" data-ma="1">20일 이동평균</button></div></div>
       <div class="cp-lgs">${lg}</div>
+      ${V.how("현물가는 시장에서 그때그때 거래되는 메모리 값입니다. 선 끝 꼬리표가 지금 값이고, 이름표를 누르면 품목을 켜고 끌 수 있습니다.")}
       <div id="cpPrice"></div>
+      ${V.read("", "현물가는 삼성전자, SK하이닉스, 마이크론이 실제로 파는 계약가보다 먼저 움직이는 일이 많습니다. 현물가가 꺾였는데 계약가 전망만 오른다면, 메모리 주식은 다음 분기 실적보다 그 뒤 가격 하락을 먼저 걱정할 수 있습니다.")}
       <h3 class="ai-h3">메모리 계약가 전망 <span class="sub">트렌드포스 발표 · 전 분기 대비 상승률</span></h3>
-      ${mcRows ? `<div class="cp-crows">${mcRows}</div>` : "<p class='none'>아직 읽어 온 발표가 없습니다.</p>"}
+      ${mcRows ? `<div class="cp-crows" id="cpContract">${mcRows}</div>` : "<p class='none'>아직 읽어 온 발표가 없습니다.</p>"}
       <p class="foot-note">삼성전자, SK하이닉스, 마이크론이 실제로 파는 값은 이 계약가를 따라갑니다. 트렌드포스가 새 분기 전망을 내면 구글 뉴스에서 자동으로 읽어 여기에 더합니다.</p>
 
       <details class="ai-more" data-more="chips"${st.more ? " open" : ""}><summary>자세히 보기 · 품목별 표, CPU 가격 인상 타임라인, 자료 기준</summary><div class="ai-more-b">
@@ -257,6 +260,11 @@
     </section>`;
     $("#cpPrice").innerHTML = memChart(series, W($("#cpPrice")));
     $("#cpCpu").innerHTML = cpuChart(cpu, W($("#cpCpu")));
+    // 자료 기준일: 화면에 켜 둔 품목의 마지막 시세 날짜(품목마다 다르면 범위로)
+    const dd = series.filter((x) => x.on && x.rows.length).map((x) => x.rows.at(-1).d).sort();
+    if (dd.length) V.asof("cpPrice", dd[0] === dd.at(-1) ? V.day(dd[0]) : `${V.day(dd[0])}~${V.day(dd.at(-1)).slice(5)} (품목마다 다름)`, d.updated_at, "DRAMeXchange");
+    if (mc.length) V.asof("cpContract", `${V.day(mc.map((x) => x.date).sort().at(-1))} 발표`, d.updated_at, "트렌드포스");
+    if (cpu.length) V.asof("cpCpu", `${V.day(cpu.map((x) => x.date).sort().at(-1))} 기사`, d.updated_at, "구글 뉴스");
     box.querySelector('[data-more="chips"]')?.addEventListener("toggle", (e) => { if (e.target.open === !!st.more) return; st.more = e.target.open; render(); });
     box.querySelectorAll("[data-pick]").forEach((el) => el.addEventListener("click", () => { st.pick = el.dataset.pick; st.grp = st.pick.split("/")[0]; st.off.delete(st.pick); render(); }));
     box.querySelectorAll("[data-grp]").forEach((el) => el.addEventListener("click", () => { st.grp = el.dataset.grp; render(); }));
