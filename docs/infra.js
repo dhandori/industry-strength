@@ -199,7 +199,7 @@
       <div class="card-head wrap"><h2>빅테크 설비투자 컨센서스는 어떤가 <span class="sub">${Y1}년 예상 · 단위 억 달러</span></h2></div>
       <p class="ai-meta">기준 ${ymd(c.asof)} · 실적 시즌마다 기사와 회사 발표로 고칩니다${c.next ? ` · 다음 확인 ${esc(c.next)}` : ""}</p>
       <p class="ai-lead">증권가는 빅테크 ${S.n}곳이 ${Y1}년에 설비투자로 <b>${b(S.y1)}</b>를 쓸 것으로 봅니다${S.gr != null ? `. ${Y0}년 ${b(S.y0)}보다 <b class="${S.gr >= 0 ? "up" : "down"}">${sgn(S.gr)}%</b> 많은 돈입니다` : ""}.${revTxt ? ` 이 예상치는 ${revTxt}.` : ""}</p>
-      ${V.how(`회사마다 ${Y0}년 값(회사가 밝힌 가이던스나 컨센서스)과 ${Y1}년 컨센서스를 나란히 놓았습니다. 오른쪽 칸은 회사가 실적 발표에서 한 말입니다. 마이크로소프트(6월 결산)와 오라클(5월 결산)은 회사 회계연도 기준이라 다른 세 곳과 기간이 조금 어긋납니다.`)}
+      ${V.how(`회사마다 ${Y0}년과 ${Y1}년 설비투자 예상치를 나란히 놓았습니다. 숫자는 모두 1월~12월 달력 연도로 맞춘 증권사 예상 평균이고, 오른쪽 칸은 회사가 실적 발표에서 한 말입니다. 회사 가이던스는 금융리스를 넣거나 회계연도가 달라서 컨센서스와 숫자가 조금 다를 수 있습니다.`)}
       <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>회사</th><th class="num">${Y0}년</th><th class="num">${Y1}년 예상</th><th class="num">증가율</th><th>회사 가이던스</th></tr></thead><tbody>${tr}</tbody>
         <tfoot><tr><th>합계</th><th class="num">${S.y0 != null ? b(S.y0) : "–"}</th><th class="num"><b>${b(S.y1)}</b></th><th class="num ${S.gr == null ? "" : S.gr >= 0 ? "up" : "down"}">${S.gr == null ? "–" : sgn(S.gr) + "%"}</th><th></th></tr></tfoot></table></div>
       ${V.read(`${S.gr != null ? `내년에도 투자가 ${S.gr >= 30 ? "크게 " : ""}늘어날 것으로 봅니다. ` : ""}${S.rev != null ? (Math.abs(S.rev) < 2 ? "석 달 사이 예상치가 거의 바뀌지 않았습니다." : S.rev > 0 ? "석 달 사이 예상치가 올라가, 증권가가 투자 규모를 더 크게 보기 시작했습니다." : "석 달 사이 예상치가 내려가, 투자 속도가 꺾일 수 있다는 쪽으로 기울었습니다.") : "예상치 변화는 다음 기록부터 비교합니다."}`,

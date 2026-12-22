@@ -313,3 +313,11 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .cs-card tfoot th { border-top: 2px solid var(--ink-2); text-align: left; }
 .cs-card tfoot th.num { text-align: right; }
 .cs-v { margin: 4px 0 8px; padding-left: 20px; line-height: 1.6; font-size: 14px; }
+@media (max-width: 640px) {
+  .cs-card table, .cs-card tbody, .cs-card tfoot { display: block; }
+  .cs-card thead th:last-child { display: none; }
+  .cs-card tbody tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+  .cs-card tbody td.cs-g { grid-column: 1 / -1; min-width: 0; padding-top: 2px; }
+  .cs-card thead { display: block; } .cs-card thead tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
+  .cs-card tfoot tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
+}
