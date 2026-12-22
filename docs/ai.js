@@ -221,8 +221,11 @@
     }
     const CS = st.infra && st.infra.consensus && window.__infraCons ? window.__infraCons(st.infra.consensus) : null;   // 2026-12-22 컨센서스 줄
     if (CS) {
-      const c = st.infra.consensus, rv = CS.rev;
-      out.push(row(2, "빅테크 투자 컨센서스는 어떤가", `${c.next_year}년 ${won(CS.y1 * 1e9)}`, `증권가 예상 설비투자${CS.gr != null ? `, ${c.this_year}년보다 ${ud(CS.gr)}` : ""}${rv != null ? `. 석 달 전 예상보다 ${ud(rv, 1)}` : ""}`, rv == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(rv) < 2 ? "예상 유지" : rv > 0 ? "예상 상향" : "예상 하향", rv == null ? (CS.gr != null && CS.gr >= 10 ? "up" : "") : Math.abs(rv) < 2 ? "" : rv > 0 ? "up" : "down", V.day(c.asof)));
+      const c = st.infra.consensus, rv = CS.rev, mo = CS.mo;
+      const sub = `증권가 예상 설비투자${CS.gr != null ? `, ${c.this_year}년보다 ${ud(CS.gr)}` : ""}${CS.gr2 != null ? `. ${c.next_year + 1}년은 ${ud(CS.gr2)}` : ""}${mo != null ? `. 한 달 전 예상보다 ${ud(mo, 1)}` : rv != null ? `. 석 달 전 예상보다 ${ud(rv, 1)}` : ""}`;
+      const d = mo != null ? mo : rv, lim = mo != null ? 1 : 2;
+      const chip = d == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(d) < lim ? "예상 유지" : d > 0 ? "예상 상향" : "예상 하향";
+      out.push(row(2, "빅테크 투자 컨센서스는 어떤가", `${c.next_year}년 ${won(CS.y1 * 1e9)}`, sub, chip, d == null ? (CS.gr != null && CS.gr >= 10 ? "up" : "") : Math.abs(d) < lim ? "" : d > 0 ? "up" : "down", V.day(c.asof)));
     }
     const G = ((st.infra && st.infra.gpu && st.infra.gpu.days) || []).filter((g) => g.vast && g.vast.H100 && g.vast.H100.med);
     if (G.length) {

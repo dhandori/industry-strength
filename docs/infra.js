@@ -178,7 +178,13 @@
     const H = (c.history || []).filter((h) => h.y1 != null).sort((a, b) => a.asof.localeCompare(b.asof)), last = H.at(-1);
     const cut = last ? Date.parse(last.asof) - 75 * DAY : 0, old = H.filter((h) => Date.parse(h.asof) <= cut).at(-1);
     const rev = old ? (y1 / old.y1 - 1) * 100 : null;
-    return { rows, y1, y0, gr: y0 ? (y1 / y0 - 1) * 100 : null, old, rev, n: rows.length };
+    // 한 달 전: 마지막 기록보다 25일 넘게 앞선 기록 가운데 가장 늦은 것(석 달 전과 같은 기록이면 따로 보이지 않는다)
+    const mcut = last ? Date.parse(last.asof) - 25 * DAY : 0, mon = H.filter((h) => Date.parse(h.asof) <= mcut).at(-1);
+    const mo = mon && mon !== old ? (y1 / mon.y1 - 1) * 100 : null;
+    // 그다음 해(y2): 회사별 값이 다 있으면 더하고, 없으면 c.agg_y2(다른 곳의 합계 전망)를 쓴다
+    const all2 = rows.every((r) => r.y2 && r.y2.v != null), y2 = all2 ? rows.reduce((a, r) => a + r.y2.v, 0) : null;
+    const gr2 = y2 != null ? (y2 / y1 - 1) * 100 : c.agg_y2 && c.agg_y2.gr != null ? c.agg_y2.gr : null;
+    return { rows, y1, y0, gr: y0 ? (y1 / y0 - 1) * 100 : null, old, rev, mon, mo, y2, gr2, all2, n: rows.length };
   }
   function consCard(d) {
     const c = d.consensus, S = consSum(c);
@@ -190,18 +196,21 @@
       return `<tr><td><span class="ai-dot" style="background:${r.col}"></span>${r.n}${r.basis ? `<small class="muted"> ${esc(r.basis)}</small>` : ""}</td>
         <td class="num">${r.y0 && r.y0.v != null ? `${b(r.y0.v)}<small class="muted"> ${kind[r.y0.kind] || ""}</small>` : "–"}</td>
         <td class="num"><b>${b(r.y1.v)}</b></td><td class="num ${g == null ? "" : g >= 0 ? "up" : "down"}">${g == null ? "–" : sgn(g) + "%"}</td>
+        ${S.all2 ? `<td class="num">${b(r.y2.v)}<small class="${r.y2.v >= r.y1.v ? "up" : "down"}"> ${sgn((r.y2.v / r.y1.v - 1) * 100)}%</small></td>` : ""}
         <td class="cs-g">${esc(r.guide || "")}${r.guide_date ? ` <span class="muted">(${ymd(r.guide_date)})</span>` : ""}</td></tr>`;
     }).join("");
     const revTxt = S.rev == null ? "" : Math.abs(S.rev) < 2 ? `석 달 전(${ymd(S.old.asof)}) 컨센서스 ${b(S.old.y1)}와 거의 같습니다` : `석 달 전(${ymd(S.old.asof)}) 컨센서스 ${b(S.old.y1)}보다 <b class="${S.rev > 0 ? "up" : "down"}">${sgn(S.rev, 1)}%</b> ${S.rev > 0 ? "올라갔습니다" : "내려갔습니다"}`;
+    const moTxt = S.mo == null ? "" : ` 한 달 전(${ymd(S.mon.asof)}) ${b(S.mon.y1)}와 비교하면 ${Math.abs(S.mo) < 1 ? "거의 같습니다" : `<b class="${S.mo > 0 ? "up" : "down"}">${sgn(S.mo, 1)}%</b> ${S.mo > 0 ? "올랐습니다" : "내렸습니다"}`}.`;
+    const g2 = c.agg_y2 || {}, y2Txt = S.gr2 == null ? "" : ` ${Y1 + 1}년 설비투자는 ${S.y2 != null ? `${b(S.y2)}로 ` : ""}${Y1}년보다 <b class="${S.gr2 >= 0 ? "up" : "down"}">${sgn(S.gr2)}%</b> ${S.gr2 >= 0 ? "늘어날" : "줄어들"} 것으로 봅니다${!S.all2 && g2.src ? `(${esc(g2.src)})` : ""}${S.gr != null && S.gr2 < S.gr / 2 ? ". 늘어나는 속도는 내년보다 크게 느려집니다" : ""}.`;
     const views = (c.views || []).map((v) => `<li>${esc(v.t)}${v.u ? ` <a href="${esc(v.u)}" target="_blank" rel="noopener">출처</a>` : ""}</li>`).join("");
     const src = [...new Map(S.rows.flatMap((r) => r.src || []).map((x) => [x.u, x])).values()].map((x) => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(", ");
     return `<section class="card in-card cs-card" id="inCons">
       <div class="card-head wrap"><h2>빅테크 설비투자 컨센서스는 어떤가 <span class="sub">${Y1}년 예상 · 단위 억 달러</span></h2></div>
       <p class="ai-meta">기준 ${ymd(c.asof)} · 실적 시즌마다 기사와 회사 발표로 고칩니다${c.next ? ` · 다음 확인 ${esc(c.next)}` : ""}</p>
-      <p class="ai-lead">증권가는 빅테크 ${S.n}곳이 ${Y1}년에 설비투자로 <b>${b(S.y1)}</b>를 쓸 것으로 봅니다${S.gr != null ? `. ${Y0}년 ${b(S.y0)}보다 <b class="${S.gr >= 0 ? "up" : "down"}">${sgn(S.gr)}%</b> 많은 돈입니다` : ""}.${revTxt ? ` 이 예상치는 ${revTxt}.` : ""}</p>
+      <p class="ai-lead">증권가는 빅테크 ${S.n}곳이 ${Y1}년에 설비투자로 <b>${b(S.y1)}</b>를 쓸 것으로 봅니다${S.gr != null ? `. ${Y0}년 ${b(S.y0)}보다 <b class="${S.gr >= 0 ? "up" : "down"}">${sgn(S.gr)}%</b> 많은 돈입니다` : ""}.${revTxt ? ` 이 예상치는 ${revTxt}.` : ""}${moTxt}${y2Txt}</p>
       ${V.how(`회사마다 ${Y0}년과 ${Y1}년 설비투자 예상치를 나란히 놓았습니다. 숫자는 모두 1월~12월 달력 연도로 맞춘 증권사 예상 평균이고, 오른쪽 칸은 회사가 실적 발표에서 한 말입니다. 회사 가이던스는 금융리스를 넣거나 회계연도가 달라서 컨센서스와 숫자가 조금 다를 수 있습니다.`)}
-      <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>회사</th><th class="num">${Y0}년</th><th class="num">${Y1}년 예상</th><th class="num">증가율</th><th>회사 가이던스</th></tr></thead><tbody>${tr}</tbody>
-        <tfoot><tr><th>합계</th><th class="num">${S.y0 != null ? b(S.y0) : "–"}</th><th class="num"><b>${b(S.y1)}</b></th><th class="num ${S.gr == null ? "" : S.gr >= 0 ? "up" : "down"}">${S.gr == null ? "–" : sgn(S.gr) + "%"}</th><th></th></tr></tfoot></table></div>
+      <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>회사</th><th class="num">${Y0}년</th><th class="num">${Y1}년 예상</th><th class="num">증가율</th>${S.all2 ? `<th class="num">${c.next_year + 1}년 예상</th>` : ""}<th>회사 가이던스</th></tr></thead><tbody>${tr}</tbody>
+        <tfoot><tr><th>합계</th><th class="num">${S.y0 != null ? b(S.y0) : "–"}</th><th class="num"><b>${b(S.y1)}</b></th><th class="num ${S.gr == null ? "" : S.gr >= 0 ? "up" : "down"}">${S.gr == null ? "–" : sgn(S.gr) + "%"}</th>${S.all2 ? `<th class="num">${b(S.y2)}<small class="${S.gr2 >= 0 ? "up" : "down"}"> ${sgn(S.gr2)}%</small></th>` : ""}<th></th></tr></tfoot></table></div>
       ${V.read(`${S.gr != null ? `내년에도 투자가 ${S.gr >= 30 ? "크게 " : ""}늘어날 것으로 봅니다. ` : ""}${S.rev != null ? (Math.abs(S.rev) < 2 ? "석 달 사이 예상치가 거의 바뀌지 않았습니다." : S.rev > 0 ? "석 달 사이 예상치가 올라가, 증권가가 투자 규모를 더 크게 보기 시작했습니다." : "석 달 사이 예상치가 내려가, 투자 속도가 꺾일 수 있다는 쪽으로 기울었습니다.") : "예상치 변화는 다음 기록부터 비교합니다."}`,
         "엔비디아, 메모리, 전력기기 회사의 내년 매출이 이 숫자에 달려 있습니다. 다만 컨센서스가 높아질수록 이미 주가에 반영됐을 가능성도 커서, 실제 투자가 예상보다 덜 늘면 관련 주식이 먼저 흔들릴 수 있습니다. 빅테크 쪽에서는 늘어난 투자가 몇 년 뒤 감가상각비로 돌아와 이익을 깎습니다.")}
       ${views ? `<h3 class="ai-h3">다른 곳의 전망</h3><ul class="cs-v">${views}</ul>` : ""}
