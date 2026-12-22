@@ -183,6 +183,46 @@ def digits(price):
     return 2 if price >= 100 else 3 if price >= 10 else 4
 
 
+def fill_gaps(raw, old, now):
+    """야후가 빈칸으로 준 최근 봉을 메운다(raw 를 고쳐 돌려준다).
+
+    야후는 아시아장이 끝난 뒤 밤사이에 마지막 거래일 종가를 빈칸으로 주는 날이 많다. 그래서 저녁 회차에 있던 봉이
+    다음 날 아침 회차에서 사라져 아시아 종목이 날마다 하루씩 뒤로 갔다(2026-12-22 확인, 12/16~12/21 아침 회차 모두).
+    - 이전 회차 자료(old)에 그날 봉이 있으면 그 봉을 쓴다. 겹치는 최근 날의 종가가 1% 넘게 다르면(분할 등) 쓰지 않는다.
+    - 없으면 야후 meta 의 정규장 가격이 그날 것이고 장이 끝났을 때 그 값을 쓴다."""
+    meta, q = raw["meta"], raw["indicators"]["quote"][0]
+    ts, off = raw.get("timestamp") or [], meta.get("gmtoffset", 0)
+    if len(ts) < 2:
+        return raw
+    day = lambda t: dt.datetime.fromtimestamp(t + off, dt.timezone.utc).strftime("%y%m%d")
+    days = [day(t) for t in ts]
+    was = {d: i for i, d in enumerate((old or {}).get("d") or [])}
+    same = [(q["close"][i], old["c"][was[d]]) for i, d in enumerate(days) if q["close"][i] and d in was][-3:]
+    trust = bool(same) and all(b and abs(a / b - 1) < 0.01 for a, b in same)
+    reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
+    is_open = bool(reg) and reg.get("start", 0) <= now < reg.get("end", 0)
+    price, at = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    for i in range(max(0, len(ts) - 6), len(ts)):
+        if q["close"][i] is not None or days[i] in days[i + 1:]:
+            continue
+        if trust and days[i] in was:
+            j = was[days[i]]
+            for k, s in (("open", "o"), ("high", "h"), ("low", "l"), ("close", "c"), ("volume", "v")):
+                q[k][i] = old[s][j]
+        elif price and at and day(at) == days[i] and not is_open:
+            q["close"][i] = price
+            for k, s in (("high", "regularMarketDayHigh"), ("low", "regularMarketDayLow"), ("volume", "regularMarketVolume")):
+                q[k][i] = q[k][i] if q[k][i] is not None else meta.get(s)
+    # 빈칸조차 없이 그날 줄이 빠졌으면 이전 회차의 봉을 뒤에 잇는다
+    if trust:
+        for d in sorted(d for d in was if d > days[-1]):
+            j = was[d]
+            ts.append(int(dt.datetime.strptime(d, "%y%m%d").replace(tzinfo=dt.timezone.utc).timestamp()) - off)
+            for k, s in (("open", "o"), ("high", "h"), ("low", "l"), ("close", "c"), ("volume", "v")):
+                q[k].append(old[s][j])
+    return raw
+
+
 def build(item, raw, now):
     meta, q = raw["meta"], raw["indicators"]["quote"][0]
     off = meta.get("gmtoffset", 0)
@@ -650,7 +690,7 @@ def main():
                 total += 1
                 try:
                     raw = fetch_alt(item["src"], session, kst_now.date()) if item.get("src") else fetch_raw(item["y"], session)
-                    items.append(build(item, raw, now))
+                    items.append(build(item, raw if item.get("src") else fill_gaps(raw, prev.get(item["y"]), now), now))
                 except Exception as e:
                     failed.append({"y": item["y"], "n": item["n"], "why": str(e)[:80]})
                     if item["y"] in prev:

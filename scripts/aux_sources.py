@@ -48,6 +48,21 @@ def last_closed_session(mkey: str, now: datetime | None = None) -> pd.Timestamp 
         return None
 
 
+def quote_session(mkey: str, now: datetime | None = None) -> pd.Timestamp | None:
+    """TradingView '지금 시세'가 가리키는 거래일(개장 시각이 지난 가장 최근 거래일). 달력을 못 읽으면 None.
+
+    장중과 마감 직후(종가 확정 여유 시간)에는 last_closed_session 보다 하루 뒤라서, 그때 시세는 직전 거래일의 종가가 아니다."""
+    try:
+        import exchange_calendars as xc
+        code, tz = CAL[mkey]
+        now = (now or datetime.now(ZoneInfo(tz))).astimezone(ZoneInfo(tz))
+        cal, today = xc.get_calendar(code), pd.Timestamp(now.date())
+        ses = [d for d in cal.sessions_in_range(today - pd.Timedelta(days=14), today) if cal.session_open(d) <= pd.Timestamp(now)]
+        return pd.Timestamp(ses[-1]).tz_localize(None).normalize() if ses else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def naver_foreign(code: str, days: int = 800) -> tuple[pd.Series, pd.Series] | None:
     """네이버 해외주식 일봉 종가·거래량. code 는 '8035.T' 처럼 로이터 코드."""
     import requests
