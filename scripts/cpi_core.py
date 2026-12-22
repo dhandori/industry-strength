@@ -150,11 +150,11 @@ def analyze(fred):
     chk("주거 뺀 서비스가 연 3.5% 넘게 오른다", (sx.get("ann3") or 0) > 3.5, f"3개월 연율 {sx.get('ann3')}%", "임금과 가장 가깝게 움직이는 항목이라 연준이 가장 끈질긴 물가로 봅니다.")
     st = fb.get("sticky", {})
     chk("경직 물가가 전년 대비보다 빠르게 오른다", st.get("m3") is not None and st.get("yoy") is not None and st["m3"] > st["yoy"] + 0.3,
-        f"최근 3개월 연율 {st.get('m3')}% · 전년 대비 {st.get('yoy')}%", "가격을 자주 바꾸지 않는 품목(보험·학비·병원비 등)은 한번 오르면 그 값이 오래갑니다.")
+        f"최근 3개월 연율 {st.get('m3')}% · 전년 대비 {st.get('yoy')}%", "가격을 자주 바꾸지 않는 품목(보험·학비·병원비 등)은 한번 오르면 잘 내려오지 않습니다.")
     md = fb.get("median", {})
     chk("중위 CPI가 연 3%를 넘는다", (md.get("m3") or 0) > 3.0, f"최근 3개월 연율 {md.get('m3')}%", "가운데 품목의 오름폭이라, 일부 품목만 튄 것인지 전체가 오르는 것인지 가려 줍니다.")
     hot_share = round(sum(1 for r in leaf if r["hot"]) / len(leaf) * 100) if leaf else 0
-    chk("평소보다 빨리 오른 항목이 절반을 넘는다(확산)", hot_share > 50, f"{hot_share}%", "많은 항목이 한꺼번에 빨라지면 특정 품목 문제가 아니라 물가 전반에 압력이 걸린 것입니다.")
+    chk("평소보다 빨리 오른 항목이 절반을 넘는다(확산)", hot_share > 50, f"{hot_share}%", "많은 항목이 한꺼번에 빨라지면 특정 품목만이 아니라 물가 전체가 오르고 있다고 봅니다.")
     vol_drv = [r for r in drivers if r["volatile"]]
     chk("오름을 이끈 항목이 변동성 큰 품목(항공료·중고차·의류)이 아니다", drivers and not vol_drv,
         ", ".join(r["name"] for r in drivers) or "없음", "튀기 쉬운 품목 때문에 오른 경우는 다음 달 되돌려질 때가 많습니다.")
@@ -163,13 +163,15 @@ def analyze(fred):
 
     # ---------- 한 줄 해설(화면용 문장)
     lines = []
+    moved = lambda v: "그대로였습니다" if abs(v) < 0.05 else f"{abs(v):.1f}% {'올랐습니다' if v > 0 else '내렸습니다'}"
+    r2 = lambda v: f"{v:+.2f}%".replace("-0.00%", "0.00%").replace("+0.00%", "0.00%")
     if official["core_mom"] is not None:
-        lines.append(f"근원 CPI는 전월보다 {official['core_mom']:+.1f}% 올랐습니다(직전 달 {official['core_prev']:+.1f}%). "
+        lines.append(f"근원 CPI는 전월보다 {moved(official['core_mom'])}(직전 달 {official['core_prev']:+.1f}%). "
                      f"최근 3개월 속도가 1년 동안 이어지면 연 {c3}%입니다.")
     if drivers:
-        lines.append("평소보다 많이 오른 항목은 " + ", ".join(f"{r['name']} {r['now']:+.2f}%(평소 {r['norm']:+.2f}%)" for r in drivers) + "였습니다.")
+        lines.append("평소보다 많이 오른 항목은 " + ", ".join(f"{r['name']} {r2(r['now'])}(평소 {r2(r['norm'])})" for r in drivers) + "였습니다.")
     if easing:
-        lines.append("반대로 평소보다 덜 올라 물가를 누른 건 " + ", ".join(f"{r['name']} {r['now']:+.2f}%(평소 {r['norm']:+.2f}%)" for r in easing) + "입니다.")
+        lines.append("반대로 " + ", ".join(f"{r['name']} {r2(r['now'])}(평소 {r2(r['norm'])})" for r in easing) + " 항목은 평소보다 덜 올라 물가 상승을 눌렀습니다.")
     sh = by.get("shelter", {})
     if sh.get("ann3") is not None:
         lines.append(f"주거비는 3개월 연율 {sh['ann3']}%로, 6개월 연율 {sh['ann6']}%{'보다 빨라졌습니다' if sh['ann3'] > sh['ann6'] + 0.2 else '보다 느려졌습니다' if sh['ann3'] < sh['ann6'] - 0.2 else '와 비슷합니다'}.")

@@ -191,7 +191,7 @@
       <div class="mx-val"><b>${m.value.toFixed(1)}</b><span class="ec-date">${ymK(m.date)}</span>${m.est ? `<span class="ec-est" title="미국 정부 셧다운 때문에 2025년 10월 물가를 조사하지 못해서, BLS는 이달의 전년 대비 상승률을 발표하지 않았습니다. 그래서 앞뒤 달(2025년 9월·11월) 지수의 평균으로 1년 전 값을 메워 직접 계산했습니다.">추정</span>` : ""}<span class="ec-formula">= 물가 <b>${m.cpi.toFixed(1)}%</b> + 실업 <b>${m.unrate.toFixed(1)}%</b></span></div>
       <div class="ec-hero-b">
         <div class="ec-hero-l"><p>${dir}1948년 이후 모든 달 가운데 고통지수가 지금보다 낮았던 달이 <b>${m.pct_rank}%</b>입니다. 역대 평균은 ${m.avg.toFixed(1)}이고 최근 5년은 ${m.five_lo.toFixed(1)}~${m.five_hi.toFixed(1)} 사이였습니다. 가장 높았던 때는 ${ymK(m.peak[0])}(${m.peak[1].toFixed(1)})입니다.</p>
-          <p class="ec-why"><b>지표 풀이</b> 고통지수는 물가가 오르는 고통과 일자리를 잃는 고통을 한 숫자로 더해 보여 줍니다. 높을수록 사람들이 느끼는 경기가 나쁘고, 소비·선거·정책에 주는 부담도 커집니다. 10을 넘으면 높은 편, 7 아래면 낮은 편으로 봅니다.</p></div>
+          <p class="ec-why"><b>지표 풀이</b> 고통지수는 물가 상승률과 실업률을 더한 값입니다. 높을수록 사람들이 느끼는 경기가 나쁘고, 소비와 선거, 정책에도 부담이 커집니다. 10을 넘으면 높은 편, 7 아래면 낮은 편으로 봅니다.</p></div>
         <div class="ec-hero-r"><div class="mx-chart">${pick("misery", false)}${svg}<div class="chart-legend"><span><i style="background:var(--price)"></i>고통지수</span>${lines ? `<span><i style="background:var(--ma20)"></i>물가상승률</span><span><i style="background:var(--ma50)"></i>실업률</span>` : ""}<span><i style="background:var(--muted)"></i>역대 평균 ${m.avg.toFixed(1)}</span></div></div></div>
       </div>
     </article>`;
@@ -223,7 +223,7 @@
 
   // ---------- 미국 국채 금리 2년·10년·30년 (매일)
   const TR = [["2년", "var(--ma20)", "연준 기준금리 예상을 가장 잘 따라갑니다. 이 금리가 내려가면 시장이 금리 인하를 더 기대하고 있습니다."],
-    ["10년", "var(--price)", "주택담보대출·회사채 금리의 기준이 되는 대표 금리입니다. 오르면 주식, 특히 성장주 주가에 부담이 됩니다."],
+    ["10년", "var(--price)", "주택담보대출·회사채 금리의 기준이 되는 대표 금리입니다. 오르면 주가가 눌리기 쉬운데, 성장주가 특히 그렇습니다."],
     ["30년", "var(--ma200)", "만기가 가장 긴 국채 금리입니다. 재정 적자나 장기 물가 우려가 커지면 많이 오릅니다."]];
   function treasury(t) {
     if (!t || !t.series || t.series.length < 30) return "";
@@ -425,7 +425,7 @@
       <div class="mx-group-h"><h3>물가 (인플레이션)</h3><span class="sub">연준 목표 2% 대비</span></div><div class="mx-grid">${grp("물가")}</div>${d.cpi_core ? coreCard(d.cpi_core) : ""}
       <div class="mx-group-h"><h3>고용 (실업)</h3><span class="sub">일자리가 식는지 보는 지표</span></div><div class="mx-grid">${grp("고용")}</div>
       <div class="mx-group-h"><h3>금리 (미국 국채)</h3><span class="sub">매일 · 그래프 기간 버튼 적용</span></div>${treasury(d.treasury)}
-      <p class="foot-note">자료: 세인트루이스 연준 FRED (DGS2·DGS10·DGS30·CPIAUCSL·CPILFESL·PCEPILFE·UNRATE·SAHMREALTIME·PAYEMS·ICSA·CCSA·JTSJOL·UNEMPLOY·GASREGW·MORTGAGE30US·CSUSHPINSA·CES0500000011). 발표 주기: CPI 매월 중순, 고용보고서(실업률·일자리) 매월 첫 금요일, PCE 매월 말, 구인 건수 매월 초, 실업수당 청구 매주 목요일, 국채 금리 매일. 모두 한국 시간 밤 9시 반~10시 반에 나오고, 이 판에는 밤 11시 50분과 아침 7시 20분에 반영됩니다. 원자료에 새 값이 있는데 반영이 안 되면 맨 위에 경고가 뜹니다. 고통지수 = CPI 전년 대비 상승률 + 실업률(같은 달). 가계 생활비 부담 지수 = (휘발유 월평균 값, 집 사는 부담 = 집값 × 30년 대출 상환 계수 ÷ 평균 주급)을 각각 2010~2025년 평균 100으로 맞춰 반반 평균.</p>
+      <p class="foot-note">자료: 세인트루이스 연준 FRED (DGS2·DGS10·DGS30·CPIAUCSL·CPILFESL·PCEPILFE·UNRATE·SAHMREALTIME·PAYEMS·ICSA·CCSA·JTSJOL·UNEMPLOY·GASREGW·MORTGAGE30US·CSUSHPINSA·CES0500000011). 발표 주기: CPI 매월 중순, 고용보고서(실업률·일자리) 매월 첫 금요일, PCE 매월 말, 구인 건수 매월 초, 실업수당 청구 매주 목요일, 국채 금리 매일. 모두 한국 시간 밤 9시 반~10시 반에 나오고, 이 판에는 밤 11시 50분과 아침 7시 20분에 반영됩니다. 원자료에 새 값이 있는데 반영이 안 되면 맨 위에 경고가 뜹니다. 고통지수 = CPI 전년 대비 상승률 + 실업률(같은 달). 가계 생활비 부담 지수 = (휘발유 월평균 값, 집 사는 부담 = 집값 × 30년 대출 상환 계수 ÷ 평균 주급)을 각각 2010~2025년 평균 100으로 맞춘 뒤 반반씩 평균한 값입니다.</p>
     </section>${d.margin ? `<section class="mx-market mx-us ec-sec ec-b" aria-label="미국 빚투">
       <div class="mx-market-h"><h2>🇺🇸 빚투 (신용융자)</h2><span class="sub">빚내서 산 주식이 너무 많은지 · 고점 신호 · 매월 · FINRA 신용거래 통계</span></div>
       ${spanBar("빚투")}

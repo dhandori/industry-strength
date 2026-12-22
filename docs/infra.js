@@ -179,11 +179,11 @@
     const pc = chgAvg(vp, 30), qc = chgAvg(vq, 30);
     let lead = "";
     if (pc) {
-      const pTxt = Math.abs(pc.pct) < 3 ? `30일 전(${hr(pc.then)})과 거의 같습니다` : `30일 전 ${hr(pc.then)}보다 <b class="${pc.pct >= 0 ? "up" : "down"}">${sgn(pc.pct, 1)}%</b> ${pc.pct >= 0 ? "올랐습니다" : "내렸습니다"}`;
+      const pTxt = Math.abs(pc.pct) < 3 ? `30일 전(${hr(pc.then)})과 거의 같습니다` : `30일 전 ${hr(pc.then)}보다 <b class="${pc.pct >= 0 ? "up" : "down"}">${Math.abs(pc.pct).toFixed(1)}%</b> ${pc.pct >= 0 ? "올랐습니다" : "내렸습니다"}`;
       lead = `${k} 시장가(Vast 중앙값, 최근 7일 평균)는 <b>${hr(pc.now)}</b>로 ${pTxt}.`;
-      if (qc) lead += ` 같은 기간 빌릴 수 있는 ${k}는 하루 평균 ${Math.round(qc.now).toLocaleString()}장으로 ${Math.abs(qc.pct) < 5 ? "거의 그대로입니다" : `<b class="${qc.pct >= 0 ? "up" : "down"}">${sgn(qc.pct, 0)}%</b> ${qc.pct >= 0 ? "늘었습니다" : "줄었습니다"}`}.`;
-      if (qc && pc.pct >= 3 && qc.pct <= -5) lead += " 값이 오르는데 물량은 줄고 있어서 공급이 빠듯해지는 쪽으로 기울었습니다.";
-      else if (qc && pc.pct <= -3 && qc.pct >= 5) lead += " 값이 내리는데 물량은 늘고 있어서 공급이 넉넉해지는 쪽으로 기울었습니다.";
+      if (qc) lead += ` 같은 기간 빌릴 수 있는 ${k}은 하루 평균 ${Math.round(qc.now).toLocaleString()}장으로 ${Math.abs(qc.pct) < 5 ? "거의 그대로입니다" : `<b class="${qc.pct >= 0 ? "up" : "down"}">${Math.abs(qc.pct).toFixed(0)}%</b> ${qc.pct >= 0 ? "늘었습니다" : "줄었습니다"}`}.`;
+      if (qc && pc.pct >= 3 && qc.pct <= -5) lead += " 값이 오르는데 물량은 줄고 있어서 공급이 빠듯해지는 것으로 보입니다.";
+      else if (qc && pc.pct <= -3 && qc.pct >= 5) lead += " 값이 내리는데 물량은 늘고 있어서 공급이 넉넉해지는 것으로 보입니다.";
     }
     const wk = SRC.filter(([sk]) => ["vast", "shade", "aws", "azsp"].includes(sk)).map(([sk, n, , , fn]) => ({ n, v: chg(ser(fn), 7) })).filter((x) => x.v != null);
     if (wk.length >= 2) {
@@ -204,7 +204,7 @@
       return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${n}</b><br><small class="muted">${about}${lastD !== gl.d ? ` · ${ymd(lastD)} 값` : ""}</small></td><td class="num"><b>${hr(pts.at(-1).v)}</b></td>${pctTd(chg(pts, 7))}${pctTd(chg(pts, 30))}</tr>`;
     }).join("");
     const sh = gl.shade?.[k];
-    const shTxt = sh?.clouds ? `Shadeform에 ${k}를 올린 클라우드 ${sh.clouds}곳 가운데 지금 바로 빌릴 수 있는 곳은 <b>${sh.avail}곳</b>입니다${sh.low ? `. 그중 가장 싼 값은 ${hr(sh.low)}입니다` : ""}.` : "";
+    const shTxt = sh?.clouds ? `Shadeform에 ${k}을 올린 클라우드 ${sh.clouds}곳 가운데 지금 바로 빌릴 수 있는 곳은 <b>${sh.avail}곳</b>입니다${sh.low ? `. 그중 가장 싼 값은 ${hr(sh.low)}입니다` : ""}.` : "";
     const gRows = GPU.slice().reverse().map(([g, c]) => {
       const v = gl.vast?.[g] || {};
       return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${g}</b></td><td class="num"><b>${hr(v.med)}</b><br><small class="muted">${v.p25 ? `${hr(v.p25)} ~ ${hr(v.p75)}` : ""}</small></td><td class="num muted">${v.gpus ? v.gpus.toLocaleString() + "장" : "매물 없음"}</td>${pctTd(chg(ser(SRC[0][4], g), 30))}</tr>`;
@@ -223,7 +223,7 @@
       <div class="ai-tw"><table class="ai-rep cp-tbl gp-tbl"><thead><tr><th>출처</th><th class="num">지금</th><th class="num">지난주 대비</th><th class="num">한 달 전 대비</th></tr></thead><tbody>${sRows}</tbody></table></div>
       <h3 class="ai-h3">빌릴 수 있는 물량 <span class="sub">${k} · Vast에 지금 나와 있는 GPU 수</span></h3>
       <div id="gpQty"></div>
-      <p class="cp-sub">${shTxt} 값이 오르면서 물량이 줄면 공급이 빠듯해지고 있다는 뜻입니다.</p>
+      <p class="cp-sub">${shTxt} 값이 오르면서 물량이 줄면 공급이 빠듯해지고 있다고 봅니다.</p>
       <h3 class="ai-h3">GPU 모델별 시장가 <span class="sub">Vast 중앙값 · 점선은 7일 이동평균</span></h3>
       <div class="cp-lgs">${gBtns}</div>
       <div id="gpAll"></div>
@@ -296,7 +296,7 @@
       <div class="cp-ctl"><div class="chart-legend">${CO.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}<span><i style="background:var(--ink);height:3px"></i>4분기 이동평균(합계)</span></div>
         <div class="cp-tabs">${[["3y", "3년"], ["5y", "5년"], ["all", "전체"]].map(([k, t]) => `<button class="toggle" aria-pressed="${st.crange === k}" data-cr="${k}">${t}</button>`).join("")}</div></div>
       <div id="inCap"></div>
-      <p class="cp-sub">${ann ? `최근 4개 분기를 더하면 <b>${dol(ann)}</b>입니다. ` : ""}데이터센터, 서버, GPU를 사는 데 쓴 돈이라 AI 칩 수요가 가장 직접 드러납니다.</p>
+      <p class="cp-sub">${ann ? `최근 4개 분기를 더하면 <b>${dol(ann)}</b>입니다. ` : ""}데이터센터, 서버, GPU를 사는 데 쓴 돈이라 AI 칩 수요를 가장 직접 보여 줍니다.</p>
       <details class="ai-more" data-more="infra"${st.more ? " open" : ""}><summary>자세히 보기 · 숫자 요약, 토큰 총량, 회사별 표, 지출 추정</summary><div class="ai-more-b">
       <div class="tiles ai-tiles">
         ${last ? tile("지난주 토큰 (OpenRouter)", tok(last.total), `${ymd(last.week)} 주${mult ? ` · ${weeksSpan}주 전의 <b class="up">${mult.toFixed(1)}배</b>` : ""}`) : ""}

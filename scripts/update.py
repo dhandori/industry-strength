@@ -320,9 +320,15 @@ def tv_check(mkey: str, entries: list[dict], c: pd.DataFrame, v: pd.DataFrame) -
 
     - 야후에 그날 값이 없으면 TradingView 종가·거래량으로 메운다(그날 줄이 통째로 없으면 지수 시세가 있을 때 줄을 만든다).
     - 그날 값이 TradingView 와 1.5% 넘게 다르면 TradingView 값으로 바꾼다.
+    장이 열린 뒤에는 검사하지 않는다. 그때 TradingView 시세는 오늘 장중 가격이라 직전 거래일 종가를 덮어쓴다
+    (2026-12-22 오전 회차에서 삼성전자 12/21 종가 185,600원이 장중 181,000원으로 바뀐 일이 있었다).
     TradingView 가 막히면 아무것도 바꾸지 않는다. 결과는 TV_STATS 와 실행 로그에 남는다."""
     exp = aux.last_closed_session(mkey)
     if exp is None or c.empty:
+        return c, v
+    live = aux.quote_session(mkey)
+    if live != exp:
+        log(mkey, "장이 열린 뒤라 TradingView 최신일 검사 생략", exp.date(), "시세 날짜", live.date() if live is not None else "모름")
         return c, v
     tv_ex = aux.load_tv_ex() if mkey == "US" else {}
     sym = {}

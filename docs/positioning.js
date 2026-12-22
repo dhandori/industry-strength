@@ -63,7 +63,7 @@
         <b>${esc(mdw(basis))} 기준</b><span>${ageTxt}</span><span>매주 수요일 아침 7시쯤 갱신, 수·목·금 낮 12시쯤 보강 · 다음 ${esc(mdw(next))}</span>
         ${late ? "<span class=\"po-warnline\">이번 주 갱신이 아직 들어오지 않아 지난주 숫자를 보여 드립니다.</span>" : ""}
       </div>
-      <p class="po-kicker">스마트머니 포지셔닝 · 주가 뒤에서 누가 팔고, 누가 살 수 있나</p>
+      <p class="po-kicker">스마트머니 포지셔닝 · 지금 누가 팔고 있고, 누가 더 살 수 있나</p>
       <h1 class="po-h1">${esc(head)}</h1>
       <p class="po-dek">${esc(dek)}</p>
     </header>`;
@@ -121,7 +121,7 @@
         ${p.change ? `<p class="po-pc-ch">${esc(p.change)}</p>` : ""}
         ${more("왜 이렇게 보나", `<p>${esc(p.read)}</p>`)}
       </article>`).join("");
-    const legend = more("상태 표시는 이렇게 읽습니다", `<dl class="po-dl">
+    const legend = more("상태 표시 보는 법", `<dl class="po-dl">
         <dt>${pill("팔고 있음")} ${pill("사고 있음")}</dt><dd>이번 주에 실제로 팔거나 산 것으로 추정됩니다.</dd>
         <dt>${pill("더 팔 수 있음")}</dt><dd>아직 판다는 자료는 없지만 이미 많이 사 둬서, 주가가 흔들리면 매물을 내놓을 수 있습니다.</dd>
         <dt>${pill("더 살 수 있음")}</dt><dd>주식을 이미 줄였거나 현금이 많아서, 시장이 안정되면 다시 살 수 있습니다.</dd>
@@ -347,17 +347,24 @@
     if (!H.length && last.cftc_date == null) return "";
     if (last.cftc_date && !H.some((r) => r.date === last.cftc_date)) H.push({ date: last.cftc_date, spx_hf: last.spx_hf, spx_am: last.spx_am, nq_hf: last.nq_hf, nq_am: last.nq_am });
     H.sort((a, b) => (a.date < b.date ? -1 : 1));
-    const prevRow = (k) => { for (let i = w.length - 2; i >= 0; i--) if (w[i][k] != null && w[i].cftc_date !== last.cftc_date) return w[i]; return null; };
+    // CFTC 는 2026-12-16부터 주 2회(월·수요일 기준) 발표한다. 백분위와 선은 한 주에 하나(그 주 마지막 값)만 써서 예전 주간 기록과 맞추고,
+    // 한 주 변화는 7일 전에 가장 가까운 날과 비교한다.
+    const T = (d) => Date.parse(d + "T00:00:00Z") / 864e5;
+    const weekOf = (d) => Math.floor((T(d) + 3) / 7); // 월요일 시작
+    const W = H.filter((r, i) => i === H.length - 1 || weekOf(H[i + 1].date) !== weekOf(r.date));
+    const basis = H.length ? H[H.length - 1].date : last.cftc_date;
+    const weekAgo = (k) => H.filter((r) => num(r[k]) != null && T(basis) - T(r.date) >= 4 && T(basis) - T(r.date) <= 10)
+      .sort((a, b) => Math.abs(T(basis) - T(a.date) - 7) - Math.abs(T(basis) - T(b.date) - 7))[0] || null;
     const ITEMS = [["nq_hf", "헤지펀드 · 나스닥100 선물"], ["spx_hf", "헤지펀드 · S&P500 선물"], ["spx_am", "자산운용사 · S&P500 선물"], ["nq_am", "자산운용사 · 나스닥100 선물"]];
     const cards = ITEMS.map(([k, name]) => {
-      const vals = H.map((r) => num(r[k])).filter((v) => v != null);
+      const vals = W.map((r) => num(r[k])).filter((v) => v != null);
       if (!vals.length) return "";
       const v = vals[vals.length - 1];
       const sorted = vals.slice().sort((a, b) => a - b);
       const pct = Math.round((sorted.filter((x) => x <= v).length / sorted.length) * 100);
       const med = sorted[Math.floor(sorted.length / 2)];
       const lo = sorted[0], hi = sorted[sorted.length - 1], x = (t) => (hi === lo ? 50 : ((t - lo) / (hi - lo)) * 100);
-      const pr = prevRow(k), ch = pr && num(pr[k]) != null ? v - num(pr[k]) : null;
+      const pr = weekAgo(k), ch = pr ? v - num(pr[k]) : null;
       const pts = vals.map((t, i) => `${((i / Math.max(1, vals.length - 1)) * 100).toFixed(1)},${(30 - (x(t) / 100) * 28 - 1).toFixed(1)}`).join(" ");
       const tone = pct >= 90 ? "po-hi" : pct <= 10 ? "po-lo" : "";
       const ctr = (t) => (t < 0 ? `${f0.format(-t)}계약 순매도` : `${f0.format(t)}계약 순매수`);
@@ -371,7 +378,7 @@
     }).join("");
     const ty = last.ty_hf != null ? `<p class="po-foot">10년물 국채 선물: 헤지펀드 ${f0.format(last.ty_hf)}계약, 자산운용사 ${f0.format(last.ty_am)}계약(${esc(md(last.cftc_date))} 기준).</p>` : "";
     const first = H.length ? `${dt(H[0].date).getFullYear()}년 ${md(H[0].date)}` : "";
-    return sec("po-sec-cftc", "선물 포지션, 지난 3년과 비교", `미국 선물 감독 기관(CFTC) 자료 · ${last.cftc_date ? esc(mdw(last.cftc_date)) + " 기준" : ""} · 3년 이력 ${esc(first)}부터 ${H.length}주`,
+    return sec("po-sec-cftc", "선물 포지션, 지난 3년과 비교", `미국 선물 감독 기관(CFTC) 자료 · ${basis ? esc(mdw(basis)) + " 기준" : ""} · 3년 이력 ${esc(first)}부터 ${W.length}주`,
       `<p class="po-note">막대 위 진한 점이 지금 값이고, 흐린 선이 3년 중간값입니다. 지금 값이 지난 3년 주간 기록 가운데 상위 10% 안에 들면 평소보다 훨씬 많이 사 둔 상태이고, 하위 10% 안에 들면 훨씬 많이 판 상태입니다. 헤지펀드는 S&amp;P500 선물을 평소에도 순매도하고 있어서, 순매도 자체를 하락 베팅으로 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
   }
 
@@ -398,9 +405,10 @@
   function refs() {
     const G = ds("glossary"), SRC = ds("sources"), w = ds("weekly"), M = ds("fms_monthly");
     const last = w[w.length - 1] || {}, lm = M[M.length - 1] || {};
+    const cftcDate = [last.cftc_date, ...ds("cftc_history").map((r) => r.date)].filter(Boolean).sort().pop();
     const sched = `<div class="po-tw"><table class="po-t"><thead><tr><th>자료</th><th>발표</th><th>지금 들어 있는 값</th></tr></thead><tbody>
       <tr><td>CTA 추정(은행)</td><td>은행이 수시로, 기사로 알려질 때</td><td>${last.cta_src_date ? esc(md(last.cta_src_date)) + " 무렵 계산" : "—"}</td></tr>
-      <tr><td>CFTC 선물 자료</td><td>매주 금요일 오후(한국 토요일 새벽), 화요일 기준</td><td>${last.cftc_date ? esc(md(last.cftc_date)) + " 기준" : "—"}</td></tr>
+      <tr><td>CFTC 선물 자료</td><td>매주 수·금요일 오후(한국 목·토요일 새벽), 각각 월·수요일 기준</td><td>${cftcDate ? esc(md(cftcDate)) + " 기준" : "—"}</td></tr>
       <tr><td>BofA 펀드매니저 설문</td><td>한 달에 한 번, 보통 중순 화요일</td><td>${lm.month ? esc(ym(lm.month)) + " 설문" : "—"}</td></tr>
       <tr><td>AAII 개인투자자 설문</td><td>매주 목요일</td><td>${last.aaii_bear != null ? "약세 응답 " + f1.format(last.aaii_bear) + "%" : "—"}</td></tr>
       <tr><td>지수 종가</td><td>매 거래일</td><td>${last.price_date ? esc(md(last.price_date)) + " 종가" : "—"}</td></tr></tbody></table></div>`;

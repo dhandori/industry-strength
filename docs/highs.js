@@ -1,5 +1,5 @@
 /* 52주 신고가 탭 (2026-10-21 추가)
-   데이터: data/highs.json — global-high-radar의 '52주 신고가 기록' 작업이 한국장 17시·미국장 08시 기록 뒤 올린다.
+   데이터: data/highs.json — global-high-radar의 '52주 신고가 기록' 작업이 한국장 17시 20분·미국장 다음 날 아침 6시 55분 회차에서 기록한 뒤 올린다.
    일본(2026-11-16): data/highs_JP.json — 이 저장소 갱신 작업(scripts/highs_jp.py)이 따로 만든다. 읽을 때 markets.JP 로 합친다.
    산업 강도 탭(app.js)과 코드를 섞지 않는다. 공유하는 것은 시장 선택, 테마 색, 산업 상세 서랍(window.__isBoard)뿐이다. */
 (() => {

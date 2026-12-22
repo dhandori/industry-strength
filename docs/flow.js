@@ -72,7 +72,7 @@
     const alive = rise.filter((m) => ALIVE.includes(m.it.stage)).length;
     const r = rise.length ? alive / rise.length : 0;
     const q = !rise.length ? ""
-      : r >= 0.5 ? `<p class="fl-q good">강해진 세부 산업 ${rise.length}개 가운데 <b>${alive}개</b>는 가격도 오르고 있어서, 지금 흐름은 자금이 실제로 들어오는 <b>진짜 강세</b>에 가깝습니다.</p>`
+      : r >= 0.5 ? `<p class="fl-q good">강해진 세부 산업 ${rise.length}개 가운데 <b>${alive}개</b>는 가격도 오르고 있어서, 순위만 오른 게 아니라 <b>자금이 실제로 들어오는</b> 것으로 보입니다.</p>`
       : alive ? `<p class="fl-q mid">강해진 세부 산업 ${rise.length}개 가운데 가격까지 오르는 산업은 <b>${alive}개</b>뿐입니다. 순환매가 막 시작됐을 수 있으니 <b>추세↑</b> 표시가 붙은 산업부터 보는 편이 낫습니다.</p>`
       : `<p class="fl-q warn">강해진 세부 산업 ${rise.length}개 모두 아직 가격 추세가 약합니다. 이 산업들은 가격이 실제로 올랐다기보다 다른 산업보다 <b>덜 빠져서</b> 순위만 올라갔을 수 있습니다.</p>`;
     return `<div class="fl-head">
