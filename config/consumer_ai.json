@@ -1,0 +1,148 @@
+{
+ "asof": "2026-12-22",
+ "note": "PNC 카드 결제 자료. 매주 '15 빅테크 설비투자 컨센서스 갱신' 예약이 PNC Consumer Health Check 새 호와 a16z 차트를 확인해 고친다. 손으로 적는 자료다.",
+ "vendors": [
+  [
+   "chatgpt",
+   "ChatGPT"
+  ],
+  [
+   "claude",
+   "Claude"
+  ],
+  [
+   "gemini",
+   "Gemini"
+  ],
+  [
+   "grok",
+   "Grok"
+  ],
+  [
+   "other",
+   "기타"
+  ]
+ ],
+ "new_spend": {
+  "src": "a16z 'Where Did The Money Go?' (PNC Economics 자료, 2026-11-30 기준)",
+  "u": "https://a16z.news/",
+  "est_note": "그림에 숫자가 없던 칸(3월 기타 1, 8월 Gemini 2·기타 2, 9월 기타 2)은 막대 길이로 읽은 근삿값입니다.",
+  "months": [
+   {
+    "m": "2026-01",
+    "chatgpt": 38,
+    "claude": 36,
+    "gemini": 15,
+    "grok": 4,
+    "other": 7
+   },
+   {
+    "m": "2026-02",
+    "chatgpt": 19,
+    "claude": 73,
+    "gemini": 4,
+    "grok": 0,
+    "other": 4
+   },
+   {
+    "m": "2026-03",
+    "chatgpt": 28,
+    "claude": 57,
+    "gemini": 8,
+    "grok": 6,
+    "other": 1
+   },
+   {
+    "m": "2026-04",
+    "chatgpt": 5,
+    "claude": 79,
+    "gemini": 0,
+    "grok": 9,
+    "other": 7
+   },
+   {
+    "m": "2026-05",
+    "chatgpt": 35,
+    "claude": 49,
+    "gemini": 8,
+    "grok": 8,
+    "other": 0
+   },
+   {
+    "m": "2026-06",
+    "chatgpt": 45,
+    "claude": 0,
+    "gemini": 55,
+    "grok": 0,
+    "other": 0
+   },
+   {
+    "m": "2026-07",
+    "chatgpt": 53,
+    "claude": 29,
+    "gemini": 0,
+    "grok": 18,
+    "other": 0
+   },
+   {
+    "m": "2026-08",
+    "chatgpt": 81,
+    "claude": 4,
+    "gemini": 2,
+    "grok": 11,
+    "other": 2
+   },
+   {
+    "m": "2026-09",
+    "chatgpt": 92,
+    "claude": 6,
+    "gemini": 0,
+    "grok": 0,
+    "other": 2
+   },
+   {
+    "m": "2026-10",
+    "chatgpt": 45,
+    "claude": 20,
+    "gemini": 19,
+    "grok": 9,
+    "other": 7
+   },
+   {
+    "m": "2026-11",
+    "chatgpt": 25,
+    "claude": 9,
+    "gemini": 51,
+    "grok": 15,
+    "other": 0
+   }
+  ]
+ },
+ "total_share": {
+  "src": "PNC Consumer Health Check 2026년 12월호",
+  "u": "https://www.pnc.com/en/about-pnc/media/economic-reports/consumer-health-check/consumer-health-check-2026-december.html",
+  "months": [
+   {
+    "m": "2026-11",
+    "chatgpt": 57,
+    "claude": 23,
+    "gemini": 13,
+    "grok": 6,
+    "other": 2.5
+   }
+  ]
+ },
+ "facts": {
+  "m": "2026-11",
+  "hh_pct": 6.1,
+  "hh_pct_y": 2.6,
+  "spend_yoy": 175,
+  "avg_spend": 29,
+  "avg_claude": 45,
+  "avg_chatgpt": 22
+ },
+ "read": {
+  "now": "올해 상반기에는 새로 늘어난 돈을 Claude가 가장 많이 가져갔는데, 7월부터는 ChatGPT가, 11월에는 Gemini가 가장 많이 가져갔습니다. Claude 구독자는 한 달에 평균 45달러를 내서 ChatGPT 구독자(22달러)의 두 배쯤 씁니다.",
+  "mean": "PNC 고객 가운데 AI 구독료를 내는 집은 6.1%로, 1년 전 2.6%보다 크게 늘었습니다. 새 모델이 나올 때마다 돈이 그쪽으로 몰리고 있어서, 한 회사가 소비자 시장을 굳혔다고 보기는 이릅니다. 회사가 대신 내 주는 구독과 무료 사용자는 빠져 있어서 회사 전체 매출과는 다릅니다."
+ }
+}

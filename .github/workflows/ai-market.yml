@@ -14,6 +14,7 @@ on:
     paths:
       - "scripts/ai_market.py"
       - "config/ai_revenue_manual.json"
+      - "config/consumer_ai.json"
       - ".github/workflows/ai-market.yml"
 
 permissions:
