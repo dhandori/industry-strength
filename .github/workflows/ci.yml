@@ -11,6 +11,7 @@ on:
       - "docs/*.css"
       - "docs/watchlist/**"
       - "scripts/watchlist_fetch.py"
+      - "scripts/watchlist_signals.py"
       - "tests/**"
       - "scripts/version_assets.py"
       - ".github/workflows/ci.yml"
