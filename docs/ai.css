@@ -284,6 +284,9 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .av-how b { margin-right: 7px; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); font-size: 12px; color: var(--ink-2); }
 .ai-warn + .av-how { margin-top: 12px; }
 .av-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.av-asof { display: flex; flex-wrap: wrap; gap: 1px 8px; margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.av-asof b { font-weight: 700; color: var(--ink-2); }
+.ck-q small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
 .av-read { display: grid; gap: 7px; margin: 12px 0 0; padding: 11px 13px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.65; }
 .av-read p { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; }
 .av-in { font-size: 12px; font-weight: 700; fill: #fff; }

@@ -242,7 +242,7 @@
       <div id="cpPrice"></div>
       ${V.read("", "현물가는 삼성전자, SK하이닉스, 마이크론이 실제로 파는 계약가보다 먼저 움직이는 일이 많습니다. 현물가가 꺾였는데 계약가 전망만 오른다면, 메모리 주식은 다음 분기 실적보다 그 뒤 가격 하락을 먼저 걱정할 수 있습니다.")}
       <h3 class="ai-h3">메모리 계약가 전망 <span class="sub">트렌드포스 발표 · 전 분기 대비 상승률</span></h3>
-      ${mcRows ? `<div class="cp-crows">${mcRows}</div>` : "<p class='none'>아직 읽어 온 발표가 없습니다.</p>"}
+      ${mcRows ? `<div class="cp-crows" id="cpContract">${mcRows}</div>` : "<p class='none'>아직 읽어 온 발표가 없습니다.</p>"}
       <p class="foot-note">삼성전자, SK하이닉스, 마이크론이 실제로 파는 값은 이 계약가를 따라갑니다. 트렌드포스가 새 분기 전망을 내면 구글 뉴스에서 자동으로 읽어 여기에 더합니다.</p>
 
       <details class="ai-more" data-more="chips"${st.more ? " open" : ""}><summary>자세히 보기 · 품목별 표, CPU 가격 인상 타임라인, 자료 기준</summary><div class="ai-more-b">
@@ -260,6 +260,11 @@
     </section>`;
     $("#cpPrice").innerHTML = memChart(series, W($("#cpPrice")));
     $("#cpCpu").innerHTML = cpuChart(cpu, W($("#cpCpu")));
+    // 자료 기준일: 화면에 켜 둔 품목의 마지막 시세 날짜(품목마다 다르면 범위로)
+    const dd = series.filter((x) => x.on && x.rows.length).map((x) => x.rows.at(-1).d).sort();
+    if (dd.length) V.asof("cpPrice", dd[0] === dd.at(-1) ? V.day(dd[0]) : `${V.day(dd[0])}~${V.day(dd.at(-1)).slice(5)} (품목마다 다름)`, d.updated_at, "DRAMeXchange");
+    if (mc.length) V.asof("cpContract", `${V.day(mc.map((x) => x.date).sort().at(-1))} 발표`, d.updated_at, "트렌드포스");
+    if (cpu.length) V.asof("cpCpu", `${V.day(cpu.map((x) => x.date).sort().at(-1))} 기사`, d.updated_at, "구글 뉴스");
     box.querySelector('[data-more="chips"]')?.addEventListener("toggle", (e) => { if (e.target.open === !!st.more) return; st.more = e.target.open; render(); });
     box.querySelectorAll("[data-pick]").forEach((el) => el.addEventListener("click", () => { st.pick = el.dataset.pick; st.grp = st.pick.split("/")[0]; st.off.delete(st.pick); render(); }));
     box.querySelectorAll("[data-grp]").forEach((el) => el.addEventListener("click", () => { st.grp = el.dataset.grp; render(); }));

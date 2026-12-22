@@ -203,27 +203,27 @@
   // ---------- 0) 한눈에 확인할 것 (2026-12-22): 투자 아이디어를 확인하는 순서대로 질문, 숫자, 비교, 판정을 한 줄에 놓는다. 누르면 그 묶음으로.
   function boardCard(d, rv, or, x) {
     const ud = (v, dg = 0) => (v == null ? "–" : `<b class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v.toFixed(dg)}%</b>`);
-    const row = (g, q, v, sub, chip, cls) => `<button type="button" class="ck-r" data-grp="${g}"><span class="ck-q">${q}</span><span class="ck-m"><b>${v}</b><span>${sub}</span></span><span class="bd-chip ${cls || ""}">${chip}</span></button>`;
+    const row = (g, q, v, sub, chip, cls, on) => `<button type="button" class="ck-r" data-grp="${g}"><span class="ck-q">${q}${on ? `<small>${on} 기준</small>` : ""}</span><span class="ck-m"><b>${v}</b><span>${sub}</span></span><span class="bd-chip ${cls || ""}">${chip}</span></button>`;
     const out = [], D = arrMonths(rv);
-    if (D) out.push(row(0, "전체 ARR은 늘고 있나", won(D.now), `3개월 전 ${won(D.m3)}${D.y1 ? `, 1년 전 ${won(D.y1)}` : ""}`, D.now <= D.m3 * 1.01 ? "제자리" : x.sr ? (x.sr.verdict === "둔화" ? "늘지만 둔화" : x.sr.verdict === "가속" ? "빨라짐" : "꾸준히 증가") : "증가", D.now <= D.m3 * 1.01 ? "down" : x.sr && x.sr.verdict === "둔화" ? "" : "up"));
+    if (D) out.push(row(0, "전체 ARR은 늘고 있나", won(D.now), `3개월 전 ${won(D.m3)}${D.y1 ? `, 1년 전 ${won(D.y1)}` : ""}`, D.now <= D.m3 * 1.01 ? "제자리" : x.sr ? (x.sr.verdict === "둔화" ? "늘지만 둔화" : x.sr.verdict === "가속" ? "빨라짐" : "꾸준히 증가") : "증가", D.now <= D.m3 * 1.01 ? "down" : x.sr && x.sr.verdict === "둔화" ? "" : "up", D.co.map((r) => `${r.c} ${md(new Date(r.t).toISOString().slice(0, 10))}`).join(", ")));
     const RW = (d.ramp && d.ramp.weeks) || [], R = rampSum(d.ramp);
     if (R) {
       const S4 = RCO.map(([k, n]) => ({ n, v: rShare(R.L, "spend", k), d: RW.length > 13 ? rShare(R.L, "spend", k) - rShare(RW.at(-14), "spend", k) : null }));
-      out.push(row(1, "기업 돈은 누가 가장 많이 받나", `${R.a > R.o ? "Anthropic" : "OpenAI"} ${Math.max(R.a, R.o).toFixed(1)}%`, S4.filter((s) => s.n !== (R.a > R.o ? "Anthropic" : "OpenAI")).map((s) => `${s.n} ${s.v.toFixed(1)}%`).join(", "), `${R.n}주째 1위`, ""));
+      out.push(row(1, "기업 돈은 누가 가장 많이 받나", `${R.a > R.o ? "Anthropic" : "OpenAI"} ${Math.max(R.a, R.o).toFixed(1)}%`, S4.filter((s) => s.n !== (R.a > R.o ? "Anthropic" : "OpenAI")).map((s) => `${s.n} ${s.v.toFixed(1)}%`).join(", "), `${R.n}주째 1위`, "", V.day(R.L.e)));
       const up = S4.filter((s) => s.d != null).sort((p, q) => q.d - p.d)[0], dn = S4.filter((s) => s.d != null).sort((p, q) => p.d - q.d)[0];
-      if (up) out.push(row(1, "누구 몫이 늘고 있나", `${up.n} ${up.d >= 0 ? "+" : ""}${up.d.toFixed(1)}%p`, `기업 지출 몫, 3개월 전과 비교. 가장 많이 줄어든 곳은 ${dn.n} ${dn.d.toFixed(1)}%p`, up.d < 1 ? "큰 변화 없음" : `${up.n} 약진`, up.d < 1 ? "" : "up"));
+      if (up) out.push(row(1, "누구 몫이 늘고 있나", `${up.n} ${up.d >= 0 ? "+" : ""}${up.d.toFixed(1)}%p`, `기업 지출 몫, 3개월 전과 비교. 가장 많이 줄어든 곳은 ${dn.n} ${dn.d.toFixed(1)}%p`, up.d < 1 ? "큰 변화 없음" : `${up.n} 약진`, up.d < 1 ? "" : "up", V.day(R.L.e)));
     }
-    if (x.openNow != null) out.push(row(1, "싼 모델로 옮겨 가나", `토큰의 ${Math.round(x.openNow)}%`, `오픈웨이트 몫${x.cNow ? `. 돈으로 따지면 ${Math.round(x.cNow.v)}%` : ""}`, x.dOpen == null ? "–" : Math.abs(x.dOpen) < 1 ? "전주와 비슷" : `전주보다 ${x.dOpen > 0 ? "+" : ""}${x.dOpen.toFixed(0)}%p`, ""));
+    if (x.openNow != null) out.push(row(1, "싼 모델로 옮겨 가나", `토큰의 ${Math.round(x.openNow)}%`, `오픈웨이트 몫${x.cNow ? `. 돈으로 따지면 ${Math.round(x.cNow.v)}%` : ""}`, x.dOpen == null ? "–" : Math.abs(x.dOpen) < 1 ? "전주와 비슷" : `전주보다 ${x.dOpen > 0 ? "+" : ""}${x.dOpen.toFixed(0)}%p`, "", or.latest && or.latest.week ? `${V.wk(or.latest.week)}` : ""));
     const tot = ((st.infra && st.infra.capex && st.infra.capex.total) || []), nMax = Math.max(0, ...tot.map((t) => t.n || 0)), T = tot.filter((t) => t.n === nMax), t = T.at(-1);
     if (t) {
       const y = T.find((u) => u.q === String(+t.q.slice(0, 4) - 1) + t.q.slice(4)), yoy = y ? (t.usd / y.usd - 1) * 100 : null, c = ((rv.quarterly || {}).combined || []).find((r) => r.q === t.q);
-      out.push(row(2, "빅테크 투자는 이어지나", won(t.usd), `${+t.q.slice(-1)}분기 설비투자, 1년 전보다 ${ud(yoy)}${c ? `. 같은 분기 두 회사 매출은 이 돈의 ${Math.round(c.usd / t.usd * 100)}%` : ""}`, yoy == null ? "–" : yoy >= 50 ? "투자 급증" : yoy >= 10 ? "투자 증가" : yoy >= 0 ? "투자 보합" : "투자 감소", yoy == null ? "" : yoy >= 10 ? "up" : yoy >= 0 ? "" : "down"));
+      out.push(row(2, "빅테크 투자는 이어지나", won(t.usd), `${+t.q.slice(-1)}분기 설비투자, 1년 전보다 ${ud(yoy)}${c ? `. 같은 분기 두 회사 매출은 이 돈의 ${Math.round(c.usd / t.usd * 100)}%` : ""}`, yoy == null ? "–" : yoy >= 50 ? "투자 급증" : yoy >= 10 ? "투자 증가" : yoy >= 0 ? "투자 보합" : "투자 감소", yoy == null ? "" : yoy >= 10 ? "up" : yoy >= 0 ? "" : "down", V.qtr(t.q)));
     }
     const G = ((st.infra && st.infra.gpu && st.infra.gpu.days) || []).filter((g) => g.vast && g.vast.H100 && g.vast.H100.med);
     if (G.length) {
       const t1 = Date.parse(G.at(-1).d), avg = (end) => { const v = G.filter((g) => { const t = Date.parse(g.d); return t <= end && t > end - 7 * 864e5; }).map((g) => g.vast.H100.med); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       const now = avg(t1), then = avg(t1 - 30 * 864e5), ch = now && then ? (now / then - 1) * 100 : null, wk = avg(t1 - 7 * 864e5), cw7 = now && wk ? (now / wk - 1) * 100 : null, turn = ch != null && cw7 != null && Math.abs(ch) >= 3 && Math.abs(cw7) >= 3 && ch * cw7 < 0;
-      if (now) out.push(row(2, "GPU는 모자란가", `시간당 $${now.toFixed(2)}`, `H100 한 장 임대료, 최근 7일 평균${then ? `. 한 달 전보다 ${ud(ch)}` : ""}${cw7 != null ? `, 지난주보다 ${ud(cw7)}` : ""}`, ch == null ? "–" : turn ? (ch > 0 ? "올랐다가 주춤" : "내렸다가 반등") : ch >= 3 ? "임대료 상승" : ch <= -3 ? "임대료 하락" : "임대료 보합", ch == null || turn ? "" : ch >= 3 ? "up" : ch <= -3 ? "down" : ""));
+      if (now) out.push(row(2, "GPU는 모자란가", `시간당 $${now.toFixed(2)}`, `H100 한 장 임대료, 최근 7일 평균${then ? `. 한 달 전보다 ${ud(ch)}` : ""}${cw7 != null ? `, 지난주보다 ${ud(cw7)}` : ""}`, ch == null ? "–" : turn ? (ch > 0 ? "올랐다가 주춤" : "내렸다가 반등") : ch >= 3 ? "임대료 상승" : ch <= -3 ? "임대료 하락" : "임대료 보합", ch == null || turn ? "" : ch >= 3 ? "up" : ch <= -3 ? "down" : "", V.day(G.at(-1).d)));
     }
     if (!out.length) return "";
     return `<section class="card ai-board"><div class="bd-h"><b>AI 투자 아이디어, 숫자로 확인하기</b><span>매출이 늘고, 그 돈이 투자로 이어지고, GPU가 모자라야 AI 투자가 계속됩니다. 줄을 누르면 해당 그래프로 갑니다.</span></div><div class="ck">${out.join("")}</div></section>`;
@@ -825,6 +825,7 @@
     drawRamp(d.ramp);
     if ($("#aiQ")) $("#aiQ").innerHTML = quarterFig(rv.quarterly, width($("#aiQ")));
     if ($("#aiRank")) $("#aiRank").innerHTML = rankChart(or.rank_chart, width($("#aiRank")));
+    stampAll(d, rv, or, vc, AM);
     bindTip(box);
     if (!box._aim) { box._aim = true;
       box.addEventListener("toggle", (e) => {
@@ -843,6 +844,27 @@
       const b = e.target.closest("[data-aim]"); if (b) return modelPop(b.dataset.aim, b.dataset.k);
       const c = e.target.closest("[data-aco]"); if (c) companyPop(c.dataset.aco);
     }); }
+  }
+
+  // 그래프마다 자료 기준일과 수집 시각을 적는다. 기준일은 그 그래프가 실제로 그린 마지막 값의 날짜다.
+  function stampAll(d, rv, or, vc, AM) {
+    const got = (k) => ((d.sources || {})[k] || {}).fetched_at, full = (a) => (a || []).filter((w) => !w.partial).at(-1), RW = ((d.ramp || {}).weeks || []).at(-1), OR = "OpenRouter";
+    const co = AM ? AM.co.map((r) => `${r.c} ${V.day(new Date(r.t).toISOString())}`).join(", ") : "";
+    for (const id of ["aiArr", "aiSlope", "aiRev"]) V.asof(id, co, got("revenue"), "Epoch AI, 기사");
+    const Q = (((rv.quarterly || {}).combined || []).at(-1) || {}).q;
+    if (Q) V.asof("aiQ", V.qtr(Q), got("revenue"), "SEC 공시, 기사");
+    if (RW) {
+      for (const id of ["aiRampP", "aiRamp"]) V.asof(id, `${V.day(RW.s)}~${V.day(RW.e).slice(5)}`, got("ramp"), "Ramp");
+      const P = (d.ramp.prices || []).at(-1), A = (d.ramp.adoption || []).at(-1);
+      if (P) V.asof("aiRampPx", V.day(P.d), got("ramp"), "Ramp"); if (A) V.asof("aiRampAd", `${A.m.replace("-", "년 ")}월`, got("ramp"), "Ramp");
+    }
+    const tw = full(or.weeks), oe = full(or.open_est), pw = (or.open_est || []).at(-1), rk = full((or.rank_chart || {}).weeks), wl = ((((or.spend || {}).official) || {}).weeks || []).at(-1), vd = ((vc || {}).history || []).at(-1);
+    if (tw) for (const id of ["aiTokP", "aiTokF"]) V.asof(id, V.wk(tw.week), got("openrouter"), OR);
+    if (rk) V.asof("aiRank", V.wk(rk.week), got("openrouter"), OR);
+    if (wl) V.asof("aiWal", V.wk(wl.week), "", `${OR}${(Date.now() - Date.parse(wl.week)) / 864e5 > 21 ? " · 그 뒤로 새 자료 없음" : ""}`);
+    if (oe) V.asof("aiWeek", V.wk(oe.week), got("openrouter"), `토큰 ${OR}, 돈 Vercel`);
+    if (pw && vd) V.asof("aiOpen", `토큰 ${V.day(pw.week)} 주${pw.partial ? "(진행 중)" : ""}, 돈 ${V.day(vd.day)}`, got("openrouter"), `${OR}, Vercel`);
+    const si = ((d.silicon || {}).history || []).at(-1); if (si) V.asof("aiPrice", V.day(si.date), got("silicon"), "Silicon Data");
   }
 
   // ---------- 모델 팝업: 누른 모델의 토큰 비중(OpenRouter 주간)·토큰/지출 비중(Vercel 매일) 추이 (2026-11-02 사용자 요청)

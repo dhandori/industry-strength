@@ -340,6 +340,12 @@
     if (cShow.length) $("#inCap").innerHTML = barChart(cCats, W($("#inCap")), { line: cShow.map((t) => c4map[t.q]), lineDash: "5 3", fmt: bnAx, aria: "빅테크 5사 분기 설비투자", sparse: true });
     if ($("#inSpend")) $("#inSpend").innerHTML = barChart(sCats, W($("#inSpend")), { line: ma(sw.map((h) => h.usd), 4), fmt: (v) => !v ? "0" : v >= 1e8 ? `${+(v / 1e8).toFixed(2)}억` : `${Math.round(v / 1e4).toLocaleString("ko-KR")}만`, aria: "OpenRouter 주간 지출 추정", H: 220 });
     gpuDraw(d);
+    // 그래프마다 자료 기준일과 수집 시각
+    const got = (k) => ((d.sources || {})[k] || {}).fetched_at, gd = (d.gpu?.days || []).at(-1)?.d;
+    if (cLast) { const f = CO.map(([k]) => cx.companies?.[k]?.[cLast.q]?.filed).filter(Boolean).sort().at(-1); for (const id of ["inCapN", "inCap"]) V.asof(id, `${V.qtr(cLast.q)}${f ? `, 마지막 공시 ${V.day(f)}` : ""}`, got("capex"), "SEC"); }
+    if (tw.length) V.asof("inTok", `${V.day(tw.at(-1).week)} 주${tw.at(-1).partial ? "(진행 중)" : ""}`, got("tokens"), "OpenRouter");
+    if (sw.length) V.asof("inSpend", V.wk(sw.at(-1).week), got("spend"), "OpenRouter");
+    if (gd) { V.asof("gpSrc", V.day(gd), got("gpu"), "Vast, Shadeform, AWS, Azure, RunPod"); for (const id of ["gpQty", "gpAll"]) V.asof(id, V.day(gd), got("gpu"), "Vast"); }
     box.querySelector('[data-more="infra"]')?.addEventListener("toggle", (e) => { if (e.target.open === !!st.more) return; st.more = e.target.open; render(); });
     box.querySelectorAll("[data-tlog]").forEach((el) => el.addEventListener("click", () => { st.tlog = !st.tlog; render(); }));
     box.querySelectorAll("[data-cr]").forEach((el) => el.addEventListener("click", () => { st.crange = el.dataset.cr; render(); }));

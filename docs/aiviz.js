@@ -98,5 +98,14 @@
     };
     return `<div class="av-ps" style="grid-template-columns:repeat(${nc},minmax(0,1fr))">${list.map(one).join("")}</div>`;
   }
-  window.__aiviz = { fig, fit, panels, how, read, chg };
+  /* 기준일 줄: 그래프 바로 위 같은 자리에 '언제 자료인지'와 '언제 받아 왔는지'를 적는다(2026-12-22 사용자 요청) */
+  const day = (x) => String(x || "").slice(0, 10).replace(/-/g, ".");                       // 2026-12-18 → 2026.12.18
+  const wk = (x) => `${day(x)}~${new Date(Date.parse(x) + 6 * 864e5).toISOString().slice(5, 10).replace("-", ".")}`;   // 월요일 → 월~일
+  const qtr = (q) => `${q.slice(0, 4)}년 ${q.slice(-1)}분기(${q.slice(-1) * 3 - 2}~${q.slice(-1) * 3}월)`;
+  function asof(id, basis, got, src) {
+    const el = document.getElementById(id); if (!el || !basis) return;
+    if (el.previousElementSibling && el.previousElementSibling.classList.contains("av-asof")) el.previousElementSibling.remove();
+    el.insertAdjacentHTML("beforebegin", `<p class="av-asof"><b>자료 기준 ${basis}</b><span>${[got ? `${day(got)}${String(got).slice(10, 16)} KST 수집` : "", src ? `출처 ${src}` : ""].filter(Boolean).join(" · ")}</span></p>`);
+  }
+  window.__aiviz = { fig, fit, panels, how, read, chg, asof, day, wk, qtr };
 })();
