@@ -6,6 +6,7 @@
 - 토큰 점유율: OpenRouter 순위 화면이 쓰는 자료. 주 단위(월요일 00:00 UTC = 09:00 KST 마감).
   오픈웨이트 여부는 OpenRouter 모델 목록의 hugging_face_id(가중치 공개 저장소)가 있는지로 판정.
 - 토큰 vs 지출: Vercel AI Gateway 순위 화면에 박힌 하루 단위 상위 10개 모델 비중.
+- 회사별 지출: Vercel AI Gateway 연구소별 순위 화면(/leaderboards/labs)의 하루 단위 회사별 지출·토큰 비중(합 100%).
 - 토큰 가격 지수: Silicon Data 상품 페이지에 공개된 세 지수(전체 SDLLMTK·오픈웨이트·클로즈드)의 최근 7일 일별 값.
   정식 자료는 유료라 페이지 값을 날짜별로 쌓는다(silicon.history).
 - 뉴스: 구글 뉴스 검색(RSS)에서 'run rate·annualized revenue·분기 매출' 기사 제목의 금액을 읽는다.
@@ -917,6 +918,26 @@ def silicon(prev):
     return {"history": rows, "asof": asof, "url": SD_URL}
 
 
+VC_LABS_URL = "https://vercel.com/ai-gateway/leaderboards/labs"
+
+
+def vercel_labs(prev_history=None):
+    """회사(연구소)별 하루 지출·토큰 비중(2026-12-22 사용자 요청: 회사별 지출 비중 누적 그래프).
+    페이지에는 2025-10-01부터의 하루 값이 박혀 있다. 지난 기록에 덮어 쌓고, 0.05% 미만은 버린다(합에는 남은 회사가 '기타'로 잡힘)."""
+    s = get(VC_LABS_URL).decode("utf-8", "ignore").replace('\\"', '"')
+    hist = {h["day"]: h for h in (prev_history or []) if isinstance(h, dict) and h.get("day")}
+    got = 0
+    for m in re.finditer(r'\{"day":"(\d{4}-\d\d-\d\d)T[^"]*","metric":"(tokens|cost)","chef_values":(\[\[.*?\]\])\}', s):
+        vals = {k: round(p, 2) for k, p in json.loads(m.group(3)) if isinstance(p, (int, float)) and p >= 0.05}
+        if not vals:
+            continue
+        hist.setdefault(m.group(1), {"day": m.group(1)})[m.group(2)] = vals
+        got += 1
+    if not got:
+        raise RuntimeError("vercel_labs: 회사별 비중을 찾지 못함")
+    return {"history": [hist[d] for d in sorted(hist)][-1100:], "url": VC_LABS_URL}
+
+
 def vercel(open_names, prev_history=None, prev_models=None):
     s = get("https://vercel.com/ai-gateway/leaderboards").decode("utf-8", "ignore").replace('\\"', '"')
     days = {}
@@ -1017,6 +1038,14 @@ def main():
         print(f"vercel: 실패 {type(e).__name__}: {e}")
         data["vercel"] = prev.get("vercel")
         data["sources"]["vercel"] = {**(prev.get("sources", {}).get("vercel") or {}), "ok": False, "error": type(e).__name__}
+
+    try:
+        data["vercel_labs"] = vercel_labs((prev.get("vercel_labs") or {}).get("history"))
+        data["sources"]["vercel_labs"] = {"ok": True, "fetched_at": data["updated_at"]}
+    except Exception as e:  # noqa: BLE001
+        print(f"vercel_labs: 실패 {type(e).__name__}: {e}")
+        data["vercel_labs"] = prev.get("vercel_labs")
+        data["sources"]["vercel_labs"] = {**(prev.get("sources", {}).get("vercel_labs") or {}), "ok": False, "error": type(e).__name__}
 
     try:
         data["silicon"] = silicon(prev.get("silicon") or {})

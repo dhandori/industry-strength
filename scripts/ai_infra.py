@@ -16,6 +16,10 @@
   · AWS 스팟: EC2 스팟 가격표(spot.json). 8장짜리 인스턴스 값/8의 지역 중앙값.
   · Azure: 공개 소매가 API. 8장짜리 VM 정가(미국 동부)/8과 스팟가 지역 중앙값/8. 스팟가가 정가와 같으면 스팟이 없는 것으로 본다.
 
+- 빅테크 설비투자 컨센서스(2026-12-22 사용자 요청): 무료로 자동 수집할 곳이 없어(야후·FMP·TradingView는 매출·EPS 추정치만 있다)
+  config/capex_consensus.json 에 회사 가이던스와 기사에 나온 컨센서스를 적어 두고 그대로 옮긴다(consensus 칸).
+  실적 시즌마다 Claude 예약 작업(wamo_claude_bot routines/15_capex_consensus.md)이 기사를 찾아 고친다.
+
 python scripts/ai_infra.py            # 수집 + 저장
 python scripts/ai_infra.py --dry-run  # 저장하지 않고 요약만 출력
 """
@@ -339,6 +343,11 @@ def gpu(prev, today):
     return {"days": [hist[k] for k in sorted(hist)][-1100:], "errors": errs}
 
 
+def consensus():
+    """config/capex_consensus.json 을 그대로 옮긴다(손으로 적는 자료). 회사별 합계와 석 달 전 대비는 화면이 계산한다."""
+    return json.loads((ROOT / "config" / "capex_consensus.json").read_text(encoding="utf-8"))
+
+
 def main():
     dry = "--dry-run" in sys.argv
     prev = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
@@ -357,6 +366,7 @@ def main():
     run("tokens", tokens, prev.get("tokens") or {})
     run("spend", spend, prev.get("spend") or {}, (data.get("tokens") or {}).get("weeks") or [])
     run("capex", capex)
+    run("consensus", consensus)
     run("gpu", gpu, prev.get("gpu") or {}, now.strftime("%Y-%m-%d"))
 
     tw = [w for w in (data.get("tokens") or {}).get("weeks", []) if not w["partial"]]

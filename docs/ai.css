@@ -307,3 +307,19 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .ck-q { font-size: 14px; font-weight: 700; }
 .ck-m > b { font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin-right: 9px; } .ck-m > span { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 @media (max-width: 560px) { .ck-r { grid-template-columns: minmax(0, 1fr) auto; } .ck-m { grid-column: 1 / -1; grid-row: 2; } }
+
+/* 빅테크 설비투자 컨센서스 카드(2026-12-22, infra.js consCard): 가이던스 칸은 줄바꿈해서 표가 옆으로 길어지지 않게 */
+.cs-card .cs-g { white-space: normal; min-width: 220px; font-size: 13px; line-height: 1.5; }
+.cs-card tfoot th { border-top: 2px solid var(--ink-2); text-align: left; }
+.cs-card tfoot th.num { text-align: right; }
+.cs-v { margin: 4px 0 8px; padding-left: 20px; line-height: 1.6; font-size: 14px; }
+@media (max-width: 640px) {
+  .cs-card table, .cs-card tbody, .cs-card tfoot { display: block; }
+  .cs-card thead th:last-child { display: none; }
+  .cs-card tbody tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+  .cs-card tbody td.cs-g { grid-column: 1 / -1; min-width: 0; padding-top: 2px; }
+  .cs-card thead { display: block; } .cs-card thead tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
+  .cs-card tfoot tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
+}
+.vl-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 6px 0 4px; }
+.vl-leg span { display: inline-flex; align-items: center; gap: 5px; }
