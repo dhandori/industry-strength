@@ -1039,6 +1039,12 @@ def main():
         data["vercel"] = prev.get("vercel")
         data["sources"]["vercel"] = {**(prev.get("sources", {}).get("vercel") or {}), "ok": False, "error": type(e).__name__}
 
+    try:  # 소비자 AI 구독 지출(PNC 카드 자료, 손으로 적는 파일. 2026-12-22 사용자 요청)
+        data["consumer_ai"] = json.loads((ROOT / "config" / "consumer_ai.json").read_text(encoding="utf-8"))
+    except Exception as e:  # noqa: BLE001
+        print(f"consumer_ai: 실패 {type(e).__name__}: {e}")
+        data["consumer_ai"] = prev.get("consumer_ai")
+
     try:
         data["vercel_labs"] = vercel_labs((prev.get("vercel_labs") or {}).get("history"))
         data["sources"]["vercel_labs"] = {"ok": True, "fetched_at": data["updated_at"]}

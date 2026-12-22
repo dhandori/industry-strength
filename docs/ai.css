@@ -337,3 +337,8 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
   .cs-card td.cs-y2, .cs-card tfoot th.cs-y2 { grid-column: 1 / -1; text-align: left; }
   .cs-card td.cs-y2::before, .cs-card tfoot th.cs-y2::before { content: attr(data-l) " "; color: var(--muted); font-size: 13px; }
 }
+/* 소비자 AI 구독 지출 (PNC) */
+.ca-v { font-size: 12px; fill: #fff; font-weight: 600; pointer-events: none; }
+.ca-cap { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+.ca-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.ca-bar span { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; }
