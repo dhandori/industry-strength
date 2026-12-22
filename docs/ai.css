@@ -323,3 +323,17 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 }
 .vl-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 6px 0 4px; }
 .vl-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.cs-sl { font-size: 14px; line-height: 1.6; margin: 4px 0 8px; }
+.cs-sig td:first-child { white-space: nowrap; font-weight: 600; }
+.cs-sig .cs-s { white-space: nowrap; text-align: center; }
+.cs-sig .cs-s.warn b { color: #b7791f; }
+@media (max-width: 640px) {
+  .cs-sig, .cs-sig tbody { display: block; } .cs-sig thead { display: none; }
+  .cs-sig tbody tr { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+  .cs-sig td.cs-g { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .cs-card thead th.cs-y2 { display: none; }
+  .cs-card td.cs-y2, .cs-card tfoot th.cs-y2 { grid-column: 1 / -1; text-align: left; }
+  .cs-card td.cs-y2::before, .cs-card tfoot th.cs-y2::before { content: attr(data-l) " "; color: var(--muted); font-size: 13px; }
+}
