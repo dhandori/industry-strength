@@ -247,17 +247,71 @@
       bars: [{ name: "Anthropic", color: "var(--ai-a)", vals: a }, { name: "OpenAI", color: "var(--ai-o)", vals: a.map((v) => 100 - v) }],
       rows: [{ name: "Anthropic", color: "var(--ai-a)", vals: a.map((v) => `${Math.round(v)}%`) }, { name: "OpenAI", color: "var(--ai-o)", vals: a.map((v) => `${100 - Math.round(v)}%`) }] });
   }
-  function walletCard(or) {
-    const off = (or.spend || {}).official, ws = (off && off.weeks) || [];
-    if (ws.length < 3) return "";
+
+  // ---------- 회사별 개발자 지출 비중 (Vercel AI Gateway 연구소별, 매일 · 합 100%. 2026-12-22 사용자 요청)
+  const VL = [["anthropic", "Anthropic", "var(--ai-a)"], ["openai", "OpenAI", "var(--ai-o)"], ["google", "Google", "var(--ai-g)"], ["spacexai", "xAI", "var(--ai-x)"],
+    ["zai", "Zhipu", "var(--ai-open)"], ["moonshotai", "Moonshot", "var(--ai-cost)"], ["deepseek", "DeepSeek", "var(--ai-d)"], ["_", "기타", "var(--ai-other)"]];
+  function vlWeeks(vl) {     // 마지막 날부터 7일씩 끊어 평균(맨 앞 묶음은 7일이 안 되면 버림)
+    const H = ((vl && vl.history) || []).filter((h) => h.cost), out = [];
+    for (let e = H.length; e - 7 >= 0; e -= 7) {
+      const ds = H.slice(e - 7, e), v = {};
+      for (const [k] of VL) v[k] = 0;
+      for (const h of ds) { let known = 0; for (const [k] of VL) if (k !== "_" && h.cost[k]) { v[k] += h.cost[k]; known += h.cost[k]; } v._ += Math.max(0, 100 - known); }
+      for (const [k] of VL) v[k] /= ds.length;
+      out.unshift({ s: ds[0].day, e: ds.at(-1).day, v });
+    }
+    return out;
+  }
+  function vlFig(vl, W) {
+    const R = vlWeeks(vl); if (R.length < 4) return "";
+    const L = Math.max(34, Math.min(44, W * 0.08)), T = 8, H = Math.round(Math.max(150, Math.min(230, W * 0.3))), B = T + H, n = R.length;
+    const X = (i) => L + (W - L - 4) * (n === 1 ? 0 : i / (n - 1)), Y = (v) => T + (1 - v / 100) * H;
+    let g = "", base = R.map(() => 0);
+    for (const [k, , c] of VL) {
+      const top = R.map((r, i) => base[i] + r.v[k]);
+      const pts = top.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).concat(base.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).reverse());
+      g += `<polygon points="${pts.join(" ")}" fill="${c}" stroke="var(--surface)" stroke-width=".6"/>`;
+      base = top;
+    }
+    for (const f of [0, 25, 50, 75, 100]) g += `<line x1="${L}" x2="${W - 4}" y1="${Y(f)}" y2="${Y(f)}" class="ai-grid" style="stroke-opacity:.35"/><text x="${L - 6}" y="${Y(f) + 4}" text-anchor="end" class="ai-tk">${f}%</text>`;
+    const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(W / 95))));
+    for (let i = n - 1; i >= 0; i -= step) g += `<text x="${X(i).toFixed(1)}" y="${B + 16}" text-anchor="${i === n - 1 ? "end" : "middle"}" class="ai-tk">${ymd(R[i].e)}</text>`;
+    const leg = VL.map(([, nm, c]) => `<span><i class="ai-dot" style="background:${c}"></i>${nm}</span>`).join("");
+    return `<div class="vl-leg">${leg}</div><svg viewBox="0 0 ${W} ${B + 22}" width="100%" role="img" aria-label="Vercel AI Gateway 회사별 지출 비중, 주간 평균">${g}</svg>`;
+  }
+  function vlSum(vl) {
+    const R = vlWeeks(vl); if (R.length < 5) return null;
+    const L = R.at(-1), M = R.at(-5), Y = R.length > 52 ? R.at(-53) : R[0];
+    const rows = VL.map(([k, nm, c]) => ({ k, nm, c, now: L.v[k], m4: M.v[k], y: Y.v[k] }));
+    return { L, M, Y, rows, R };
+  }
+  function vlBlock(vl) {
+    const S = vlSum(vl); if (!S) return "";
+    const a = S.rows[0], o = S.rows[1], pk = S.R.reduce((m, r) => (r.v.anthropic > m.v.anthropic ? r : m), S.R[0]);
+    const ch = S.rows.filter((r) => r.k !== "_" && r.k !== "anthropic").sort((p, q) => (q.now - q.m4) - (p.now - p.m4))[0];
+    const tbl = S.rows.map((r) => `<tr><td><span class="ai-dot" style="background:${r.c}"></span>${r.nm}</td><td class="num"><b>${pct(r.now, 1)}</b></td><td class="num">${pct(r.m4, 1)}</td><td class="num">${pct(r.y, 1)}</td></tr>`).join("");
+    const ylab = S.R.length > 52 ? "1년 전" : `${md(S.Y.e)} 주`;
+    return `${lead(`${md(S.L.s)}~${md(S.L.e)} 개발자 지출은 <b>Anthropic ${Math.round(a.now)}%</b>, <b>OpenAI ${Math.round(o.now)}%</b>였습니다. Anthropic 몫은 ${md(pk.e)} 주의 ${Math.round(pk.v.anthropic)}%가 가장 컸습니다.`)}
+      ${V.how("Vercel AI Gateway를 거쳐 개발자가 AI 회사에 낸 돈을 회사별로 나눴습니다. 한 주 평균이고, 모든 회사를 더하면 100%입니다. 아래쪽 주황이 얇아질수록 Anthropic 몫이 다른 회사로 넘어가고 있습니다.")}
+      <div id="aiVcLab"></div>
+      ${V.read(`4주 전보다 Anthropic은 ${V.chg(a.now - a.m4)}, OpenAI는 ${V.chg(o.now - o.m4)}입니다.${ch && ch.now - ch.m4 > 0.5 ? ` 가장 많이 늘어난 곳은 ${ch.nm}(${V.chg(ch.now - ch.m4)})입니다.` : ""}`, "Anthropic이 아직 가장 많이 받지만, 중국 모델(Zhipu, Moonshot, DeepSeek)처럼 값싼 모델이 늘면 Anthropic과 OpenAI가 값을 내리라는 압박을 받습니다. 다만 Vercel 한 곳에서 API로 쓴 돈만 센 것이라 회사 전체 매출과는 다릅니다.")}
+      ${more("vl", "자세히 보기 · 회사별 비중 표", `<div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>회사</th><th class="num">최근 1주</th><th class="num">4주 전</th><th class="num">${ylab}</th></tr></thead><tbody>${tbl}</tbody></table></div>
+      <p class="foot-note">자료: <a href="https://vercel.com/ai-gateway/leaderboards/labs" target="_blank" rel="noopener">Vercel AI Gateway 연구소별 순위</a>(매일, 2025년 10월부터). xAI는 Vercel에 'spacexai'로 나옵니다. 0.05%가 안 되는 회사와 표에 없는 회사는 기타에 넣었습니다.</p>`)}`;
+  }
+
+  function walletCard(or, vl) {
+    const off = (or.spend || {}).official, ws = (off && off.weeks) || [], vb = vlBlock(vl);
+    if (ws.length < 3) return vb ? `<section class="card ai-o-wal"><div class="card-head wrap"><h2>개발자 돈은 누가 받나 <span class="sub">Vercel 회사별 지출 비중 · 주간</span></h2></div>${vb}</section>` : "";
     const L = ws.at(-1), aL = walA(L), B = ws.at(-5) || ws[0], stale = (Date.now() - Date.parse(L.week)) / 864e5 > 21;
     const pk = ws.reduce((m, w) => (walA(w) < walA(m) ? w : m), ws[0]);
     const g = (off.groups || []).filter((x) => L[x.k]).sort((p, q) => L[q.k] - L[p.k]);
     const tbl = g.map((x) => `<tr><td><span class="ai-dot" style="background:${walCol(x.k)}"></span>${esc(x.name)}</td><td class="num"><b>${pct(L[x.k], 0)}</b></td><td class="num">${pct(B[x.k] || 0, 0)}</td></tr>`).join("");
     return `<section class="card ai-o-wal">
-      <div class="card-head wrap"><h2>개발자 돈은 둘 중 누가 더 받나 <span class="sub">OpenRouter 지출 점유율 · Anthropic과 OpenAI만 비교</span></h2></div>
+      <div class="card-head wrap"><h2>개발자 돈은 누가 받나 <span class="sub">Vercel 회사별 지출 비중 · OpenRouter 두 회사 비교</span></h2></div>
+      ${vb}
+      ${vb ? `<h3 class="ai-h3">Anthropic과 OpenAI만 비교하면 <span class="sub">OpenRouter 지출 점유율</span></h3>` : ""}
       ${lead(`${md(L.week)} 주 개발자 지출은 <b>Anthropic ${Math.round(aL)}%</b>, <b>OpenAI ${Math.round(100 - aL)}%</b>였습니다.`)}
-      ${stale ? `<div class="ai-warn">OpenRouter가 이 자료를 ${md(L.week)} 주 뒤로 새로 내지 않아 그래프도 거기서 멈춰 있습니다. 최근 흐름은 위 기업 지출 그래프로 확인하는 편이 낫습니다.</div>` : ""}
+      ${stale ? `<div class="ai-warn">OpenRouter가 이 자료를 ${md(L.week)} 주 뒤로 새로 내지 않아 그래프도 거기서 멈춰 있습니다. 최근 흐름은 위 Vercel 그래프로 확인하는 편이 낫습니다.</div>` : ""}
       ${V.how("막대 하나가 한 주이고, 두 회사에 쓴 돈만 더해 100%로 놓았습니다. 주황이 위아래로 넓어지면 Anthropic 몫이 늘고 있습니다.")}
       <div id="aiWal"></div>
       ${V.read(`OpenAI 몫은 ${md(pk.week)} 주에 ${Math.round(100 - walA(pk))}%로 가장 컸고, 마지막 자료에서는 ${Math.round(100 - aL)}%입니다.`, "개발자는 새 모델이 나오면 곧바로 갈아탑니다. 그래서 이 비율은 회사 매출보다 먼저 움직이지만, 중개 서비스 한 곳의 자료라 이것만 보고 승패를 가리기는 어렵습니다.")}
@@ -660,7 +714,7 @@
     const d = st.data, box = $("#aiBody");
     if (!d) return;
     const src = d.sources || {};
-    const bad = Object.entries(src).filter(([, v]) => !v.ok).map(([k]) => ({ revenue: "매출", openrouter: "OpenRouter", vercel: "Vercel", news: "뉴스", sec: "SEC 상장 서류", silicon: "Silicon Data" }[k] || k));
+    const bad = Object.entries(src).filter(([, v]) => !v.ok).map(([k]) => ({ revenue: "매출", openrouter: "OpenRouter", vercel: "Vercel", vercel_labs: "Vercel 회사별", news: "뉴스", sec: "SEC 상장 서류", silicon: "Silicon Data" }[k] || k));
     $("#aiMeta").innerHTML = `갱신 ${esc(d.updated_at)} · 매일 09:20·18:20 KST 자동 수집 · <button type="button" class="lnk" data-aigl>용어 풀이 ↓</button>${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}`;
     const rv0 = d.revenue || { companies: {}, others: [] }, or = d.openrouter || {}, vc = d.vercel || null;
     // 상장 서류에 런레이트 금액이 실리면 그 회사 선의 마지막 점으로 넣는다(회사 공시라 가장 믿을 만함)
@@ -782,7 +836,7 @@
       ${quarterCard(rv.quarterly, d.warnings, rv)}
       ${d.ramp ? rampCard(d.ramp) : ""}
       ${tokCard(or)}
-      ${walletCard(or)}
+      ${walletCard(or, d.vercel_labs)}
       ${rcHtml}
       <section class="card ai-o-oc">
         <div class="card-head wrap"><h2>싼 모델로 옮겨 가고 있나 <span class="sub">오픈웨이트 모델 비중 · 주간</span></h2></div>
@@ -826,6 +880,7 @@
     $("#aiWeek").innerHTML = openFig(or, vc, width($("#aiWeek")), "week");
     if ($("#aiPrice")) $("#aiPrice").innerHTML = pricePanels(d.silicon, width($("#aiPrice")));
     if ($("#aiWal")) $("#aiWal").innerHTML = walletFig(or, width($("#aiWal")));
+    if ($("#aiVcLab")) $("#aiVcLab").innerHTML = vlFig(d.vercel_labs, width($("#aiVcLab")));
     if ($("#aiTokP")) { $("#aiTokP").innerHTML = tokPanels(or, width($("#aiTokP"))); $("#aiTokF").innerHTML = tokFig(or, width($("#aiTokF"))); }
     drawRamp(d.ramp);
     if ($("#aiQ")) $("#aiQ").innerHTML = quarterFig(rv.quarterly, width($("#aiQ")));
@@ -866,6 +921,7 @@
     const tw = full(or.weeks), oe = full(or.open_est), pw = (or.open_est || []).at(-1), rk = full((or.rank_chart || {}).weeks), wl = ((((or.spend || {}).official) || {}).weeks || []).at(-1), vd = ((vc || {}).history || []).at(-1);
     if (tw) for (const id of ["aiTokP", "aiTokF"]) V.asof(id, V.wk(tw.week), got("openrouter"), OR);
     if (rk) V.asof("aiRank", V.wk(rk.week), got("openrouter"), OR);
+    const vld = (((d.vercel_labs || {}).history) || []).at(-1); if (vld) V.asof("aiVcLab", V.day(vld.day), got("vercel_labs"), "Vercel AI Gateway");
     if (wl) V.asof("aiWal", V.wk(wl.week), "", `${OR}${(Date.now() - Date.parse(wl.week)) / 864e5 > 21 ? " · 그 뒤로 새 자료 없음" : ""}`);
     if (oe) V.asof("aiWeek", V.wk(oe.week), got("openrouter"), `토큰 ${OR}, 돈 Vercel`);
     if (pw && vd) V.asof("aiOpen", `토큰 ${V.day(pw.week)} 주${pw.partial ? "(진행 중)" : ""}, 돈 ${V.day(vd.day)}`, got("openrouter"), `${OR}, Vercel`);

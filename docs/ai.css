@@ -321,3 +321,5 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
   .cs-card thead { display: block; } .cs-card thead tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
   .cs-card tfoot tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
 }
+.vl-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 6px 0 4px; }
+.vl-leg span { display: inline-flex; align-items: center; gap: 5px; }
