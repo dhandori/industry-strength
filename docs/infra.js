@@ -179,9 +179,9 @@
     const pc = chgAvg(vp, 30), qc = chgAvg(vq, 30);
     let lead = "";
     if (pc) {
-      const pTxt = Math.abs(pc.pct) < 3 ? `30일 전(${hr(pc.then)})과 거의 같습니다` : `30일 전 ${hr(pc.then)}보다 <b class="${pc.pct >= 0 ? "up" : "down"}">${sgn(pc.pct, 1)}%</b> ${pc.pct >= 0 ? "올랐습니다" : "내렸습니다"}`;
+      const pTxt = Math.abs(pc.pct) < 3 ? `30일 전(${hr(pc.then)})과 거의 같습니다` : `30일 전 ${hr(pc.then)}보다 <b class="${pc.pct >= 0 ? "up" : "down"}">${Math.abs(pc.pct).toFixed(1)}%</b> ${pc.pct >= 0 ? "올랐습니다" : "내렸습니다"}`;
       lead = `${k} 시장가(Vast 중앙값, 최근 7일 평균)는 <b>${hr(pc.now)}</b>로 ${pTxt}.`;
-      if (qc) lead += ` 같은 기간 빌릴 수 있는 ${k}는 하루 평균 ${Math.round(qc.now).toLocaleString()}장으로 ${Math.abs(qc.pct) < 5 ? "거의 그대로입니다" : `<b class="${qc.pct >= 0 ? "up" : "down"}">${sgn(qc.pct, 0)}%</b> ${qc.pct >= 0 ? "늘었습니다" : "줄었습니다"}`}.`;
+      if (qc) lead += ` 같은 기간 빌릴 수 있는 ${k}은 하루 평균 ${Math.round(qc.now).toLocaleString()}장으로 ${Math.abs(qc.pct) < 5 ? "거의 그대로입니다" : `<b class="${qc.pct >= 0 ? "up" : "down"}">${Math.abs(qc.pct).toFixed(0)}%</b> ${qc.pct >= 0 ? "늘었습니다" : "줄었습니다"}`}.`;
       if (qc && pc.pct >= 3 && qc.pct <= -5) lead += " 값이 오르는데 물량은 줄고 있어서 공급이 빠듯해지는 쪽으로 기울었습니다.";
       else if (qc && pc.pct <= -3 && qc.pct >= 5) lead += " 값이 내리는데 물량은 늘고 있어서 공급이 넉넉해지는 쪽으로 기울었습니다.";
     }
@@ -204,7 +204,7 @@
       return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${n}</b><br><small class="muted">${about}${lastD !== gl.d ? ` · ${ymd(lastD)} 값` : ""}</small></td><td class="num"><b>${hr(pts.at(-1).v)}</b></td>${pctTd(chg(pts, 7))}${pctTd(chg(pts, 30))}</tr>`;
     }).join("");
     const sh = gl.shade?.[k];
-    const shTxt = sh?.clouds ? `Shadeform에 ${k}를 올린 클라우드 ${sh.clouds}곳 가운데 지금 바로 빌릴 수 있는 곳은 <b>${sh.avail}곳</b>입니다${sh.low ? `. 그중 가장 싼 값은 ${hr(sh.low)}입니다` : ""}.` : "";
+    const shTxt = sh?.clouds ? `Shadeform에 ${k}을 올린 클라우드 ${sh.clouds}곳 가운데 지금 바로 빌릴 수 있는 곳은 <b>${sh.avail}곳</b>입니다${sh.low ? `. 그중 가장 싼 값은 ${hr(sh.low)}입니다` : ""}.` : "";
     const gRows = GPU.slice().reverse().map(([g, c]) => {
       const v = gl.vast?.[g] || {};
       return `<tr><td><span class="ai-dot" style="background:${c}"></span><b>${g}</b></td><td class="num"><b>${hr(v.med)}</b><br><small class="muted">${v.p25 ? `${hr(v.p25)} ~ ${hr(v.p75)}` : ""}</small></td><td class="num muted">${v.gpus ? v.gpus.toLocaleString() + "장" : "매물 없음"}</td>${pctTd(chg(ser(SRC[0][4], g), 30))}</tr>`;
