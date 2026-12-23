@@ -87,7 +87,7 @@
   const slotsOf = (v) => SCHED[v][market()] || SCHED[v].all || [];
   function text(v) {
     const L = SCHED[v].srcJP && market() === "JP" ? last[v + "JP"] : last[v], nx = nextRun(slotsOf(v));
-    const a = L === undefined ? "갱신 …" : L ? `갱신 ${L.dateOnly ? kstLabel(L.t, false) : kstLabel(L.t)}` : "갱신 확인 못 함";
+    const a = L === undefined ? "갱신 …" : L ? `갱신 ${L.dateOnly ? kstLabel(L.t, false) : kstLabel(L.t)}` : "갱신 시각 확인 안 됨";
     const b = nx ? `다음 ${kstLabel(nx)}` : "";
     return [a, b];
   }
@@ -106,7 +106,7 @@
       if (!el) { el = document.createElement("span"); el.className = "vt-time"; b.appendChild(el); }
       const [a, n] = text(v);
       el.innerHTML = `<span>${a}</span><span>${n}</span>`;
-      b.title = `${a} · ${n}\n예약: ${SCHED[v].note} (한국 시간, 휴장일엔 하루 밀림)`;
+      b.title = `${a} · ${n}\n예약: ${SCHED[v].note} (한국 시간, 휴장일에는 하루 늦춰짐)`;
     });
     const on = nav.querySelector("button[aria-selected=true]");
     const v = on && on.dataset.view;

@@ -20,7 +20,7 @@ ITEMS = [
     ("shelter", "주거비", "CUSR0000SAH1", "svc", False),
     ("oer", "자가주거비(OER)", "CUSR0000SEHC", "svc", False),
     ("rent", "월세", "CUSR0000SEHA", "svc", False),
-    ("svc_x_shelter", "주거 뺀 서비스", "CUSR0000SASL2RS", "svc", False),
+    ("svc_x_shelter", "주거 제외 서비스", "CUSR0000SASL2RS", "svc", False),
     ("med_svc", "의료 서비스", "CUSR0000SAM2", "svc", False),
     ("trans_svc", "운송 서비스(자동차 보험·정비 포함)", "CUSR0000SAS4", "svc", False),
     ("airfare", "항공료", "CUSR0000SETG01", "svc", True),
@@ -33,8 +33,8 @@ ITEMS = [
 HEAD = ("headline", "헤드라인 CPI", "CPIAUCSL")
 # 연준 지속성 지표: (키, 이름, 1개월 연율 시리즈, 전년 대비 시리즈)
 FED = [
-    ("sticky", "경직 물가 근원(애틀랜타 연준)", "CORESTICKM158SFRBATL", "CORESTICKM159SFRBATL"),
-    ("sticky_xs", "경직 물가 근원·주거 제외", "STICKCPIXSHLTRM158SFRBATL", "STICKCPIXSHLTRM159SFRBATL"),
+    ("sticky", "경직성 근원 CPI(애틀랜타 연준)", "CORESTICKM158SFRBATL", "CORESTICKM159SFRBATL"),
+    ("sticky_xs", "경직성 근원 CPI(주거 제외)", "STICKCPIXSHLTRM158SFRBATL", "STICKCPIXSHLTRM159SFRBATL"),
     ("median", "중위 CPI(클리블랜드 연준)", "MEDCPIM158SFRBCLE", "MEDCPIM159SFRBCLE"),
     ("trimmed", "절사평균 CPI(클리블랜드 연준)", "TRMMEANCPIM158SFRBCLE", "TRMMEANCPIM159SFRBCLE"),
 ]
@@ -144,38 +144,38 @@ def analyze(fred):
         checks.append({"t": t, "on": bool(on), "v": v, "why": why})
 
     c3, c6 = official["core_ann3"], official["core_ann6"]
-    chk("근원이 3개월 이상 연속 0.3% 넘게 올랐다", streak >= 3, f"{streak}개월 연속", "한 달은 우연일 수 있지만 석 달 연속이면 추세로 봅니다. 매달 0.3%씩 1년 내내 오르면 연 3.7%가 됩니다.")
-    chk("근원 3개월 연율이 6개월 연율보다 높다(가속)", c3 is not None and c6 is not None and c3 > c6 + 0.2, f"3개월 {c3}% · 6개월 {c6}%", "최근 석 달 속도가 반년 속도보다 빠르면 물가가 다시 빨라지고 있습니다.")
+    chk("근원 CPI가 석 달 이상 연속으로 0.3% 이상 올랐는지", streak >= 3, f"{streak}개월 연속" if streak else "이번 달은 0.3% 미만", "한 달은 우연일 수 있지만 석 달 연속이면 추세로 봅니다. 매달 0.3%씩 1년 내내 오르면 연 3.7%가 됩니다.")
+    chk("근원 CPI 상승 속도가 최근 들어 빨라졌는지(3개월 연율이 6개월보다 높은지)", c3 is not None and c6 is not None and c3 > c6 + 0.2, f"3개월 {c3}% · 6개월 {c6}%", "최근 석 달 상승률이 반년 상승률보다 높으면 물가가 다시 빠르게 오르고 있다고 봅니다.")
     sx = by.get("svc_x_shelter", {})
-    chk("주거 뺀 서비스가 연 3.5% 넘게 오른다", (sx.get("ann3") or 0) > 3.5, f"3개월 연율 {sx.get('ann3')}%", "임금과 가장 가깝게 움직이는 항목이라 연준이 가장 끈질긴 물가로 봅니다.")
+    chk("주거 제외 서비스 물가가 연 3.5% 넘게 오르는지", (sx.get("ann3") or 0) > 3.5, f"3개월 연율 {sx.get('ann3')}%", "임금의 영향을 가장 크게 받는 항목이라, 연준이 가장 잡기 어려운 물가로 봅니다.")
     st = fb.get("sticky", {})
-    chk("경직 물가가 전년 대비보다 빠르게 오른다", st.get("m3") is not None and st.get("yoy") is not None and st["m3"] > st["yoy"] + 0.3,
-        f"최근 3개월 연율 {st.get('m3')}% · 전년 대비 {st.get('yoy')}%", "가격을 자주 바꾸지 않는 품목(보험·학비·병원비 등)은 한번 오르면 잘 내려오지 않습니다.")
+    chk("경직성 물가의 최근 상승률이 전년 대비 상승률보다 높은지", st.get("m3") is not None and st.get("yoy") is not None and st["m3"] > st["yoy"] + 0.3,
+        f"최근 3개월 연율 {st.get('m3')}% · 전년 대비 {st.get('yoy')}%", "경직성 물가는 보험료, 학비, 병원비처럼 가격이 자주 바뀌지 않는 품목의 물가입니다. 이런 품목은 한번 오르면 잘 내려오지 않습니다.")
     md = fb.get("median", {})
-    chk("중위 CPI가 연 3%를 넘는다", (md.get("m3") or 0) > 3.0, f"최근 3개월 연율 {md.get('m3')}%", "가운데 품목의 오름폭이라, 일부 품목만 튄 것인지 전체가 오르는 것인지 가려 줍니다.")
+    chk("중위 CPI가 연 3%를 넘는지", (md.get("m3") or 0) > 3.0, f"최근 3개월 연율 {md.get('m3')}%", "품목을 상승률 순으로 늘어놓았을 때 한가운데 있는 품목의 상승률입니다. 일부 품목만 급등했는지, 물가가 전반적으로 오르는지 구분할 때 봅니다.")
     hot_share = round(sum(1 for r in leaf if r["hot"]) / len(leaf) * 100) if leaf else 0
-    chk("평소보다 빨리 오른 항목이 절반을 넘는다(확산)", hot_share > 50, f"{hot_share}%", "많은 항목이 한꺼번에 빨라지면 특정 품목만이 아니라 물가 전체가 오르고 있다고 봅니다.")
+    chk("평소보다 많이 오른 항목이 절반을 넘는지", hot_share > 50, f"{hot_share}%", "여러 항목이 한꺼번에 평소보다 많이 오르면 특정 품목만의 문제가 아니라 물가가 전반적으로 오르고 있다고 봅니다.")
     vol_drv = [r for r in drivers if r["volatile"]]
-    chk("오름을 이끈 항목이 변동성 큰 품목(항공료·중고차·의류)이 아니다", drivers and not vol_drv,
-        ", ".join(r["name"] for r in drivers) or "없음", "튀기 쉬운 품목 때문에 오른 경우는 다음 달 되돌려질 때가 많습니다.")
+    chk("항공료·중고차·의류처럼 원래 등락이 큰 품목이 아닌 다른 항목이 물가를 끌어올렸는지", drivers and not vol_drv,
+        ", ".join(r["name"] for r in drivers) or "없음", "등락이 큰 품목 때문에 올랐다면 다음 달에 다시 내려갈 때가 많습니다.")
     score = sum(1 for c in checks if c["on"])
     verdict = ("지속될 위험 큼", "hi") if score >= 5 else ("지켜봐야 함", "mid") if score >= 3 else ("일시적일 가능성", "lo")
 
     # ---------- 한 줄 해설(화면용 문장)
     lines = []
-    moved = lambda v: "그대로였습니다" if abs(v) < 0.05 else f"{abs(v):.1f}% {'올랐습니다' if v > 0 else '내렸습니다'}"
+    moved = lambda v: "변동이 없었습니다" if abs(v) < 0.05 else f"{abs(v):.1f}% {'올랐습니다' if v > 0 else '내렸습니다'}"
     pct2 = lambda v: f"{v:+.2f}%".replace("-0.00%", "0.00%").replace("+0.00%", "0.00%")
     if official["core_mom"] is not None:
-        lines.append(f"근원 CPI는 전월보다 {moved(official['core_mom'])}(직전 달 {official['core_prev']:+.1f}%). "
-                     f"최근 3개월 속도가 1년 동안 이어지면 연 {c3}%입니다.")
+        lines.append(f"근원 CPI는 전월 대비 {moved(official['core_mom'])}(직전 달 {official['core_prev']:+.1f}%). "
+                     f"최근 석 달의 흐름이 1년 내내 이어지면 연 {c3}%가 됩니다.")
     if drivers:
-        lines.append("평소보다 많이 오른 항목은 " + ", ".join(f"{r['name']} {pct2(r['now'])}(평소 {pct2(r['norm'])})" for r in drivers) + "였습니다.")
+        lines.append("평소보다 많이 오른 항목은 " + ", ".join(f"{r['name']}({pct2(r['now'])}, 평소 {pct2(r['norm'])})" for r in drivers) + "입니다.")
     if easing:
-        lines.append("반대로 " + ", ".join(f"{r['name']} {pct2(r['now'])}(평소 {pct2(r['norm'])})" for r in easing) + " 항목은 평소보다 덜 올라 물가 상승을 눌렀습니다.")
+        lines.append("반대로 " + ", ".join(f"{r['name']}({pct2(r['now'])}, 평소 {pct2(r['norm'])})" for r in easing) + " 물가는 평소보다 덜 오르거나 내려서 근원 CPI 상승률을 낮췄습니다.")
     sh = by.get("shelter", {})
     if sh.get("ann3") is not None:
-        lines.append(f"주거비는 3개월 연율 {sh['ann3']}%로, 6개월 연율 {sh['ann6']}%{'보다 빨라졌습니다' if sh['ann3'] > sh['ann6'] + 0.2 else '보다 느려졌습니다' if sh['ann3'] < sh['ann6'] - 0.2 else '와 비슷합니다'}.")
-    lines.append(f"지속성 점검 {len(checks)}가지 가운데 {score}가지가 '오래간다' 쪽이어서 '{verdict[0]}'으로 봅니다.")
+        lines.append(f"주거비 상승률은 최근 석 달 기준 연 {sh['ann3']}%로, 반년 기준({sh['ann6']}%){'보다 높아졌습니다' if sh['ann3'] > sh['ann6'] + 0.2 else '보다 낮아졌습니다' if sh['ann3'] < sh['ann6'] - 0.2 else '과 비슷합니다'}.")
+    lines.append(f"물가 상승이 오래갈지 따져 보는 {len(checks)}가지 조건 가운데 {score}가지가 해당해 '{verdict[0]}'으로 판정했습니다.")
 
     return {"date": last, "months": months, "official": official, "rows": rows, "fed": fed,
             "drivers": [r["key"] for r in drivers], "easing": [r["key"] for r in easing],

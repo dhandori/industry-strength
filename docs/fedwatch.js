@@ -41,7 +41,7 @@
       const exp = r.exp_lo + 0.125;   // 목표 구간 가운데 값 기준 기대 금리
       return `<tr><th scope="row">${short(r.date)}</th>${cells}<td class="fw-exp">${exp.toFixed(2)}%</td></tr>`;
     }).join("");
-    return `<div class="fw-scroll"><table class="fw-t"><thead><tr><th class="fw-c0">회의일</th>${head}<th class="fw-exp">기대<br>금리</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    return `<div class="fw-scroll"><table class="fw-t"><thead><tr><th class="fw-c0">회의일</th>${head}<th class="fw-exp">예상<br>금리</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
 
   function card() {
@@ -50,16 +50,16 @@
     const cmp = j.compare && j.compare[st.cmp];
     const btn = `<span class="mx-mini" role="group" aria-label="비교 기준">${[["prev", "전일 대비"], ["week", "1주 전 대비"]].filter(([k]) => j.compare && j.compare[k]).map(([k, t]) => `<button type="button" data-fwcmp="${k}" aria-pressed="${st.cmp === k}">${t}</button>`).join("")}</span>`;
     const r0 = j.rows[0], hike = Object.entries(r0.probs).filter(([k]) => +k > 0).reduce((a, [, v]) => a + v, 0), cut = Object.entries(r0.probs).filter(([k]) => +k < 0).reduce((a, [, v]) => a + v, 0);
-    const lead = hike >= cut ? `인상 ${hike.toFixed(1)}%` : `인하 ${cut.toFixed(1)}%`;
+    const lead = hike >= cut ? `인상 확률 ${hike.toFixed(1)}%` : `인하 확률 ${cut.toFixed(1)}%`;
     return `<div class="card fw-card" id="fwCard">
       <div class="fw-h"><div><h4>FOMC 회의별 금리 확률 <span class="muted">(CME FedWatch 방식)</span></h4>
-        <div class="fw-sub">선물 ${md(j.asof)} 종가 · 비교 ${cmp ? md(cmp.date) : "–"} · 현재 목표 구간 ${bp(j.range[0])}-${bp(j.range[1])}bp · EFFR ${j.effr.rate.toFixed(2)}%</div></div>
+        <div class="fw-sub">선물 종가 ${md(j.asof)} 기준 · 비교 날짜 ${cmp ? md(cmp.date) : "–"} · 현재 기준금리 ${bp(j.range[0])}-${bp(j.range[1])}bp · 실효금리(EFFR) ${j.effr.rate.toFixed(2)}%</div></div>
         <div class="fw-big"><span>다음 회의 ${mon(r0.date, j.asof)}</span><b>${lead}</b></div></div>
       ${btn}
       ${table(j)}
-      <p class="fw-line"><b>한줄평</b> ${esc(j.headline)}${st.cmp === "week" ? " (한줄평은 늘 전일 대비입니다)" : ""}</p>
-      <p class="foot-note">큰 숫자는 그 회의가 끝난 뒤 정책금리가 각 구간에 있을 확률이고, 괄호는 ${st.cmp === "week" ? "1주(5거래일) 전" : "하루 전"}보다 몇 %p 바뀌었는지입니다. 빨간 칸은 확률이 늘어난 구간, 파란 칸은 줄어든 구간입니다. 굵은 테두리 열이 지금 구간(동결)이고, 그 왼쪽은 인하, 오른쪽은 인상입니다. 기대 금리는 확률로 가중한 구간 가운데 값입니다.
-      CME 사이트는 자동으로 읽을 수 없어서, 30일 연방기금 선물 가격(야후)과 뉴욕 연준 실효금리로 CME와 같은 방식을 직접 계산합니다. 그래서 CME 화면과 1~3%p 어긋날 수 있습니다. 회의가 몰린 먼 달은 거래가 적어 값이 몇 달씩 같게 나오기도 합니다.</p>
+      <p class="fw-line"><b>요약</b> ${esc(j.headline)}${st.cmp === "week" ? " (이 요약은 항상 전일 대비로 씁니다)" : ""}</p>
+      <p class="foot-note">큰 숫자는 회의가 끝났을 때 기준금리가 그 구간에 있을 확률이고, 괄호 안은 ${st.cmp === "week" ? "1주(5거래일) 전" : "하루 전"}보다 몇 %p 변했는지입니다. 확률이 오른 칸은 빨간색, 내린 칸은 파란색으로 칠했습니다. 테두리가 굵은 열이 현재 기준금리(동결)이고, 왼쪽은 인하, 오른쪽은 인상입니다. 예상 금리는 각 구간의 중간값을 확률로 가중 평균했습니다.
+      CME 사이트에서는 자료를 자동으로 받을 수 없어서, 야후의 30일 연방기금 선물 가격과 뉴욕 연준의 실효금리로 CME와 같은 방식으로 직접 계산합니다. 그래서 CME 화면과는 1~3%p 차이가 날 수 있습니다. 회의가 몰린 먼 달은 선물 거래가 적어 몇 달씩 같은 수치가 나오기도 합니다.</p>
     </div>`;
   }
 

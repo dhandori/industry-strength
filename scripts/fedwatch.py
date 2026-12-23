@@ -189,24 +189,24 @@ def headline(cur, prev, asof):
     s = 1 if side(r0, 1) >= side(r0, -1) else -1
     word = "올릴" if s > 0 else "내릴"
     p = side(r0, s)
-    out = f"다음 FOMC({mon(r0['date'])})에서 금리를 {word} 확률은 {p:.1f}%"
+    out = f"연준이 다음 FOMC({mon(r0['date'])})에서 금리를 {word} 확률은 {p:.1f}%"
     p0 = pr.get(r0["date"])
     if p0 is None:
         out += "입니다."
     else:
         dv = p - side(p0, s)
-        out += "로 하루 전과 같습니다." if abs(dv) < 0.5 else f"로 하루 새 {abs(dv):.1f}%p {'올랐습니다' if dv > 0 else '내렸습니다'}."
+        out += "로 하루 전과 거의 같습니다." if abs(dv) < 0.5 else f"로 하루 만에 {abs(dv):.1f}%p {'올랐습니다' if dv > 0 else '떨어졌습니다'}."
     last = cur["rows"][-1]
     pl = pr.get(last["date"])
     if pl and last["date"] != r0["date"]:
         dexp = (last["exp_lo"] - pl["exp_lo"]) * 100
         lm = mon(last["date"])
         if abs(dexp) < 1:
-            out += f" {lm} 회의의 예상 금리는 거의 그대로입니다."
+            out += f" {lm} 회의 뒤 예상 금리는 거의 그대로입니다."
         elif dexp > 0:
-            out += f" {lm} 회의의 예상 금리는 {dexp:.0f}bp 올라 매파 쪽으로 조금 기울었습니다."
+            out += f" {lm} 회의 뒤 예상 금리는 {dexp:.0f}bp 올라, 시장 전망이 조금 더 매파적으로 바뀌었습니다."
         else:
-            out += f" {lm} 회의의 예상 금리는 {abs(dexp):.0f}bp 내려 비둘기파 쪽으로 조금 기울었습니다."
+            out += f" {lm} 회의 뒤 예상 금리는 {abs(dexp):.0f}bp 내려, 시장 전망이 조금 더 비둘기파적으로 바뀌었습니다."
     return out
 
 

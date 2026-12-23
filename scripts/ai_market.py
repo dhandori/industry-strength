@@ -338,8 +338,8 @@ def parse_s1(t):
         d, k, b = _d(m.group(1)), float(m.group(2)), _d(m.group(3))
         if d and d not in q and b in q:
             q[d] = {"q": _q(d), "end": d, "usd": round(q[b]["usd"] * k / 1e6) * 1e6, "kind": "derived",
-                    "where": f"S-1 문구 '{_q(b)}의 {m.group(2)}배'로 계산(금액 칸은 빈칸)"}
-            pending.append({"what": f"{_q(d)} 매출 금액", "note": "서류에 금액 칸이 비어 있어 배수로 계산한 추정치입니다. 수정 S-1에서 확정됩니다."})
+                    "where": f"S-1에 적힌 '{_q(b)}의 {m.group(2)}배'라는 문구로 계산한 추정치(금액 칸은 빈칸)"}
+            pending.append({"what": f"{_q(d)} 매출 금액", "note": "서류의 금액 칸이 비어 있어 배수로 계산한 추정치이고, 수정 S-1에서 확정됩니다."})
     # 4) 런레이트: 'our Run-Rate Revenue was $ as of October 31, 2026' (빈칸) 또는 '$123.4 billion'
     run = None
     for m in re.finditer(r"Run-Rate Revenue was \$ ?(?:([\d,.]+) ?(billion|million))? ?as of ([A-Z][a-z]+ \d{1,2}, \d{4})", t):
@@ -347,7 +347,7 @@ def parse_s1(t):
         if m.group(1):
             run = {"date": d, "usd": _usd(m.group(1), m.group(2))}
             break
-        pending.insert(0, {"what": f"런레이트({d} 기준)", "note": "서류에 금액 칸이 비어 있습니다. 로드쇼 전에 나올 수정 S-1에서 채워질 가능성이 큽니다."})
+        pending.insert(0, {"what": f"런레이트({d} 기준)", "note": "서류의 금액 칸이 비어 있는데, 로드쇼 전에 나올 수정 S-1에서 채워질 가능성이 큽니다."})
         break
     defn = re.search(r"Run-Rate Revenue ?” is an operating metric.{20,500}?multiplied by 1[23]\.(?:.{0,300}?multiplied by 1[23]\.)?", t)
     return {"quarters": sorted(q.values(), key=lambda x: x["end"]), "run_rate": run, "pending": pending,
@@ -550,7 +550,7 @@ def quarterly(rv, prev_q, manual_q):
                 # 분기를 못 읽어도 표에 같은 금액(5% 이내)이 이미 있으면 빠진 게 아니다
                 # (2026-11-18: OpenAI 100억·Anthropic 168억 기사가 확인된 보도 100억·170억으로 이미 표에 있는데 매번 실패로 끝남)
                 if not g.get("quarter") and not any(abs(r["usd"] - g["usd"]) <= 0.05 * g["usd"] for r in rows):
-                    warn.append({"kind": "gap", "msg": f"{co} 분기 실적 보도({g['date']}, {g['usd'] / 1e8:,.0f}억 달러)가 몇 분기인지 못 읽어 분기 실적표에 빠짐: {g['title']}"})
+                    warn.append({"kind": "gap", "msg": f"{co} 분기 실적 보도({g['date']}, {g['usd'] / 1e8:,.0f}억 달러)가 어느 분기 실적인지 읽지 못해 분기 실적표에 넣지 못했습니다: {g['title']}"})
                 elif g["quarter"] in by and abs(by[g["quarter"]]["usd"] - g["usd"]) > 0.1 * g["usd"] and by[g["quarter"]]["src"] == "기사 자동 판독":
                     warn.append({"kind": "check", "msg": f"{co} {g['quarter']} 보도 금액이 엇갈림: {g['usd'] / 1e8:,.0f}억 vs 표 {by[g['quarter']]['usd'] / 1e8:,.0f}억"})
     # 두 회사 합계: 둘 다 있는 분기만(기준이 달라 참고용)
@@ -1109,7 +1109,7 @@ def main():
                 print(f"두 회사 합계 {c['q']}: {c['usd'] / 1e8:,.0f}억 달러 (Anthropic {c['a_share']}%)")
         except Exception as e:  # noqa: BLE001
             print(f"분기 실적표 실패: {type(e).__name__}: {e}")
-            data["warnings"] = [{"kind": "gap", "msg": f"분기 실적표를 만들지 못함({type(e).__name__})"}]
+            data["warnings"] = [{"kind": "gap", "msg": f"분기 실적표를 만들지 못했습니다({type(e).__name__})"}]
             gaps = data["warnings"]
         for w in data.get("warnings") or []:
             print(("::error::" if w["kind"] == "gap" else "::warning::") + w["msg"])

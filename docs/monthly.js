@@ -58,14 +58,14 @@
     const cut = (t) => Math.max(3, Math.round((M.n[t] || items.length) * 0.25));
     const runs = items.map((it) => ({ id: it.id, k: runOf(it.id, now, (r) => r != null && r <= cut(now)) })).filter((x) => x.k >= 2).sort((a, b) => b.k - a.k);
     if (runs.length) lines.push(runs[1] && runs[1].k === runs[0].k
-      ? `${jo(runs[0].id, "과", "와")} ${jo(runs[1].id, "이", "가")} 나란히 ${runs[0].k}개월째 상위 25% 안에 머물러 있습니다.`
+      ? `${jo(runs[0].id, "과", "와")} ${jo(runs[1].id, "이", "가")} 나란히 ${runs[0].k}개월째 상위 25%를 지키고 있습니다.`
       : runs[1] && runs[1].k >= 3
-      ? `상위 25% 안에 가장 오래 머문 산업은 ${jo(runs[0].id, "으로")} ${runs[0].k}개월째이고, ${jo(runs[1].id, "이", "가")} ${runs[1].k}개월째로 뒤를 잇습니다.`
-      : `상위 25% 안에 가장 오래 머문 산업은 ${jo(runs[0].id, "으로")} ${runs[0].k}개월째입니다.`);
+      ? `${jo(runs[0].id, "이", "가")} ${runs[0].k}개월째 상위 25%를 지키고 있고, ${jo(runs[1].id, "이", "가")} ${runs[1].k}개월째로 뒤를 잇습니다.`
+      : `${jo(runs[0].id, "이", "가")} ${runs[0].k}개월째 상위 25%를 지키고 있습니다. 전체 산업 가운데 가장 오래됐습니다.`);
     const mv = items.map((it) => ({ id: it.id, c: at(it.id, now - 1) != null && at(it.id, now) != null ? at(it.id, now - 1) - at(it.id, now) : null })).filter((x) => x.c != null);
     const up = mv.slice().sort((a, b) => b.c - a.c)[0], dn = mv.slice().sort((a, b) => a.c - b.c)[0];
     if (up && dn && up.c > 0 && dn.c < 0)
-      lines.push(`지난달보다 순위가 가장 많이 오른 산업은 ${jo(up.id, "으로")} ${at(up.id, now - 1)}위에서 ${at(up.id, now)}위가 됐고, 가장 많이 내린 산업은 ${jo(dn.id, "으로")} ${at(dn.id, now - 1)}위에서 ${at(dn.id, now)}위까지 밀렸습니다.`);
+      lines.push(`지난달과 비교하면 ${jo(up.id, "이", "가")} ${at(up.id, now - 1)}위에서 ${at(up.id, now)}위로 가장 많이 올랐고, ${jo(dn.id, "이", "가")} ${at(dn.id, now - 1)}위에서 ${at(dn.id, now)}위로 가장 많이 밀렸습니다.`);
     return `<div class="mr-head">${lines.map((l) => `<p>${l}</p>`).join("")}</div>`;
   }
 
@@ -92,7 +92,7 @@
     return `<div class="mr-ctl">
       <div class="mr-picks">${chips || `<span class="mr-none">칸을 누르면 그 산업이 달마다 같은 색으로 칠해지고 구성 종목이 나옵니다.</span>`}
         <button type="button" class="mr-reset">상위 5개 다시 보기</button>${s.picks.length ? `<button type="button" class="mr-clear">색 모두 지우기</button>` : ""}</div>
-      <div class="mr-groups" aria-label="큰 분류별로 칠하기"><span class="mr-lab">분류별로 칠하기</span>${groups.map((g) => `<button type="button" class="mr-g${s.group === g ? " on" : ""}" data-group="${esc(g)}" aria-pressed="${s.group === g}">${esc(g)}</button>`).join("")}</div>
+      <div class="mr-groups" aria-label="대분류별로 칠하기"><span class="mr-lab">분류별로 칠하기</span>${groups.map((g) => `<button type="button" class="mr-g${s.group === g ? " on" : ""}" data-group="${esc(g)}" aria-pressed="${s.group === g}">${esc(g)}</button>`).join("")}</div>
     </div>`;
   }
 
@@ -196,8 +196,8 @@
     const prevScroll = $(".mr-scroll", el);
     const keepLeft = prevScroll && prevScroll.dataset.view === st.view ? prevScroll.scrollLeft : null;
     const how = st.view === "month"
-      ? `세로는 순위, 가로는 달입니다. 같은 색 칸을 오른쪽으로 따라가면 그 산업이 몇 달째 위에 있는지, 언제 아래로 밀려났는지 보입니다. 칸을 누르면 그 산업이 색으로 칠해지고 구성 종목이 나옵니다.`
-      : `산업마다 한 줄에 달별 순위를 적었습니다. 빨간 칸이 길게 이어진 산업이 그동안 상위권을 지킨 산업이고, 파란 칸으로 바뀐 달부터 힘이 빠졌습니다. 산업 이름을 누르면 구성 종목이 나옵니다.`;
+      ? `세로는 순위, 가로는 달입니다. 같은 색 칸을 오른쪽으로 따라가면 그 산업이 몇 달째 상위권을 지켰는지, 언제 밀려났는지 알 수 있습니다. 칸을 누르면 그 산업이 색으로 칠해지고 구성 종목이 나옵니다.`
+      : `산업마다 한 줄에 달별 순위를 적었습니다. 빨간 칸이 길게 이어진 산업은 그동안 상위권을 지켰고, 중간에 파란 칸으로 바뀐 산업은 그달부터 약해졌습니다. 산업 이름을 누르면 구성 종목이 나옵니다.`;
     el.innerHTML = `<p class="mr-how"><b>보는 법</b>${how}</p>` + headline(d, M) + controls(d, s) + members(d, M, s) + (st.view === "month" ? monthTable(d, M, s) : industryTable(d, M, s));
     const sc = $(".mr-scroll", el);
     sc.dataset.view = st.view;

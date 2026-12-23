@@ -17,9 +17,9 @@
 
   // 가격(종합 강도) × 수급(산업끼리 비교한 20일 수급 강도) 판정 4칸
   const J = {
-    dong: { t: "동행 상승", e: "🔥", tag: "수급 동행", c: "up", help: "가격이 강하고(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도), 외국인·기관 20일 수급 강도도 산업 가운데 상위 30%에 듭니다. 추세추종으로는 이 모양이 가장 좋습니다." },
-    itl: { t: "수급 이탈", e: "⚠️", tag: "수급 이탈", c: "warn", help: "가격은 강한데(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도) 외국인·기관은 20일 동안 팔고 있고, 20일 수급 강도가 산업 가운데 하위 30%입니다. 개인 매수만으로 버티면 오름세가 힘을 잃기 쉽습니다." },
-    mae: { t: "매집 의심", e: "👀", tag: "매집 의심", c: "watch", help: "가격은 약한데(종합 강도 40점 이하이거나 하락 추세) 외국인·기관이 꾸준히 사고 있습니다. 20일 수급 강도가 산업 가운데 상위 30%이면서 최근 5일도 순매수했거나, 5일 이상 연속으로 순매수했습니다. 아직 매수 신호는 아니니 가격이 돌아서는지 지켜보는 편이 낫습니다." },
+    dong: { t: "동행 상승", e: "🔥", tag: "수급 동행", c: "up", help: "가격이 강하고(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도), 외국인·기관 20일 수급 강도도 산업 상위 30% 안에 듭니다. 추세추종 관점에서 가장 좋은 상태입니다." },
+    itl: { t: "수급 이탈", e: "⚠️", tag: "수급 이탈", c: "warn", help: "가격은 강한데(종합 강도 60점 이상이면서 상승 추세나 상승 전환 시도) 외국인·기관은 20일 동안 순매도했고, 20일 수급 강도도 산업 하위 30%입니다. 개인 매수만으로 버티는 상승세는 꺾이기 쉽습니다." },
+    mae: { t: "매집 의심", e: "👀", tag: "매집 의심", c: "watch", help: "가격은 약한데(종합 강도 40점 이하이거나 하락 추세) 외국인·기관이 꾸준히 사고 있습니다. 20일 수급 강도가 산업 상위 30%이면서 최근 5일도 순매수했거나, 5일 이상 연속으로 순매수했습니다. 아직 매수 신호는 아니니 가격이 돌아서는지 지켜보는 편이 낫습니다." },
     yak: { t: "동반 약세", e: "❄️", tag: null, c: "down", help: "가격도 약하고(종합 강도 40점 이하이거나 하락 추세) 외국인·기관도 팔고 있어서(20일 수급 강도 산업 하위 30%) 피하는 편이 낫습니다." },
   };
   function judge(i) {
@@ -69,17 +69,17 @@
   function tip(i) {
     const s = i.sup;
     if (!s) return "수급 자료 없음";
-    return `20일 수급 강도 ${pct(s.pct20)} (산업 중 ${i.supRank ?? "–"}위) · 5일 ${pct(s.pct5)} · 20일 외국인 ${won(s.f20)}, 기관 ${won(s.i20)}, 개인 ${won(s.p20)} · 20일 동안 산 종목 ${s.buy20 ?? "–"}%`;
+    return `20일 수급 강도 ${pct(s.pct20)} (산업 중 ${i.supRank ?? "–"}위) · 5일 ${pct(s.pct5)} · 20일 외국인 ${won(s.f20)}, 기관 ${won(s.i20)}, 개인 ${won(s.p20)} · 20일 순매수 종목 ${s.buy20 ?? "–"}%`;
   }
   function cell(i) {
     const s = i.sup;
     if (!s || s.pct20 == null) return `<span class="rsub">–</span>`;
-    return `<div class="sup-cell" title="${esc(tip(i))}"><b class="ret ${cls(s.pct20)}">${pct(s.pct20)}</b><span class="rsub">사는 종목 ${s.buy20 ?? "–"}%</span>${chip(i.supJ, true)}</div>`;
+    return `<div class="sup-cell" title="${esc(tip(i))}"><b class="ret ${cls(s.pct20)}">${pct(s.pct20)}</b><span class="rsub">순매수 종목 ${s.buy20 ?? "–"}%</span>${chip(i.supJ, true)}</div>`;
   }
   function card(i) {
     const s = i.sup;
     if (!s || s.pct20 == null) return "";
-    return `<div class="rc5"><em>수급 20일</em><b class="ret ${cls(s.pct20)}">${pct(s.pct20)}</b><span class="rc-dist">외국인 <b class="ret ${cls(s.f20)}">${won(s.f20)}</b>, 기관 <b class="ret ${cls(s.i20)}">${won(s.i20)}</b>, 사는 종목 ${s.buy20 ?? "–"}%</span>${chip(i.supJ, true)}</div>`;
+    return `<div class="rc5"><em>수급 20일</em><b class="ret ${cls(s.pct20)}">${pct(s.pct20)}</b><span class="rc-dist">외국인 <b class="ret ${cls(s.f20)}">${won(s.f20)}</b>, 기관 <b class="ret ${cls(s.i20)}">${won(s.i20)}</b>, 순매수 종목 ${s.buy20 ?? "–"}%</span>${chip(i.supJ, true)}</div>`;
   }
 
   // ---------- 종목 칸 (RS 강한 종목 표, 상세 창 구성 종목 표)
@@ -121,17 +121,17 @@
     const blk = (it.members || []).filter((m) => m.sup && m.sup.blk && m.sup.blk.length);
     document.getElementById("dSupHead").innerHTML = `
       <div class="sup-verdict ${j ? J[j].c : ""}">
-        <div class="sv-l">${j ? `<b>${J[j].e} ${J[j].t}</b><span>${esc(J[j].help)}</span>` : `<b>뚜렷한 판정 없음</b><span>가격과 수급 중 하나가 중간 수준이라, 아래 숫자와 그래프로 흐름만 확인합니다.</span>`}</div>
+        <div class="sv-l">${j ? `<b>${J[j].e} ${J[j].t}</b><span>${esc(J[j].help)}</span>` : `<b>뚜렷한 판정 없음</b><span>판정 기준에 뚜렷하게 들어맞지 않아, 아래 숫자와 그래프로 흐름만 확인하시면 됩니다.</span>`}</div>
         <div class="sv-r">
           <div><em>수급 강도 20일</em><b class="ret ${cls(s.pct20)}">${pct(s.pct20)}</b><small>산업 ${d._supN ?? "–"}개 중 ${it.supRank ?? "–"}위</small></div>
           <div><em>수급 강도 5일</em><b class="ret ${cls(s.pct5)}">${pct(s.pct5)}</b><small>최근 흐름</small></div>
-          <div><em>20일 동안 산 종목</em><b>${nBuy} / ${s.n}</b><small>외국인+기관 순매수 종목</small></div>
+          <div><em>20일 순매수 종목</em><b>${nBuy} / ${s.n}</b><small>외국인+기관 합산 기준</small></div>
         </div>
       </div>
       ${runTxt ? `<p class="sup-line">${runTxt}.</p>` : ""}`;
     document.getElementById("dSupTable").innerHTML = `<table class="mem-table sup-table"><thead><tr><th>투자자</th><th class="num">${md(S.basis_date)} 하루</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th></tr></thead><tbody>
       ${row("외국인", "f")}${row("기관", "i")}${row("외국인+기관", "fi", ' class="sum"')}${row("개인", "p")}</tbody></table>`;
-    document.getElementById("dSupNote").innerHTML = `단위는 억 원이고, 구성 종목을 합친 값입니다. 네이버 순매수 수량에 그날 종가를 곱한 추정치라 실제 금액과 몇 % 다를 수 있습니다. 기준일 ${esc(S.basis_date)}.`
+    document.getElementById("dSupNote").innerHTML = `단위는 억 원이고, 구성 종목을 모두 더한 금액입니다. 네이버 순매수 수량에 그날 종가를 곱한 추정치라 실제 금액과 몇 % 차이가 날 수 있습니다. 기준일 ${esc(S.basis_date)}.`
       + (blk.length ? ` <b>⚑ 블록거래</b>: ${blk.map((m) => `${esc(m.name)} ${m.sup.blk.map(md).join(", ")}`).join(" / ")}. 기타법인과 대량으로 주고받은 날이라 합계에는 들어 있지만 수급 강도 계산에서는 뺐습니다.` : "");
     document.getElementById("dSupChart").innerHTML = `<p class="rsub">그래프 준비 중…</p>`;
   }
@@ -142,7 +142,7 @@
     const S = d._sup, s = it.sup;
     if (!el || !S || !s || !s.daily) return;
     const dates = S.dates, n = dates.length;
-    if (n < 10) { el.innerHTML = `<p class="rsub">기록이 ${n}거래일뿐이라 그래프는 조금 더 쌓인 뒤에 보여 드립니다.</p>`; return; }
+    if (n < 10) { el.innerHTML = `<p class="rsub">아직 기록이 ${n}거래일 치뿐이라, 조금 더 쌓이면 그래프를 보여 드립니다.</p>`; return; }
     const ix = series ? new Map(series.dates.map((t, k) => [t, k])) : new Map();
     const sc = series && series.items[it.id];
     const px = dates.map((t) => { const k = ix.get(t); return sc && k != null ? sc.close[k] : null; });
@@ -181,9 +181,9 @@
     const zero = yC(0).toFixed(1);
     const C = { f: "var(--sup-f)", i: "var(--sup-i)", p: "var(--sup-p)" };
     el.innerHTML = `<div class="chart-legend sup-lg" id="supLg"></div>
-      <svg viewBox="0 0 ${W} ${H}" class="sup-svg" role="img" aria-label="${esc(it.name)} 바구니 지수와 투자자별 누적 순매수">
+      <svg viewBox="0 0 ${W} ${H}" class="sup-svg" role="img" aria-label="${esc(it.name)} 산업 지수와 투자자별 누적 순매수">
         ${g}${xt}
-        <text x="${L}" y="${T1 + 10}" font-size="12" fill="var(--ink-2)" font-weight="700" dx="4">바구니 지수</text>
+        <text x="${L}" y="${T1 + 10}" font-size="12" fill="var(--ink-2)" font-weight="700" dx="4">산업 지수</text>
         <text x="${L}" y="${T2 + 10}" font-size="12" fill="var(--ink-2)" font-weight="700" dx="4">누적 순매수 (${md(dates[0])}부터)</text>
         <line x1="${L}" x2="${W - R}" y1="${zero}" y2="${zero}" stroke="var(--muted)" stroke-width="1"/>
         <line x1="${L}" x2="${L}" y1="${T1}" y2="${T1 + H1}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T2}" y2="${T2 + H2}" stroke="var(--muted)"/>
@@ -215,7 +215,7 @@
     hit.addEventListener("pointerleave", () => { cur.setAttribute("opacity", "0"); draw(null); });
   }
 
-  const tableNote = (d) => d && d._sup ? ` <b>수급</b> 칸의 큰 숫자는 최근 20거래일 외국인+기관 순매수가 시가총액의 몇 %인지(구성 종목 평균) 나타내고, 작은 글씨는 구성 종목 가운데 그 기간에 외국인+기관이 순매수한 종목의 비율입니다. 🔥⚠️👀❄️ 판정은 '읽는 법'의 수급 설명에 나와 있습니다. 수급 기준일 ${esc(d._sup.basis_date)}.` : "";
+  const tableNote = (d) => d && d._sup ? ` <b>수급</b> 칸의 큰 숫자는 최근 20거래일 외국인+기관 순매수를 시가총액으로 나눈 비율(구성 종목 평균)이고, 작은 글씨는 그 기간에 외국인+기관이 순매수한 종목의 비율입니다. 🔥⚠️👀❄️ 판정 기준은 '읽는 법'의 수급 항목에 있습니다. 수급 기준일 ${esc(d._sup.basis_date)}.` : "";
 
   // ---------- 외국인·기관 보유 변화 상위 (2026-11-06 사용자: 금액보다 시총 대비·보유비중)
   // 둘 다 시총 대비 순매수(%)로 줄 세우고, 외국인은 보유비중과 그 변화를 옆에 둔다(장외 이동이면 둘이 어긋나 ⚑ 표시).
@@ -234,7 +234,7 @@
       btns("who", [["foreign", "외국인"], ["inst", "기관"]]) + btns("mkt", [["KOSPI", "코스피"], ["KOSDAQ", "코스닥"]]) + btns("n", [["1", "하루"], ["5", "5일"], ["20", "20일"]]);
     const F = fr.who === "foreign";
     document.getElementById("frSub").textContent = blk ? `${md(blk.from)} 종가 → ${md(R.asof)} 종가 · 시총 대비 순매수 순` : "";
-    if (!blk) { document.getElementById("frSum").innerHTML = ""; document.getElementById("frBody").innerHTML = `<p class="rsub">이 기간 자료는 아직 쌓이지 않았습니다.</p>`; return; }
+    if (!blk) { document.getElementById("frSum").innerHTML = ""; document.getElementById("frBody").innerHTML = `<p class="rsub">이 기간은 아직 자료가 쌓이지 않았습니다.</p>`; return; }
     const sm = blk.summary, who = F ? "외국인" : "기관";
     const tot = F ? sm.f : sm.i, nb = F ? sm.fBuy : sm.iBuy, ns = F ? sm.fSell : sm.iSell;
     document.getElementById("frSum").innerHTML = `<div class="fr-total"><em>${who} ${fr.mkt === "KOSPI" ? "코스피" : "코스닥"} ${PERIOD[fr.n]} 순매수</em><b class="ret ${cls(tot)}">${won(tot)}</b></div>
@@ -246,19 +246,19 @@
       const v = key(r), w = Math.min(100, Math.abs(v ?? 0) / max * 100);
       const nm = `<button class="lnk sk-name" type="button" data-stock="${esc(r.code)}" data-sname="${esc(r.name)}" data-smarket="KR" title="${esc(r.name)} 종목 상세">${esc(r.name)}</button>`;
       const sub = [r.ind, r.mcap ? (r.mcap >= 10000 ? `시총 ${(r.mcap / 10000).toFixed(1)}조` : `시총 ${Math.round(r.mcap).toLocaleString("ko-KR")}억`) : ""].filter(Boolean).join(" · ");
-      const holdTxt = F && r.hold != null ? `<span class="fr-hold">보유 <b>${r.hold.toFixed(1)}%</b><small class="ret ${cls(r.dh)}">${sgn2(r.dh)}%p${r.off ? ` <span class="fr-off" title="보유비중 변화가 거래소 순매수와 어긋납니다. 블록딜·지분 매각 같은 장외 이동이 있었을 수 있습니다.">⚑장외</span>` : ""}</small></span>` : `<span class="fr-hold"></span>`;
+      const holdTxt = F && r.hold != null ? `<span class="fr-hold">보유 <b>${r.hold.toFixed(1)}%</b><small class="ret ${cls(r.dh)}">${sgn2(r.dh)}%p${r.off ? ` <span class="fr-off" title="보유비중 변화가 거래소 순매수와 맞지 않습니다. 블록딜이나 지분 매각 같은 장외 거래가 있었을 수 있습니다.">⚑장외</span>` : ""}</small></span>` : `<span class="fr-hold"></span>`;
       return `<li class="fr-row"><span class="fr-rk">${k + 1}</span>
-        <span class="fr-nm">${nm}${r.blk ? ` <span class="fr-blk" title="이 기간에 기타법인과 대량으로 주고받은 날(블록딜·지분 이동)이 있습니다. 순매수 금액에 그 거래가 섞여 있을 수 있습니다.">⚑블록</span>` : ""}<small>${esc(sub)}</small></span>
+        <span class="fr-nm">${nm}${r.blk ? ` <span class="fr-blk" title="이 기간에 기타법인과 대량으로 주고받은 거래(블록딜·지분 이동)가 있어서, 순매수 금액에 그 거래가 섞여 있을 수 있습니다.">⚑블록</span>` : ""}<small>${esc(sub)}</small></span>
         <span class="fr-bar ${side}"><i style="width:${w.toFixed(1)}%"></i></span>
         <b class="fr-v ret ${cls(v)}">${sgn2(v)}%</b>
         ${holdTxt}
         <span class="fr-amt"><b class="ret ${cls(F ? r.f : r.i)}">${won(F ? r.f : r.i)}</b><small class="ret ${cls(r.chg)}">${pct(r.chg, 1)}</small></span></li>`;
     };
     const col = (title, arr, side) => `<div class="fr-col"><h3 class="fr-h ${side}">${title}</h3><ol class="fr-list">${arr.map((r, k) => one(r, k, side)).join("") || `<li class="rsub">없음</li>`}</ol></div>`;
-    document.getElementById("frBody").innerHTML = col(`${who}이 시총 대비 많이 산 10`, lists.buy, "up") + col(`${who}이 시총 대비 많이 판 10`, lists.sell, "down");
+    document.getElementById("frBody").innerHTML = col(`${who} 순매수 상위 10 (시총 대비)`, lists.buy, "up") + col(`${who} 순매도 상위 10 (시총 대비)`, lists.sell, "down");
     document.getElementById("frNote").innerHTML = F
-      ? `큰 %는 기간 순매수를 시가총액으로 나눈 값(시총 대비 순매수)이라, 대형주라고 금액만으로 1등이 되지는 않습니다. 외국인이 산 주식 수를 전체 주식 수로 나누면 보유비중이 늘어난 만큼이 나오므로, 원래는 이 값이 보유비중 변화(옆 칸 %p)와 같아야 합니다. 그런데 블록딜·지분 매각 같은 장외 이동은 보유비중에만 잡혀서, 둘이 어긋나면 ⚑장외로 표시했습니다. 보유비중은 네이버 외국인 보유율입니다. 금액은 순매수 수량 × 그날 종가로 계산한 추정치(억 원)이고, 그 아래 작은 %는 같은 기간 주가 등락률입니다. 대상은 코스피 전체와 코스닥 시총 상위 300종목(보통주)입니다. 이름을 누르면 종목 상세가 열립니다.`
-      : `기관은 보유비중이 공개되지 않아서 순매수 금액 ÷ 시가총액(%)으로 줄 세웠습니다. 금액은 순매수 수량 × 그날 종가로 계산한 추정치(억 원)이고, 그 아래 작은 %는 같은 기간 주가 등락률입니다. 대상은 코스피 전체와 코스닥 시총 상위 300종목(보통주)입니다.`;
+      ? `큰 %는 기간 순매수를 시가총액으로 나눈 비율이라, 순매수 금액이 큰 대형주가 늘 1등을 하지는 않습니다. 외국인이 산 만큼 보유비중도 늘어나니 이 비율은 원래 옆 칸의 보유비중 변화(%p)와 같아야 합니다. 다만 블록딜이나 지분 매각 같은 장외 거래는 보유비중에만 잡히기 때문에, 둘이 어긋나면 ⚑장외로 표시했습니다. 보유비중은 네이버 외국인 보유율입니다. 금액은 순매수 수량 × 그날 종가로 계산한 추정치(억 원)이고, 그 아래 작은 %는 같은 기간 주가 등락률입니다. 대상은 코스피 전체와 코스닥 시총 상위 300종목(보통주)입니다. 이름을 누르면 종목 상세가 열립니다.`
+      : `기관은 보유비중이 공개되지 않아 순매수 금액을 시가총액으로 나눈 비율(%)로 순위를 매겼습니다. 금액은 순매수 수량 × 그날 종가로 계산한 추정치(억 원)이고, 그 아래 작은 %는 같은 기간 주가 등락률입니다. 대상은 코스피 전체와 코스닥 시총 상위 300종목(보통주)입니다.`;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-fr]");

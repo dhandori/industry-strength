@@ -17,8 +17,8 @@
   const pct = (v, d = 1) => v == null ? "–" : v.toFixed(d) + "%";
   const TYPE = { "Annualized run rate": "런레이트", "Annual recurring revenue (ARR)": "ARR", target: "연말 목표", s1: "S-1 공시 런레이트" };
   const CONF = { Confident: "확실", Likely: "유력", Speculative: "추측", Filed: "공시" };
-  const CO = { Anthropic: { c: "var(--ai-a)", basis: "총액 방식", help: "아마존 같은 클라우드 파트너를 거쳐 판 금액 전체를 매출로 잡습니다." },
-    OpenAI: { c: "var(--ai-o)", basis: "순액 방식", help: "클라우드 파트너를 거쳐 판 금액은 자기 몫만 매출로 잡습니다." } };
+  const CO = { Anthropic: { c: "var(--ai-a)", basis: "총액 방식", help: "아마존 같은 클라우드 파트너를 통해 팔린 금액까지 전액 매출로 잡습니다." },
+    OpenAI: { c: "var(--ai-o)", basis: "순액 방식", help: "클라우드 파트너를 통해 팔린 금액은 파트너 몫을 빼고 매출로 잡습니다." } };
   const AUTHOR = { deepseek: "DeepSeek", openai: "OpenAI", anthropic: "Anthropic", google: "Google", "x-ai": "xAI", "z-ai": "Z.ai", qwen: "Qwen",
     minimax: "MiniMax", moonshotai: "Moonshot", tencent: "Tencent", nvidia: "NVIDIA", xiaomi: "Xiaomi", stepfun: "StepFun", mistralai: "Mistral",
     "meta-llama": "Meta", meta: "Meta", typesafe: "Typesafe", others: "기타" };
@@ -30,7 +30,7 @@
       if (!st.loading || force) st.loading = fetch("data/ai_market.json?v=" + Date.now(), { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
       // '한눈에' 판의 설비투자 칸용(인프라 카드 자료를 읽기만 한다. 실패해도 그 칸만 빈다)
       fetch("data/ai_infra.json?v=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { st.infra = j; if (j && st.data && !$("#viewAi").hidden) render(); }).catch(() => {});
-      try { st.data = await st.loading; } catch (e) { st.loading = null; $("#aiMeta").textContent = "AI 시장 자료를 불러오지 못했습니다. 잠시 뒤에 새로고침해 주십시오."; box.innerHTML = ""; return; }
+      try { st.data = await st.loading; } catch (e) { st.loading = null; $("#aiMeta").textContent = "AI 시장 자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주십시오."; box.innerHTML = ""; return; }
     }
     render();
   }
@@ -131,16 +131,16 @@
     const D = arrMonths(rv); if (!D) return "";
     const R = D.rows.slice(-V.fit(W, 46)), dim = (x) => (x ? "" : "est");
     return V.fig({ W, aria: "Anthropic과 OpenAI 연환산 매출 합계, 월별",
-      cols: R.map((r, i) => ({ ...mcol(r.m, i), faded: r.carry.length, tip: `${r.m.replace("-", "년 ")}월 말 · 합계 약 ${won(r.v)} = Anthropic ${won(r.a)} + OpenAI ${won(r.o)}${r.g != null ? ` · 직전 석 달 평균 월 ${r.g.toFixed(1)}% 증가` : ""}${r.carry.length ? ` · 새 보도가 없어 지난 값을 쓴 회사: ${r.carry.join(", ")}` : ""}` })),
+      cols: R.map((r, i) => ({ ...mcol(r.m, i), faded: r.carry.length, tip: `${r.m.replace("-", "년 ")}월 말 · 합계 약 ${won(r.v)} = Anthropic ${won(r.a)} + OpenAI ${won(r.o)}${r.g != null ? ` · 월 성장률 ${r.g.toFixed(1)}%(직전 석 달 평균)` : ""}${r.carry.length ? ` · 새 보도가 없어 직전 수치를 쓴 회사: ${r.carry.join(", ")}` : ""}` })),
       bars: [{ name: "Anthropic", color: "var(--ai-a)", vals: R.map((r) => r.a) }, { name: "OpenAI", color: "var(--ai-o)", vals: R.map((r) => r.o) }],
       totals: R.map((r) => eok(r.v)),
       rows: [{ name: "Anthropic", color: "var(--ai-a)", vals: R.map((r) => eok(r.a)), cls: R.map((r) => dim(r.ra)) }, { name: "OpenAI", color: "var(--ai-o)", vals: R.map((r) => eok(r.o)), cls: R.map((r) => dim(r.ro)) },
         { name: "합계", bold: true, vals: R.map((r) => eok(r.v)) }, { name: "월 성장률", vals: R.map((r) => (r.g == null ? "–" : `${r.g.toFixed(0)}%`)) }] });
   }
   const ARR_MEAN = {
-    "가속": "매출이 느는 속도까지 빨라져서 빅테크가 AI 투자를 이어 갈 명분이 커졌습니다. 다만 주가가 이런 성장을 이미 반영했을 수 있으니, 아래 설비투자와 GPU 임대료도 같이 오르는지 확인하는 편이 낫습니다.",
-    "비슷": "매출이 비슷한 속도로 꾸준히 늘고 있습니다. AI 수요가 꺾였다고 볼 근거는 아직 없지만, 주가를 새로 끌어올릴 만큼 빨라지지도 않았습니다.",
-    "둔화": "매출은 계속 늘지만 느는 속도가 줄었습니다. 반도체와 데이터센터 주식은 매출 규모보다 성장 속도에 더 민감한 편이라, 월 성장률이 여기서 더 내려가면 매출이 늘어도 주가는 약해질 수 있습니다.",
+    "가속": "매출 증가세가 더 가팔라져서 빅테크도 AI 투자를 이어 가기가 한결 쉬워졌습니다. 다만 주가가 이런 성장을 이미 반영했을 수 있으니, 아래 설비투자와 GPU 임대료도 함께 오르는지 확인하는 편이 낫습니다.",
+    "비슷": "매출이 석 달 전과 비슷한 속도로 꾸준히 늘고 있습니다. AI 수요가 꺾였다고 볼 근거는 아직 없지만, 주가를 새로 끌어올릴 만큼 성장이 빨라지지도 않았습니다.",
+    "둔화": "매출은 계속 늘고 있지만 증가세는 둔해졌습니다. 반도체와 데이터센터 주식은 매출 규모보다 성장 속도에 더 민감한 편이라, 월 성장률이 여기서 더 떨어지면 매출이 늘어도 주가는 약세를 보일 수 있습니다.",
   };
 
   // ---------- 1-1a) 성장 속도(기울기) (2026-11-17 사용자: 미분값으로 성장 둔화 확인)
@@ -192,12 +192,12 @@
     const chips = Object.keys(CO).map((c) => { const r = slopeRead(sd, c); if (!r) return "";
       if (flat && flat[c]) { r.verdict = "최근 제자리"; r.cls = "flat"; }
       const col = c === "합계" ? "var(--ink)" : CO[c].c;
-      const needTxt = r.need ? `<em>연말 목표를 맞추려면 월 ${r.need.pct.toFixed(1)}%씩 늘어야 하는데, ${r.need.pct > r.L.pct ? "<b class='up'>지금보다 빨라져야 합니다</b>" : "<b class='down'>지금 속도면 충분합니다</b>"}</em>` : "";
+      const needTxt = r.need ? `<em>연말 목표를 채우려면 매달 ${r.need.pct.toFixed(1)}%씩 ${r.need.pct > r.L.pct ? "늘어야 하는데, <b class='up'>지금 속도로는 어렵습니다</b>" : "늘면 되니 <b class='down'>지금 속도면 충분합니다</b>"}</em>` : "";
       return `<div class="ai-slope" style="--c:${col}"><div class="k">${c}</div><div class="v"><b>월 ${r.L.pct.toFixed(1)}%</b> <span class="ai-sv ${r.cls}">${r.verdict}</span></div>
         <em>${md(new Date(r.L.t).toISOString().slice(0, 10))} 기준 직전 3개월 · 월 +${(r.L.usd / 1e8).toFixed(0)}억 달러${r.dbl ? ` · ${r.dbl.toFixed(1)}개월마다 두 배` : ""}</em>
         ${r.ref ? `<em>약 3개월 전(${md(new Date(r.ref.t).toISOString().slice(0, 10))}) 월 ${r.ref.pct.toFixed(1)}% · +${(r.ref.usd / 1e8).toFixed(0)}억 달러</em>` : ""}${needTxt}</div>`; }).join("");
     return `<div class="ai-slopes">${chips}</div>
-      <p class="foot-note"><b>월 성장률</b>은 매출이 한 달에 몇 %씩 늘어나는지 보여 줍니다. 보도 날짜마다 그 앞 석 달의 평균을 냈고, 보도가 없는 사이는 같은 비율로 늘었다고 보고 채웠습니다. ‘가속’과 ‘둔화’는 약 3개월 전보다 월 성장률이 1.5%p 이상(또는 원래 값의 20% 이상) 달라졌을 때만 붙입니다.</p>`;
+      <p class="foot-note"><b>월 성장률</b>은 보도가 나온 날마다 직전 석 달의 월평균 증가율을 계산한 수치입니다. 보도가 없는 기간은 매출이 일정한 비율로 늘었다고 가정해 채웠습니다. 약 3개월 전보다 월 성장률이 1.5%p 이상(또는 기존 수치의 20% 이상) 달라졌을 때만 ‘가속’이나 ‘둔화’로 표시합니다.</p>`;
   }
 
   // ---------- 0) 한눈에 확인할 것 (2026-12-22): 투자 아이디어를 확인하는 순서대로 질문, 숫자, 비교, 판정을 한 줄에 놓는다. 누르면 그 묶음으로.
@@ -205,36 +205,36 @@
     const ud = (v, dg = 0) => (v == null ? "–" : `<b class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v.toFixed(dg)}%</b>`);
     const row = (g, q, v, sub, chip, cls, on) => `<button type="button" class="ck-r" data-grp="${g}"><span class="ck-q">${q}${on ? `<small>${on} 기준</small>` : ""}</span><span class="ck-m"><b>${v}</b><span>${sub}</span></span><span class="bd-chip ${cls || ""}">${chip}</span></button>`;
     const out = [], D = arrMonths(rv);
-    if (D) out.push(row(0, "전체 ARR은 늘고 있나", won(D.now), `3개월 전 ${won(D.m3)}${D.y1 ? `, 1년 전 ${won(D.y1)}` : ""}`, D.now <= D.m3 * 1.01 ? "제자리" : x.sr ? (x.sr.verdict === "둔화" ? "늘지만 둔화" : x.sr.verdict === "가속" ? "빨라짐" : "꾸준히 증가") : "증가", D.now <= D.m3 * 1.01 ? "down" : x.sr && x.sr.verdict === "둔화" ? "" : "up", D.co.map((r) => `${r.c} ${md(new Date(r.t).toISOString().slice(0, 10))}`).join(", ")));
+    if (D) out.push(row(0, "전체 ARR은 늘고 있나", won(D.now), `3개월 전 ${won(D.m3)}${D.y1 ? `, 1년 전 ${won(D.y1)}` : ""}`, D.now <= D.m3 * 1.01 ? "제자리" : x.sr ? (x.sr.verdict === "둔화" ? "증가세 둔화" : x.sr.verdict === "가속" ? "증가세 가속" : "꾸준히 증가") : "증가", D.now <= D.m3 * 1.01 ? "down" : x.sr && x.sr.verdict === "둔화" ? "" : "up", D.co.map((r) => `${r.c} ${md(new Date(r.t).toISOString().slice(0, 10))}`).join(", ")));
     const RW = (d.ramp && d.ramp.weeks) || [], R = rampSum(d.ramp);
     if (R) {
       const S4 = RCO.map(([k, n]) => ({ n, v: rShare(R.L, "spend", k), d: RW.length > 13 ? rShare(R.L, "spend", k) - rShare(RW.at(-14), "spend", k) : null }));
-      out.push(row(1, "기업 돈은 누가 가장 많이 받나", `${R.a > R.o ? "Anthropic" : "OpenAI"} ${Math.max(R.a, R.o).toFixed(1)}%`, S4.filter((s) => s.n !== (R.a > R.o ? "Anthropic" : "OpenAI")).map((s) => `${s.n} ${s.v.toFixed(1)}%`).join(", "), `${R.n}주째 1위`, "", V.day(R.L.e)));
+      out.push(row(1, "기업은 어느 회사에 가장 많이 쓰나", `${R.a > R.o ? "Anthropic" : "OpenAI"} ${Math.max(R.a, R.o).toFixed(1)}%`, S4.filter((s) => s.n !== (R.a > R.o ? "Anthropic" : "OpenAI")).map((s) => `${s.n} ${s.v.toFixed(1)}%`).join(", "), `${R.n}주째 1위`, "", V.day(R.L.e)));
       const up = S4.filter((s) => s.d != null).sort((p, q) => q.d - p.d)[0], dn = S4.filter((s) => s.d != null).sort((p, q) => p.d - q.d)[0];
-      if (up) out.push(row(1, "누구 몫이 늘고 있나", `${up.n} ${up.d >= 0 ? "+" : ""}${up.d.toFixed(1)}%p`, `기업 지출 몫, 3개월 전과 비교. 가장 많이 줄어든 곳은 ${dn.n} ${dn.d.toFixed(1)}%p`, up.d < 1 ? "큰 변화 없음" : `${up.n} 약진`, up.d < 1 ? "" : "up", V.day(R.L.e)));
+      if (up) out.push(row(1, "점유율을 가장 많이 늘린 곳은", `${up.n} ${up.d >= 0 ? "+" : ""}${up.d.toFixed(1)}%p`, `기업 지출 점유율, 3개월 전 대비. 가장 많이 잃은 곳은 ${dn.n}(${dn.d.toFixed(1)}%p)`, up.d < 1 ? "큰 변화 없음" : `${up.n} 약진`, up.d < 1 ? "" : "up", V.day(R.L.e)));
     }
-    if (x.openNow != null) out.push(row(1, "싼 모델로 옮겨 가나", `토큰의 ${Math.round(x.openNow)}%`, `오픈웨이트 몫${x.cNow ? `. 돈으로 따지면 ${Math.round(x.cNow.v)}%` : ""}`, x.dOpen == null ? "–" : Math.abs(x.dOpen) < 1 ? "전주와 비슷" : `전주보다 ${x.dOpen > 0 ? "+" : ""}${x.dOpen.toFixed(0)}%p`, "", or.latest && or.latest.week ? `${V.wk(or.latest.week)}` : ""));
+    if (x.openNow != null) out.push(row(1, "싼 모델로 옮겨 가나", `토큰의 ${Math.round(x.openNow)}%`, `오픈웨이트 모델 비중${x.cNow ? `. 지출 기준으로는 ${Math.round(x.cNow.v)}%` : ""}`, x.dOpen == null ? "–" : Math.abs(x.dOpen) < 1 ? "전주와 비슷" : `전주 대비 ${x.dOpen > 0 ? "+" : ""}${x.dOpen.toFixed(0)}%p`, "", or.latest && or.latest.week ? `${V.wk(or.latest.week)}` : ""));
     const tot = ((st.infra && st.infra.capex && st.infra.capex.total) || []), nMax = Math.max(0, ...tot.map((t) => t.n || 0)), T = tot.filter((t) => t.n === nMax), t = T.at(-1);
     if (t) {
       const y = T.find((u) => u.q === String(+t.q.slice(0, 4) - 1) + t.q.slice(4)), yoy = y ? (t.usd / y.usd - 1) * 100 : null, c = ((rv.quarterly || {}).combined || []).find((r) => r.q === t.q);
-      out.push(row(2, "빅테크 투자는 이어지나", won(t.usd), `${+t.q.slice(-1)}분기 설비투자, 1년 전보다 ${ud(yoy)}${c ? `. 같은 분기 두 회사 매출은 이 돈의 ${Math.round(c.usd / t.usd * 100)}%` : ""}`, yoy == null ? "–" : yoy >= 50 ? "투자 급증" : yoy >= 10 ? "투자 증가" : yoy >= 0 ? "투자 보합" : "투자 감소", yoy == null ? "" : yoy >= 10 ? "up" : yoy >= 0 ? "" : "down", V.qtr(t.q)));
+      out.push(row(2, "빅테크 투자는 이어지나", won(t.usd), `${+t.q.slice(-1)}분기 설비투자, 전년 대비 ${ud(yoy)}${c ? `. 같은 분기 Anthropic과 OpenAI 매출은 이 금액의 ${Math.round(c.usd / t.usd * 100)}%` : ""}`, yoy == null ? "–" : yoy >= 50 ? "투자 급증" : yoy >= 10 ? "투자 증가" : yoy >= 0 ? "투자 보합" : "투자 감소", yoy == null ? "" : yoy >= 10 ? "up" : yoy >= 0 ? "" : "down", V.qtr(t.q)));
     }
     const CS = st.infra && st.infra.consensus && window.__infraCons ? window.__infraCons(st.infra.consensus) : null;   // 2026-12-22 컨센서스 줄
     if (CS) {
       const c = st.infra.consensus, rv = CS.rev, mo = CS.mo;
-      const sub = `증권가 예상 설비투자${CS.gr != null ? `, ${c.this_year}년보다 ${ud(CS.gr)}` : ""}${CS.gr2 != null ? `. ${c.next_year + 1}년은 ${ud(CS.gr2)}` : ""}${mo != null ? `. 한 달 전 예상보다 ${ud(mo, 1)}` : rv != null ? `. 석 달 전 예상보다 ${ud(rv, 1)}` : ""}`;
+      const sub = `증권가 설비투자 전망치${CS.gr != null ? `, ${c.this_year}년 대비 ${ud(CS.gr)}` : ""}${CS.gr2 != null ? `. ${c.next_year + 1}년은 전년 대비 ${ud(CS.gr2)}` : ""}${mo != null ? `. 한 달 전 전망치보다 ${ud(mo, 1)}` : rv != null ? `. 석 달 전 전망치보다 ${ud(rv, 1)}` : ""}`;
       const d = mo != null ? mo : rv, lim = mo != null ? 1 : 2;
-      const chip = d == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(d) < lim ? "예상 유지" : d > 0 ? "예상 상향" : "예상 하향";
+      const chip = d == null ? (CS.gr == null ? "–" : CS.gr >= 10 ? "내년에도 증가" : CS.gr >= 0 ? "내년 보합" : "내년 감소") : Math.abs(d) < lim ? "전망치 유지" : d > 0 ? "전망치 상향" : "전망치 하향";
       out.push(row(2, "빅테크 투자 컨센서스는 어떤가", `${c.next_year}년 ${won(CS.y1 * 1e9)}`, sub, chip, d == null ? (CS.gr != null && CS.gr >= 10 ? "up" : "") : Math.abs(d) < lim ? "" : d > 0 ? "up" : "down", V.day(c.asof)));
     }
     const G = ((st.infra && st.infra.gpu && st.infra.gpu.days) || []).filter((g) => g.vast && g.vast.H100 && g.vast.H100.med);
     if (G.length) {
       const t1 = Date.parse(G.at(-1).d), avg = (end) => { const v = G.filter((g) => { const t = Date.parse(g.d); return t <= end && t > end - 7 * 864e5; }).map((g) => g.vast.H100.med); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       const now = avg(t1), then = avg(t1 - 30 * 864e5), ch = now && then ? (now / then - 1) * 100 : null, wk = avg(t1 - 7 * 864e5), cw7 = now && wk ? (now / wk - 1) * 100 : null, turn = ch != null && cw7 != null && Math.abs(ch) >= 3 && Math.abs(cw7) >= 3 && ch * cw7 < 0;
-      if (now) out.push(row(2, "GPU는 모자란가", `시간당 $${now.toFixed(2)}`, `H100 한 장 임대료, 최근 7일 평균${then ? `. 한 달 전보다 ${ud(ch)}` : ""}${cw7 != null ? `, 지난주보다 ${ud(cw7)}` : ""}`, ch == null ? "–" : turn ? (ch > 0 ? "올랐다가 주춤" : "내렸다가 반등") : ch >= 3 ? "임대료 상승" : ch <= -3 ? "임대료 하락" : "임대료 보합", ch == null || turn ? "" : ch >= 3 ? "up" : ch <= -3 ? "down" : "", V.day(G.at(-1).d)));
+      if (now) out.push(row(2, "GPU는 모자란가", `시간당 $${now.toFixed(2)}`, `H100 1장 임대료, 최근 7일 평균${then ? `. 한 달 전 대비 ${ud(ch)}` : ""}${cw7 != null ? `, 전주 대비 ${ud(cw7)}` : ""}`, ch == null ? "–" : turn ? (ch > 0 ? "상승 뒤 반락" : "하락 뒤 반등") : ch >= 3 ? "임대료 상승" : ch <= -3 ? "임대료 하락" : "임대료 보합", ch == null || turn ? "" : ch >= 3 ? "up" : ch <= -3 ? "down" : "", V.day(G.at(-1).d)));
     }
     if (!out.length) return "";
-    return `<section class="card ai-board"><div class="bd-h"><b>AI 투자 아이디어, 숫자로 확인하기</b><span>매출이 늘고, 그 돈이 투자로 이어지고, GPU가 모자라야 AI 투자가 계속됩니다. 줄을 누르면 해당 그래프로 갑니다.</span></div><div class="ck">${out.join("")}</div></section>`;
+    return `<section class="card ai-board"><div class="bd-h"><b>AI 투자 아이디어, 숫자로 확인하기</b><span>AI 회사 매출이 늘고, 그 돈이 설비투자로 이어지고, GPU 공급이 빠듯해야 AI 투자가 계속됩니다. 항목을 누르면 해당 그래프로 이동합니다.</span></div><div class="ck">${out.join("")}</div></section>`;
   }
 
   // ---------- 1-2) 두 회사 지출 점유율 (OpenRouter 공식 그래프를 옮긴 값. config/openrouter_wallet_official.json)
@@ -294,12 +294,12 @@
     const ch = S.rows.filter((r) => r.k !== "_" && r.k !== "anthropic").sort((p, q) => (q.now - q.m4) - (p.now - p.m4))[0];
     const tbl = S.rows.map((r) => `<tr><td><span class="ai-dot" style="background:${r.c}"></span>${r.nm}</td><td class="num"><b>${pct(r.now, 1)}</b></td><td class="num">${pct(r.m4, 1)}</td><td class="num">${pct(r.y, 1)}</td></tr>`).join("");
     const ylab = S.R.length > 52 ? "1년 전" : `${md(S.Y.e)} 주`;
-    return `${lead(`${md(S.L.s)}~${md(S.L.e)}에 개발자들이 낸 돈은 <b>Anthropic이 ${Math.round(a.now)}%</b>, <b>OpenAI가 ${Math.round(o.now)}%</b>를 가져갔습니다. Anthropic 몫이 가장 컸던 때는 ${md(pk.e)} 주의 ${Math.round(pk.v.anthropic)}%였습니다.`)}
-      ${V.how("개발자들이 Vercel AI Gateway를 거쳐 AI 회사에 낸 돈을 회사별로 나눠 봤습니다. 한 주씩 평균을 냈고, 다 더하면 100%입니다. 맨 아래 주황 띠가 얇아지면 Anthropic 몫이 다른 회사로 넘어가고 있다는 뜻입니다.")}
+    return `${lead(`${md(S.L.s)}~${md(S.L.e)} 개발자 지출의 <b>${Math.round(a.now)}%는 Anthropic</b>, <b>${Math.round(o.now)}%는 OpenAI</b> 모델에 쓰였습니다. Anthropic 점유율은 ${md(pk.s)}~${md(pk.e)}에 ${Math.round(pk.v.anthropic)}%로 가장 높았습니다.`)}
+      ${V.how("개발자들이 Vercel AI Gateway에서 쓴 AI 사용료를 회사별 비중으로 나눴습니다(주간 평균, 합계 100%). 맨 아래 주황색 띠가 Anthropic인데, 얇아질수록 다른 회사에 점유율을 내주고 있다고 보면 됩니다.")}
       <div id="aiVcLab"></div>
-      ${V.read(`4주 전과 비교하면 Anthropic 몫은 ${V.chg(a.now - a.m4)}, OpenAI 몫은 ${V.chg(o.now - o.m4)} 바뀌었습니다.${ch && ch.now - ch.m4 > 0.5 ? ` 몫이 가장 많이 늘어난 곳은 ${ch.nm}(${V.chg(ch.now - ch.m4)})입니다.` : ""}`, "아직은 Anthropic이 가장 많이 받습니다. 하지만 Zhipu, Moonshot, DeepSeek 같은 중국의 싼 모델로 돈이 더 옮겨 가면 Anthropic과 OpenAI는 값을 내리라는 압박을 받게 됩니다. 다만 Vercel 한 곳에서 API로 쓴 돈만 센 것이라 회사 전체 매출과는 차이가 있습니다.")}
+      ${V.read(`4주 전 대비 점유율은 Anthropic ${V.chg(a.now - a.m4)}, OpenAI ${V.chg(o.now - o.m4)}입니다.${ch && ch.now - ch.m4 > 0.5 ? `${ch.now - ch.m4 > Math.max(a.now - a.m4, o.now - o.m4) ? ` 같은 기간 점유율이 가장 많이 오른 곳은 ${ch.nm}입니다` : ` 두 회사 말고는 ${ch.nm} 점유율이 가장 많이 올랐습니다`}(${V.chg(ch.now - ch.m4)}).` : ""}`, "아직은 Anthropic 점유율이 가장 높습니다. 하지만 개발자들이 Zhipu, Moonshot, DeepSeek 같은 값싼 중국 모델로 더 갈아타면 Anthropic과 OpenAI는 가격을 내리라는 압박을 받게 됩니다. 다만 Vercel 한 곳의 API 지출만 집계한 자료라 회사 전체 매출과는 차이가 있습니다.")}
       ${more("vl", "자세히 보기 · 회사별 비중 표", `<div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>회사</th><th class="num">최근 1주</th><th class="num">4주 전</th><th class="num">${ylab}</th></tr></thead><tbody>${tbl}</tbody></table></div>
-      <p class="foot-note">자료는 <a href="https://vercel.com/ai-gateway/leaderboards/labs" target="_blank" rel="noopener">Vercel AI Gateway 연구소별 순위</a>이고, 2025년 10월부터 매일 나옵니다. xAI는 Vercel에서 'spacexai'라는 이름으로 나옵니다. 몫이 0.05%가 안 되는 회사와 표에 없는 회사는 기타로 묶었습니다.</p>`)}`;
+      <p class="foot-note">자료 출처는 <a href="https://vercel.com/ai-gateway/leaderboards/labs" target="_blank" rel="noopener">Vercel AI Gateway 연구소별 순위</a>이고, 2025년 10월부터 매일 나옵니다. Vercel은 xAI를 'spacexai'로 표기합니다. 비중이 0.05%가 안 되는 회사와 표에 없는 회사는 기타로 묶었습니다.</p>`)}`;
   }
 
   // ---------- 소비자 AI 구독 지출 (PNC 카드 결제 자료 · a16z 차트. config/consumer_ai.json, 2026-12-22 사용자 요청)
@@ -324,40 +324,40 @@
       g += `<text x="${(x + bw / 2).toFixed(1)}" y="${B + 16}" text-anchor="middle" class="ai-tk">${caMon(r.m)}</text>`;
     });
     const leg = V5.map(([k, nm]) => `<span><i class="ai-dot" style="background:${CA_COL[k]}"></i>${nm}</span>`).join("");
-    return `<div class="vl-leg">${leg}</div><svg viewBox="0 0 ${W} ${B + 22}" width="100%" role="img" aria-label="소비자 AI 구독에 새로 늘어난 돈이 간 곳, 달마다">${g}</svg>`;
+    return `<div class="vl-leg">${leg}</div><svg viewBox="0 0 ${W} ${B + 22}" width="100%" role="img" aria-label="새로 늘어난 소비자 AI 구독 지출의 회사별 비중, 월별">${g}</svg>`;
   }
   function caBlock(ca) {
     const ns = ca && ca.new_spend, R = (ns && ns.months) || []; if (!R.length) return "";
     const V5 = ca.vendors, nm = Object.fromEntries(V5), L = R.at(-1), top = V5.map(([k]) => k).filter((k) => k !== "other").sort((a, b) => (L[b] || 0) - (L[a] || 0))[0];
     const ts = ((ca.total_share || {}).months || []).at(-1), f = ca.facts || {};
-    const bar = ts ? `<div class="ca-bar" role="img" aria-label="AI 구독에 쓴 전체 돈의 회사별 몫">${V5.filter(([k]) => ts[k]).map(([k, n]) => `<span style="width:${ts[k]}%;background:${CA_COL[k]}" title="${n} ${ts[k]}%">${ts[k] >= 20 ? `${n} ${Math.round(ts[k])}%` : ts[k] >= 8 ? `${Math.round(ts[k])}%` : ""}</span>`).join("")}</div>` : "";
-    return `${lead(`일반 소비자가 AI 구독에 새로 늘린 돈은 ${caMon(L.m)}에 <b>${nm[top]}가 ${L[top]}%</b>를 가져갔습니다.${ts ? ` 다만 구독에 쓰는 돈 전체로 보면 아직 <b>ChatGPT가 ${Math.round(ts.chatgpt)}%</b>, Claude가 ${Math.round(ts.claude)}%, Gemini가 ${Math.round(ts.gemini)}%입니다(${caMon(ts.m)}).` : ""}`)}
-      ${V.how("막대 하나가 한 달입니다. 그달 AI 구독에 쓴 돈이 전달보다 1달러 늘었다면 그 1달러가 어느 회사로 갔는지 나눠 봤습니다. 구독자가 조금만 옮겨 다녀도 몫이 크게 바뀌어서 달마다 많이 흔들립니다. 아래 가로 막대는 구독에 쓴 돈 전체를 나눈 것이라 훨씬 천천히 움직입니다.")}
+    const bar = ts ? `<div class="ca-bar" role="img" aria-label="전체 AI 구독 지출의 회사별 비중">${V5.filter(([k]) => ts[k]).map(([k, n]) => `<span style="width:${ts[k]}%;background:${CA_COL[k]}" title="${n} ${ts[k]}%">${ts[k] >= 20 ? `${n} ${Math.round(ts[k])}%` : ts[k] >= 8 ? `${Math.round(ts[k])}%` : ""}</span>`).join("")}</div>` : "";
+    return `${lead(`${caMon(L.m)}에 새로 늘어난 소비자 AI 구독 지출의 <b>${L[top]}%가 ${nm[top]} 구독</b>에서 나왔습니다.${ts ? ` 다만 전체 구독 지출을 놓고 보면 아직 <b>ChatGPT가 ${Math.round(ts.chatgpt)}%</b>를 차지하고, Claude는 ${Math.round(ts.claude)}%, Gemini는 ${Math.round(ts.gemini)}%입니다(${caMon(ts.m)} 기준).` : ""}`)}
+      ${V.how("달마다 전월보다 늘어난 AI 구독 지출을 100%로 놓고 회사별로 나눴습니다. 구독자가 조금만 옮겨 다녀도 비중이 크게 달라져서 매달 들쭉날쭉합니다. 아래 가로 막대는 늘어난 금액이 아니라 전체 구독 지출을 나눈 것이라 훨씬 천천히 움직입니다.")}
       <div id="aiCons"></div>
-      ${ts ? `<p class="ca-cap">구독에 쓴 돈 전체의 회사별 몫 · ${caMon(ts.m)}</p>${bar}` : ""}
+      ${ts ? `<p class="ca-cap">전체 구독 지출의 회사별 비중 · ${caMon(ts.m)}</p>${bar}` : ""}
       ${ca.read ? V.read(esc(ca.read.now), esc(ca.read.mean || "")) : ""}
-      <p class="foot-note">자료는 <a href="${esc(ns.u)}" target="_blank" rel="noopener">a16z</a>가 PNC 카드 결제 자료로 그린 그래프와 <a href="${esc((ca.total_share || {}).u || "")}" target="_blank" rel="noopener">PNC Consumer Health Check</a>입니다. PNC 고객의 카드 결제만 센 것이라 미국 전체를 대표하지는 않습니다. ${esc(ns.est_note || "")} 매주 월요일 예약 작업이 새 호가 나왔는지 보고 고칩니다.</p>`;
+      <p class="foot-note">자료는 <a href="${esc(ns.u)}" target="_blank" rel="noopener">a16z</a>가 PNC 카드 결제 자료로 그린 그래프와 <a href="${esc((ca.total_share || {}).u || "")}" target="_blank" rel="noopener">PNC Consumer Health Check</a>입니다. PNC 고객의 카드 결제만 집계한 자료라 미국 전체를 대표하지는 않습니다. ${esc(ns.est_note || "")} 매주 월요일에 새 자료가 나왔는지 확인해 반영합니다.</p>`;
   }
 
   function walletCard(or, vl, ca) {
-    const off = (or.spend || {}).official, ws = (off && off.weeks) || [], cb = caBlock(ca), vb = vlBlock(vl) + (cb ? `<h3 class="ai-h3">일반 소비자 구독 돈은 <span class="sub">PNC 카드 결제 · 달마다</span></h3>${cb}` : "");
-    if (ws.length < 3) return vb ? `<section class="card ai-o-wal"><div class="card-head wrap"><h2>AI에 쓰는 돈은 누가 받나 <span class="sub">개발자 지출 · 소비자 구독</span></h2></div>${vb}</section>` : "";
+    const off = (or.spend || {}).official, ws = (off && off.weeks) || [], cb = caBlock(ca), vb = vlBlock(vl) + (cb ? `<h3 class="ai-h3">일반 소비자의 AI 구독 지출 <span class="sub">PNC 카드 결제 · 월간</span></h3>${cb}` : "");
+    if (ws.length < 3) return vb ? `<section class="card ai-o-wal"><div class="card-head wrap"><h2>AI 지출은 어느 회사로 가나 <span class="sub">개발자 지출 · 소비자 구독</span></h2></div>${vb}</section>` : "";
     const L = ws.at(-1), aL = walA(L), B = ws.at(-5) || ws[0], stale = (Date.now() - Date.parse(L.week)) / 864e5 > 21;
     const pk = ws.reduce((m, w) => (walA(w) < walA(m) ? w : m), ws[0]);
     const g = (off.groups || []).filter((x) => L[x.k]).sort((p, q) => L[q.k] - L[p.k]);
     const tbl = g.map((x) => `<tr><td><span class="ai-dot" style="background:${walCol(x.k)}"></span>${esc(x.name)}</td><td class="num"><b>${pct(L[x.k], 0)}</b></td><td class="num">${pct(B[x.k] || 0, 0)}</td></tr>`).join("");
     return `<section class="card ai-o-wal">
-      <div class="card-head wrap"><h2>AI에 쓰는 돈은 누가 받나 <span class="sub">Vercel 개발자 지출 · PNC 소비자 구독 · OpenRouter 두 회사 비교</span></h2></div>
+      <div class="card-head wrap"><h2>AI 지출은 어느 회사로 가나 <span class="sub">Vercel 개발자 지출 · PNC 소비자 구독 · OpenRouter 두 회사 비교</span></h2></div>
       ${vb}
       ${vb ? `<h3 class="ai-h3">Anthropic과 OpenAI만 비교하면 <span class="sub">OpenRouter 지출 점유율</span></h3>` : ""}
-      ${lead(`${md(L.week)} 주 개발자 지출은 <b>Anthropic ${Math.round(aL)}%</b>, <b>OpenAI ${Math.round(100 - aL)}%</b>였습니다.`)}
-      ${stale ? `<div class="ai-warn">OpenRouter가 이 자료를 ${md(L.week)} 주 뒤로 새로 내지 않아 그래프도 거기서 멈춰 있습니다. 최근 흐름은 위 Vercel 그래프로 확인하는 편이 낫습니다.</div>` : ""}
-      ${V.how("막대 하나가 한 주이고, 두 회사에 쓴 돈만 더해 100%로 놓았습니다. 주황이 위아래로 넓어지면 Anthropic 몫이 늘고 있습니다.")}
+      ${lead(`${md(L.week)} 주간 개발자 지출은 <b>Anthropic ${Math.round(aL)}%</b>, <b>OpenAI ${Math.round(100 - aL)}%</b>로 나뉘었습니다.`)}
+      ${stale ? `<div class="ai-warn">OpenRouter가 ${md(L.week)} 주간 이후로 새 자료를 내지 않아 그래프도 거기서 멈춰 있습니다. 최근 흐름은 위 Vercel 그래프에서 확인하는 편이 낫습니다.</div>` : ""}
+      ${V.how("두 회사에 쓴 금액만 더해 100%로 놓고 주마다 비교했습니다. 주황색 막대가 길수록 Anthropic 점유율이 높습니다.")}
       <div id="aiWal"></div>
-      ${V.read(`OpenAI 몫은 ${md(pk.week)} 주에 ${Math.round(100 - walA(pk))}%로 가장 컸고, 마지막 자료에서는 ${Math.round(100 - aL)}%입니다.`, "개발자는 새 모델이 나오면 곧바로 갈아탑니다. 그래서 이 비율은 회사 매출보다 먼저 움직이지만, 중개 서비스 한 곳의 자료라 이것만 보고 승패를 가리기는 어렵습니다.")}
-      ${more("wal", "자세히 보기 · 모델별 비율, 자료 설명", `<h3 class="ai-h3">모델별 지출 비율 <span class="sub">${md(L.week)} 주와 4주 전(${md(B.week)} 주)</span></h3>
+      ${V.read(`OpenAI 점유율은 ${md(pk.week)} 주간에 ${Math.round(100 - walA(pk))}%로 가장 높았고, 마지막 자료에서는 ${Math.round(100 - aL)}%입니다.`, "개발자들은 새 모델이 나오면 곧바로 갈아타기 때문에 이 점유율은 회사 매출보다 먼저 움직입니다. 다만 중개 서비스 한 곳의 자료라 이것만 보고 우열을 가리기는 어렵습니다.")}
+      ${more("wal", "자세히 보기 · 모델별 비중, 자료 설명", `<h3 class="ai-h3">모델별 지출 비중 <span class="sub">${md(L.week)} 주와 4주 전(${md(B.week)} 주)</span></h3>
       <div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>모델</th><th class="num">${md(L.week)} 주</th><th class="num">4주 전</th></tr></thead><tbody>${tbl}</tbody></table></div>
-      <p class="foot-note"><a href="${esc(off.url)}" target="_blank" rel="noopener">OpenRouter</a>가 공개한 그래프에서 숫자를 옮겼습니다. 그래프에 숫자가 없던 칸은 눈금으로 읽어서 1~2%p쯤 다를 수 있습니다. 토큰에 정가를 곱해 매일 추정하던 점선은 캐시 할인이 빠져 Anthropic이 10~20%p 높게 나오고 값도 크게 흔들려서 이 그래프에서 뺐습니다.</p>`)}
+      <p class="foot-note"><a href="${esc(off.url)}" target="_blank" rel="noopener">OpenRouter</a>가 공개한 그래프에서 숫자를 옮겼습니다. 그래프에 숫자가 적혀 있지 않은 칸은 눈금을 보고 읽어서 실제와 1~2%p쯤 다를 수 있습니다. 토큰에 정가를 곱해 매일 추정하던 점선은 캐시 할인을 반영하지 못해 Anthropic이 10~20%p 높게 나오고 변동도 심해서 이 그래프에서 뺐습니다.</p>`)}
     </section>`;
   }
 
@@ -371,7 +371,7 @@
     return V.panels(W, pick.map((k) => {
       const v = ws.map((w) => tshare(w, k)), n = v.at(-1), b4 = v.at(-5), b0 = v[0];
       return { name: an(k), aco: k, color: col[k] || "var(--ink-2)", xs: ws.map((w) => w.week), vals: v,
-        lines: [n != null && b4 != null ? `4주 전보다 ${V.chg(n - b4)}` : n != null ? "4주 전에는 9위 밖" : "지금은 9위 밖", b0 != null ? `${ws.length >= 50 ? "1년쯤" : `${ws.length}주`} 전 ${pct(b0)}` : `${ws.length >= 50 ? "1년쯤" : `${ws.length}주`} 전 9위 밖`] };
+        lines: [n != null && b4 != null ? `4주 전 대비 ${V.chg(n - b4)}` : n != null ? "4주 전에는 9위 밖" : "지금은 9위 밖", b0 != null ? `${ws.length >= 50 ? "약 1년" : `${ws.length}주`} 전 ${pct(b0)}` : `${ws.length >= 50 ? "약 1년" : `${ws.length}주`} 전 9위 밖`] };
     }), { xl: (s) => ymd(s), miss: "9위 밖" });
   }
   function tokFig(or, W) {
@@ -388,15 +388,15 @@
     const g = (L.total / P.total - 1) * 100, us = US.reduce((s, k) => s + (tshare(L, k) || 0), 0), usP = US.reduce((s, k) => s + (tshare(P, k) || 0), 0), aoT = (w) => ((w.authors.anthropic || 0) + (w.authors.openai || 0)) / 1e12;
     return `<section class="card ai-o-tok">
       <div class="card-head wrap"><h2>개발자는 어느 회사 모델을 많이 쓰나 <span class="sub">OpenRouter 토큰 점유율 · 주간</span></h2></div>
-      ${lead(`${md(L.week)} 주에는 <b>${esc(an(top[0]))}</b>가 토큰의 <b>${pct(top[1] / L.total * 100)}</b>를 가져갔고, OpenAI ${pct(tshare(L, "openai"))}, Anthropic ${pct(tshare(L, "anthropic"))}, Google ${pct(tshare(L, "google"))}였습니다.`)}
+      ${lead(`${md(L.week)} 주간에 쓰인 토큰의 <b>${pct(top[1] / L.total * 100)}</b>를 <b>${esc(an(top[0]))}</b> 모델이 처리했습니다. OpenAI는 ${pct(tshare(L, "openai"))}, Anthropic은 ${pct(tshare(L, "anthropic"))}, Google은 ${pct(tshare(L, "google"))}였습니다.`)}
       <h3 class="ai-h3">회사별 점유율, 최근 1년</h3>
-      ${V.how("회사마다 칸을 나누고 세로 눈금도 따로 잡았습니다. 작은 회사도 추세가 보이지만, 회사끼리 크기를 비교할 때는 선 높이가 아니라 큰 숫자를 보면 됩니다. 칸을 누르면 회사 화면이 열립니다.")}
+      ${V.how("작은 회사의 추세도 보이도록 회사마다 세로 눈금을 다르게 잡았습니다. 회사끼리 비교할 때는 선 높이 대신 큰 숫자를 보면 됩니다. 칸을 누르면 그 회사의 자세한 화면이 열립니다.")}
       <div id="aiTokP"></div>
-      <h3 class="ai-h3">전체 토큰과 회사별 몫</h3>
-      ${V.how("막대 높이는 그 주에 쓰인 토큰 전체(조 개)이고, 색은 회사별 몫입니다. 아래 표에서 같은 주의 점유율을 바로 읽을 수 있습니다.")}
+      <h3 class="ai-h3">전체 토큰과 회사별 점유율</h3>
+      ${V.how("막대 높이는 그 주에 쓰인 전체 토큰(조 개)이고, 색으로 회사를 구분했습니다. 정확한 점유율은 막대 바로 아래 표에 있습니다.")}
       <div id="aiTokF"></div>
-      ${V.read(`전체 토큰은 4주 전보다 <b class="${g >= 0 ? "up" : "down"}">${Math.abs(g).toFixed(0)}%</b> ${g >= 0 ? "늘었습니다" : "줄었습니다"}. Anthropic, OpenAI, Google을 더한 점유율은 ${pct(usP)}에서 ${pct(us)}가 됐고, Anthropic과 OpenAI의 토큰은 합쳐서 ${aoT(P).toFixed(0)}조 개에서 ${aoT(L).toFixed(0)}조 개로 바뀌었습니다.`, "토큰 점유율은 사용량이지 매출이 아닙니다. DeepSeek처럼 값싼 모델은 토큰을 많이 가져가도 버는 돈은 적습니다. 그래도 토큰 전체가 늘면 GPU를 그만큼 더 돌려야 하니 AI 칩 수요에는 보탬이 됩니다.")}
-      <p class="av-note">OpenRouter는 주마다 상위 9개 회사만 공개합니다. 9위 밖으로 밀린 주는 값이 없어서 선이 끊깁니다. OpenAI, Anthropic, Google이 자기 API로 직접 판 양은 들어 있지 않습니다. 무료로 푼 모델이 있으면 한두 주 사이에 점유율이 크게 튈 수 있습니다.</p>
+      ${V.read(`전체 토큰은 4주 전보다 <b class="${g >= 0 ? "up" : "down"}">${Math.abs(g).toFixed(0)}%</b> ${g >= 0 ? "늘었습니다" : "줄었습니다"}. 같은 기간 Anthropic, OpenAI, Google의 합산 점유율은 ${pct(usP)}에서 ${pct(us)}로 ${us >= usP ? "올랐고" : "내렸고"}, Anthropic과 OpenAI가 처리한 토큰은 ${aoT(P).toFixed(0)}조 개에서 ${aoT(L).toFixed(0)}조 개로 ${aoT(L) >= aoT(P) ? "늘었습니다" : "줄었습니다"}.`, "토큰 점유율은 사용량 기준이라 매출과는 다릅니다. DeepSeek처럼 값싼 모델은 점유율이 높아도 매출은 적습니다. 그래도 전체 토큰 사용량이 늘면 GPU를 그만큼 더 돌려야 하니 AI 칩 수요에는 보탬이 됩니다.")}
+      <p class="av-note">OpenRouter는 주마다 상위 9개 회사만 공개하기 때문에 9위 밖으로 밀린 주는 선이 끊깁니다. OpenAI, Anthropic, Google이 자사 API로 직접 판매한 물량은 빠져 있습니다. 무료로 풀린 모델이 있으면 한두 주 사이에 점유율이 크게 튈 수 있습니다.</p>
     </section>`;
   }
 
@@ -406,7 +406,7 @@
     const qs = [...new Set([...Object.keys(A), ...Object.keys(O)])].sort().slice(-Math.min(8, V.fit(W, 52)));
     if (qs.length < 2) return "";
     return V.fig({ W, inside: "share", aria: "Anthropic과 OpenAI 분기 매출",
-      cols: qs.map((q, i) => ({ label: `${q.slice(-1)}분기`, sub: i === 0 || q.endsWith("Q1") ? `${q.slice(0, 4)}년` : "", faded: !C[q], tip: `${q.slice(0, 4)}년 ${q.slice(-1)}분기 · ${[["Anthropic", A[q]], ["OpenAI", O[q]]].map(([n, r]) => (r ? `${n} ${won(r.usd)}(${r.src}${r.qoq != null ? `, 전분기보다 ${pp1(r.qoq)}` : ""})` : `${n} 자료 없음`)).join(" · ")}` })),
+      cols: qs.map((q, i) => ({ label: `${q.slice(-1)}분기`, sub: i === 0 || q.endsWith("Q1") ? `${q.slice(0, 4)}년` : "", faded: !C[q], tip: `${q.slice(0, 4)}년 ${q.slice(-1)}분기 · ${[["Anthropic", A[q]], ["OpenAI", O[q]]].map(([n, r]) => (r ? `${n} ${won(r.usd)}(${r.src}${r.qoq != null ? `, 전분기 대비 ${pp1(r.qoq)}` : ""})` : `${n} 자료 없음`)).join(" · ")}` })),
       bars: [{ name: "Anthropic", color: "var(--ai-a)", vals: qs.map((q) => A[q]?.usd || 0) }, { name: "OpenAI", color: "var(--ai-o)", vals: qs.map((q) => O[q]?.usd || 0) }],
       totals: qs.map((q) => (C[q] ? eok(C[q].usd) : "")),
       rows: [{ name: "Anthropic", color: "var(--ai-a)", vals: qs.map((q) => eok(A[q]?.usd)) }, { name: "OpenAI", color: "var(--ai-o)", vals: qs.map((q) => eok(O[q]?.usd)) },
@@ -421,8 +421,8 @@
       const r = rows.at(-1);
       if (!r) return "";
       const hl = r.hl || {}, f = hl.facts || {};
-      const auto = [f.qoq && `전분기 대비 ${f.qoq.value}% 성장(${esc(f.qoq.outlet)})`, f.enterprise && `기업 쪽: ‘${esc(f.enterprise.text)}’(${esc(f.enterprise.outlet)})`,
-        f.loss && `손실 ${Math.round(+f.loss.value * 10).toLocaleString()}억 달러 보도(${esc(f.loss.outlet)})`, f.drivers && f.drivers.length && `보도에 나온 성장 동력: ${f.drivers.map(esc).join("·")}`].filter(Boolean);
+      const auto = [f.qoq && `전분기 대비 ${f.qoq.value}% 성장(${esc(f.qoq.outlet)})`, f.enterprise && `기업 부문: ‘${esc(f.enterprise.text)}’(${esc(f.enterprise.outlet)})`,
+        f.loss && `손실 ${Math.round(+f.loss.value * 10).toLocaleString()}억 달러 보도(${esc(f.loss.outlet)})`, f.drivers && f.drivers.length && `언론이 꼽은 성장 동력: ${f.drivers.map(esc).join("·")}`].filter(Boolean);
       const facts = (r.facts || []).map(esc).concat(r.facts && r.facts.length ? [] : auto);
       const heads = (hl.heads || []).slice(0, 4).map((h) => `<li><a href="${esc(h.link)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a> <span class="muted">${esc(h.outlet)} · ${ymd(h.date)}</span></li>`).join("");
       const prevQ = rows.at(-2);
@@ -442,16 +442,16 @@
     const gap = (warns || []).filter((w) => w.kind === "gap");
     return `<section class="card ai-o-q">
       <div class="card-head wrap"><h2>실제로 번 돈도 늘고 있나 <span class="sub">분기 매출 · 단위 억 달러</span></h2></div>
-      ${gap.length ? `<div class="ai-warn aq-gap"><b>⚠️ 보도는 잡혔는데 표에 못 넣은 실적</b><ul>${gap.map((w) => `<li>${esc(w.msg)}</li>`).join("")}</ul></div>` : ""}
-      ${c ? lead(`${esc(c.q.slice(-1))}분기 두 회사 매출은 <b>${won(c.usd)}</b>로 전분기보다 <b class="${(c.qoq ?? 0) >= 0 ? "up" : "down"}">${pc(c.qoq == null ? null : Math.abs(c.qoq)).replace("+", "")}</b> ${(c.qoq ?? 0) >= 0 ? "늘었습니다" : "줄었습니다"}. 그중 ${c.a_share >= 50 ? `Anthropic이 ${c.a_share.toFixed(0)}%` : `OpenAI가 ${(100 - c.a_share).toFixed(0)}%`}를 벌었습니다.`) : ""}
-      ${V.how("ARR은 지금 속도를 1년치로 늘려 잡은 값이고, 여기 숫자는 석 달 동안 실제로 번 돈입니다. 막대 높이가 두 회사 합계, 막대 안 숫자는 회사별 몫입니다. 흐린 막대는 OpenAI 분기 매출이 알려지지 않아 Anthropic만 그린 분기입니다.")}
+      ${gap.length ? `<div class="ai-warn aq-gap"><b>⚠️ 보도는 나왔지만 표에 넣지 못한 실적</b><ul>${gap.map((w) => `<li>${esc(w.msg)}</li>`).join("")}</ul></div>` : ""}
+      ${c ? lead(`${esc(c.q.slice(-1))}분기 두 회사 매출 합계는 <b>${won(c.usd)}</b>로, 전분기보다 <b class="${(c.qoq ?? 0) >= 0 ? "up" : "down"}">${pc(c.qoq == null ? null : Math.abs(c.qoq)).replace("+", "")}</b> ${(c.qoq ?? 0) >= 0 ? "늘었습니다" : "줄었습니다"}. 이 가운데 ${c.a_share >= 50 ? `${c.a_share.toFixed(0)}%가 Anthropic` : `${(100 - c.a_share).toFixed(0)}%가 OpenAI`} 매출입니다.`) : ""}
+      ${V.how("ARR은 최근 매출을 1년 치로 환산한 추정치이고, 이 그래프는 석 달 동안 실제로 벌어들인 매출입니다. 막대 높이가 두 회사 합계, 막대 안 숫자가 회사별 비중입니다. 흐린 막대는 OpenAI 분기 매출이 알려지지 않아 Anthropic만 그린 분기입니다.")}
       <div id="aiQ"></div>
-      ${c ? V.read(C.length > 2 && c.qoq != null && C.at(-2).qoq != null ? `합계 증가율은 직전 분기 ${pc(C.at(-2).qoq)}에서 이번 분기 ${pc(c.qoq)}로 ${c.qoq < C.at(-2).qoq ? "낮아졌습니다" : "높아졌습니다"}. Anthropic 몫은 ${Math.abs(c.a_share - C.at(-2).a_share) < 1 ? `${c.a_share.toFixed(0)}%로 직전 분기와 비슷합니다` : `${C.at(-2).a_share.toFixed(0)}%에서 ${c.a_share.toFixed(0)}%가 됐습니다`}.` : "", "ARR이 늘어도 분기 매출이 따라오지 않으면 숫자가 부풀려졌을 수 있습니다. 둘이 같이 늘어야 성장이 진짜라고 볼 수 있습니다. Anthropic은 클라우드 파트너가 판 금액을 전부 매출로 잡고 OpenAI는 자기 몫만 잡아서, Anthropic 쪽이 실제보다 커 보입니다.") : ""}
+      ${c ? V.read(C.length > 2 && c.qoq != null && C.at(-2).qoq != null ? `합계 매출의 전분기 대비 증가율은 ${pc(C.at(-2).qoq)}에서 ${pc(c.qoq)}로 ${c.qoq < C.at(-2).qoq ? "낮아졌습니다" : "높아졌습니다"}. Anthropic 비중은 ${Math.abs(c.a_share - C.at(-2).a_share) < 1 ? `${c.a_share.toFixed(0)}%로 직전 분기와 비슷합니다` : `${C.at(-2).a_share.toFixed(0)}%에서 ${c.a_share.toFixed(0)}%로 바뀌었습니다`}.` : "", "ARR은 느는데 분기 매출이 따라오지 못하면 ARR이 부풀려졌을 수 있습니다. 둘이 함께 늘어야 실제로 성장하고 있다고 볼 수 있습니다. Anthropic은 클라우드 파트너가 판 금액을 전액 매출로 잡고 OpenAI는 파트너 몫을 빼고 잡기 때문에, 이 그래프에서는 Anthropic이 실제보다 커 보입니다.") : ""}
       ${more("q", "자세히 보기 · 회사별 실적 내용, 상장 서류, 분기별 표", `<div class="aq-cos">${box("OpenAI")}${box("Anthropic")}</div>
       ${s1Box((rv.filings || {}).Anthropic)}
       ${newsQ(rv, Q)}
-      ${rowsT ? `<h3 class="ai-h3">분기별 매출과 합계 <span class="sub">작은 글씨 = 전분기 대비 · 비중 = Anthropic : OpenAI · 합계는 두 회사 값이 다 있는 분기만</span></h3><div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>분기</th><th class="num">Anthropic</th><th class="num">OpenAI</th><th class="num">합계</th><th class="num">합계 전분기 대비</th><th class="num">비중</th></tr></thead><tbody>${rowsT}</tbody></table></div>` : ""}
-      <p class="foot-note">값은 S-1 공시가 있으면 공시를 쓰고, 없으면 여러 매체가 같이 보도한 숫자를 씁니다(‘확인된 보도’는 사람이 출처를 확인해 넣은 값, ‘기사 자동 판독’은 매일 구글 뉴스에서 읽은 값). <b>합계는 참고용</b>입니다. Anthropic은 클라우드 파트너 판매 <b>총액</b>을, OpenAI는 <b>자기 몫</b>만 매출로 잡기 때문에 그대로 더하면 Anthropic 쪽이 커 보입니다. 매일 09:20·18:20 KST에 확인해서 새 분기 실적 보도가 나오면 이 표와 텔레그램 알림에 반영합니다. 보도는 잡혔는데 표에 못 넣었으면 맨 위에 경고가 뜹니다.</p>`)}
+      ${rowsT ? `<h3 class="ai-h3">분기별 매출과 합계 <span class="sub">작은 글씨는 전분기 대비 증감률 · 비중은 Anthropic : OpenAI 순서 · 합계는 두 회사 매출을 모두 아는 분기만</span></h3><div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>분기</th><th class="num">Anthropic</th><th class="num">OpenAI</th><th class="num">합계</th><th class="num">합계 전분기 대비</th><th class="num">비중</th></tr></thead><tbody>${rowsT}</tbody></table></div>` : ""}
+      <p class="foot-note">S-1 공시가 있는 분기는 공시 수치를 쓰고, 없는 분기는 여러 매체가 함께 보도한 수치를 씁니다. ‘확인된 보도’는 사람이 출처를 확인해 넣은 수치이고, ‘기사 자동 판독’은 매일 구글 뉴스에서 자동으로 읽어 온 수치입니다. 두 회사는 매출을 잡는 방식(총액·순액)이 달라서 <b>합계는 참고용</b>입니다. 매일 09:20·18:20 KST에 새 분기 실적 보도가 나왔는지 확인해 이 표와 텔레그램 알림에 반영하고, 보도가 나왔는데도 표에 넣지 못했으면 카드 맨 위에 경고를 띄웁니다.</p>`)}
     </section>`;
   }
 
@@ -462,13 +462,13 @@
     const hist = (fa.history || []).map((h) => `${h.form} ${ymd(h.filed)}`).join(" → ");
     const pend = (fa.pending || []).map((p) => `<li><b>${esc(p.what)}</b> ${esc(p.note)}</li>`).join("");
     const srcs = (fa.sources || []).map((x) => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(", ");
-    const est = (fa.quarters || []).filter((q) => q.kind !== "reported").map((q) => `<b>*${esc(q.q)}</b>는 ${esc(q.where)}`).join(" ");
-    return `<h3 class="ai-h3">Anthropic 상장 서류(S-1) <span class="sub">${esc(fa.doc)} · 감사받은 공시 숫자</span></h3>
+    const est = (fa.quarters || []).filter((q) => q.kind !== "reported").map((q) => `<b>*${esc(q.q)}</b>: ${esc(q.where)}.`).join(" ");
+    return `<h3 class="ai-h3">Anthropic 상장 서류(S-1) <span class="sub">${esc(fa.doc)} · 감사받은 공시 수치</span></h3>
       ${runBox}
-      <p class="foot-note">Anthropic 막대는 S-1 공시 숫자로 그렸습니다(표에 * 표시가 붙은 값은 서류 문장으로 계산). ${est} 매출 인식: ${esc(fa.basis)}.
-        ${fa.auto ? `SEC EDGAR에서 <b>매일 자동 확인</b>합니다. 수정 S-1이나 최종 투자설명서가 올라오면 다음 수집 때 바로 바뀝니다.${hist ? ` 반영된 서류: ${esc(hist)}.` : ""}` : "SEC 자동 수집이 실패해서 수동으로 넣은 값을 보여 줍니다."}
+      <p class="foot-note">Anthropic 막대는 S-1 공시 수치로 그렸습니다(표에서 * 표시가 붙은 수치는 서류에 적힌 문구로 계산). ${est} 매출 인식 기준: ${esc(fa.basis)}.
+        ${fa.auto ? `SEC EDGAR에서 <b>매일 자동 확인</b>합니다. 수정 S-1이나 최종 투자설명서가 올라오면 다음 수집 때 바로 반영합니다.${hist ? ` 반영된 서류: ${esc(hist)}.` : ""}` : "SEC 자동 수집에 실패해 직접 입력한 수치를 대신 씁니다."}
         자료: <a href="${esc(fa.url)}" target="_blank" rel="noopener">SEC EDGAR</a>${srcs ? ` · 정리 ${srcs}` : ""}.</p>
-      ${pend ? `<div class="ai-warn"><b>수정 S-1에서 채워질 칸</b><ul class="ai-pend">${pend}</ul></div>` : ""}`;
+      ${pend ? `<div class="ai-warn"><b>수정 S-1에서 채워질 항목</b><ul class="ai-pend">${pend}</ul></div>` : ""}`;
   }
   // 기사에서 읽은 분기 매출(두 회사) — 표의 값과 같은지, 전망인지, 몇 분기인지 못 읽었는지까지 빠짐없이
   function newsQ(rv, Q) {
@@ -476,7 +476,7 @@
     if (!nq.length) return "";
     const li = nq.map((g) => {
       const t = g.quarter && (Q.companies[g.company]?.rows || []).find((x) => x.q === g.quarter);
-      const tag = g.kind === "target" ? "전망" : !g.quarter ? "분기 미상" : t && Math.abs(t.usd - g.usd) <= 0.05 * t.usd ? "표와 같음" : t ? `표 ${won(t.usd)}와 다름` : "새 숫자";
+      const tag = g.kind === "target" ? "전망" : !g.quarter ? "분기 미상" : t && Math.abs(t.usd - g.usd) <= 0.05 * t.usd ? "표와 같음" : t ? `표 ${won(t.usd)}와 다름` : "새 수치";
       return `<li><span class="ai-dot" style="background:${CO[g.company].c}"></span><b>${g.company} ${g.quarter ? esc(g.quarter) + " " : ""}${won(g.usd)}</b> <span class="ai-ntag ${g.kind}">${tag}</span> ${ymd(g.date)} · ${g.outlets.length}곳 보도${g.corroborated ? ` (+다른 매체 ${g.corroborated.length}곳 확인)` : ""}${g.superseded ? " · 정정됨" : ""} · <a href="${esc(g.link)}" target="_blank" rel="noopener noreferrer" ${tipAttr(g.title + " · " + g.outlets.join(", "))}>${esc(g.outlets[0])} ↗</a></li>`;
     }).join("");
     return `<details class="aq-heads"><summary>기사에서 읽은 분기 매출 ${nq.length}건 <span class="muted">구글 뉴스 자동 판독 · 미검증</span></summary><ul class="ai-nq">${li}</ul></details>`;
@@ -489,46 +489,46 @@
   // ---------- 용어 풀이 (2026-11-17 사용자 요청): AI 탭 맨 아래(#aiGloss, 인프라·반도체 카드 뒤). 자료와 무관한 고정 글.
   const GLOSS = [
     ["매출 지표", [
-      ["런레이트 (연환산 매출, run rate)", "최근 짧은 기간의 매출을 1년치로 늘려 잡은 값입니다. 기본은 <b>최근 한 달 매출 × 12</b>이고, 회사에 따라 4주 × 13이나 1주 × 52를 쓰기도 합니다. 지난 1년 동안 실제로 번 돈이 아니라, 지금 속도가 1년 내내 이어진다고 보고 계산한 값입니다. 예를 들어 런레이트가 810억 달러면 회사가 지금 한 달에 약 67억 달러씩 벌고 있습니다. 빠르게 크는 회사일수록 런레이트가 지난 12개월 실제 매출보다 훨씬 크게 나옵니다."],
-      ["ARR (연간 반복 매출)", "구독·약정처럼 해마다 다시 들어올 매출만 연환산한 값으로, 일회성 매출은 뺍니다. 원래는 런레이트보다 좁은 개념인데, AI 회사들은 API 사용료처럼 쓴 만큼 내는 매출까지 넣어서 런레이트와 거의 같은 뜻으로 쓰는 일이 많습니다. 그래서 이 탭은 둘을 한 선에 그리고, 표의 ‘종류’ 칸으로 구분합니다."],
-      ["S-1 공시 런레이트", "Anthropic이 상장 신고 서류(S-1)에 적은 런레이트이고, 계산법은 <b>최근 28일 사용료 × 13 + 월 구독료 × 12</b>입니다. 회사가 법적 책임을 지고 낸 숫자라 언론 보도보다 믿을 만해서, 이 값이 있으면 선의 마지막 점으로 넣습니다."],
-      ["분기 매출 (실적)", "그 분기 석 달 동안 회계상 실제로 잡힌 매출로, 런레이트를 4로 나눈 값과는 다릅니다. 분기 안에서 매출이 계속 커지면 분기 매출 × 4가 분기 말 런레이트보다 작게 나옵니다. 둘의 차이가 클수록 회사가 그 분기에 빠르게 성장했습니다."],
-      ["총액 방식, 순액 방식", "클라우드 파트너(아마존·구글·마이크로소프트)를 거쳐 판 금액을 어떻게 잡느냐가 다릅니다. <b>총액</b>은 고객이 낸 돈 전체를 매출로 잡고 파트너 몫은 비용으로 뺍니다(Anthropic). <b>순액</b>은 파트너 몫을 뺀 자기 몫만 매출로 잡습니다(OpenAI). 같은 장사를 해도 총액 쪽 숫자가 크게 나오니, 두 회사를 그대로 비교하거나 더하면 안 됩니다."],
-      ["연말 목표", "회사가 투자를 받는 과정에서 투자자에게 밝힌 연말 런레이트 기대치입니다. 실적이 아니라 전망이어서 그래프에서는 속 빈 점과 점선으로 그립니다."],
-      ["신뢰도 (확실·유력·추측·공시)", "Epoch AI가 숫자마다 붙인 확실성 등급(Confident, Likely, Speculative)을 그대로 옮겼습니다. <b>확실, 유력, 추측</b> 순으로 근거가 약해집니다. 회사 발표처럼 출처가 분명하면 높게, 간접 근거로 추정한 숫자면 낮게 매깁니다. <b>공시</b>는 이 탭이 따로 붙인 등급으로, 상장 서류에 실린 숫자에 붙습니다."],
-      ["보간", "보도와 보도 사이처럼 숫자가 없는 날의 값을 채워 넣는 일입니다. 두 회사의 보도 날짜가 서로 달라서 합산하려면 같은 날짜로 맞춰야 하는데, 이 탭은 그 사이에 <b>매일 같은 비율로 자랐다</b>고 가정하고 채웁니다(로그 보간)."],
-      ["전분기 대비 (QoQ)", "이번 분기 값이 바로 앞 분기보다 몇 % 늘었는지 나타냅니다. 계절을 타는 업종은 1년 전 같은 분기와 비교(YoY)하지만, AI 회사는 워낙 빨리 커서 전분기와 비교해야 흐름이 더 잘 보입니다."],
+      ["런레이트 (연환산 매출, run rate)", "최근 짧은 기간의 매출을 1년 치로 환산한 수치입니다. 보통 <b>최근 한 달 매출에 12를 곱하고</b>, 회사에 따라 4주 매출 × 13이나 1주 매출 × 52를 쓰기도 합니다. 지난 1년 동안 실제로 번 돈이 아니라 지금 속도가 1년 내내 이어진다고 가정한 매출이라, 런레이트가 810억 달러면 한 달에 약 67억 달러를 벌고 있다고 보면 됩니다. 성장이 빠른 회사일수록 지난 12개월 실제 매출보다 훨씬 크게 나옵니다."],
+      ["ARR (연간 반복 매출)", "구독이나 약정처럼 해마다 반복해서 들어오는 매출만 연환산한 수치로, 일회성 매출은 뺍니다. 원래는 런레이트보다 좁은 개념인데, AI 회사들이 API 사용료처럼 쓴 만큼 내는 매출까지 넣다 보니 런레이트와 거의 같은 말로 쓰일 때가 많습니다. 그래서 이 탭은 둘을 한 선에 그리고 표의 ‘종류’ 칸에서 구분합니다."],
+      ["S-1 공시 런레이트", "Anthropic이 상장 신고 서류(S-1)에 적은 런레이트로, <b>최근 28일 사용료 × 13 + 월 구독료 × 12</b>로 계산합니다. 회사가 법적 책임을 지고 낸 수치라 언론 보도보다 믿을 만합니다. 그래서 서류에 금액이 실리면 그래프의 마지막 점으로 넣습니다."],
+      ["분기 매출 (실적)", "석 달 동안 회계상 실제로 인식한 매출로, 런레이트를 4로 나눈 금액과는 다릅니다. 매출이 계속 늘고 있는 회사는 분기 매출에 4를 곱해도 분기 말 런레이트에 못 미치는데, 그 차이가 클수록 해당 분기에 빠르게 성장했다고 보면 됩니다."],
+      ["총액 방식, 순액 방식", "클라우드 파트너(아마존·구글·마이크로소프트)를 통해 팔린 금액을 어디까지 매출로 잡느냐의 차이입니다. <b>총액 방식</b>은 고객이 낸 금액을 전부 매출로 잡고 파트너 몫은 비용으로 처리합니다(Anthropic). <b>순액 방식</b>은 파트너 몫을 뺀 금액만 매출로 잡습니다(OpenAI). 똑같이 팔아도 총액 방식의 매출이 더 크게 나오니, 두 회사를 그대로 비교하거나 더하면 안 됩니다."],
+      ["연말 목표", "회사가 투자를 유치하면서 투자자에게 밝힌 연말 런레이트 기대치입니다. 실적이 아닌 전망이라 그래프에서는 속이 빈 점과 점선으로 표시합니다."],
+      ["신뢰도 (확실·유력·추측·공시)", "Epoch AI가 수치마다 매긴 신뢰 등급(Confident, Likely, Speculative)을 그대로 옮겼습니다. 회사 발표처럼 출처가 분명하면 <b>확실</b>을 받고, 간접 근거로 추정한 수치일수록 <b>유력</b>, <b>추측</b>으로 내려갑니다. <b>공시</b>는 상장 서류에 실린 수치에 이 탭이 따로 붙이는 등급입니다."],
+      ["보간", "보도와 보도 사이에 비어 있는 날의 수치를 추정해 채우는 방법입니다. 두 회사는 보도 날짜가 서로 달라서 합산하려면 날짜부터 맞춰야 합니다. 이 탭은 그 사이에 매출이 <b>매일 같은 비율로 늘었다</b>고 가정합니다(로그 보간)."],
+      ["전분기 대비 (QoQ)", "직전 분기보다 몇 % 늘었는지를 나타냅니다. 계절을 타는 업종은 보통 1년 전 같은 분기와 비교(YoY)하지만, AI 회사는 워낙 빠르게 성장해서 전분기와 비교해야 흐름이 더 잘 보입니다."],
     ]],
     ["성장 속도 (기울기)", [
-      ["기울기 (미분값)", "그래프가 얼마나 가파르게 오르는지 나타내는 값입니다. 이 탭에서는 ‘한 달에 몇 %씩 느는가’로 적습니다. 금액이 계속 올라도 기울기가 내려가면 성장은 둔화하고 있습니다."],
-      ["월 성장률", "직전 3개월 동안 매달 평균 몇 %씩 늘었는지 나타냅니다. 계산은 <b>(지금 값 ÷ 3개월 전 값)의 세제곱근 − 1</b>로 합니다. 3개월 사이에 두 배가 됐다면 월 성장률은 약 26%입니다(1.26 × 1.26 × 1.26 ≈ 2). 보도 간격이 들쭉날쭉해서 한 구간만 보면 숫자가 튀기 때문에 3개월 평균을 씁니다."],
-      ["월 증가액", "직전 3개월 동안 한 달 평균으로 늘어난 금액입니다. 회사가 커지면 성장률이 내려가도 증가액은 늘 수 있습니다. 그래서 성장률은 꺾였는데 증가액이 버티면, 성장이 비율로는 둔화했지만 금액으로는 아직 견조하다고 보면 됩니다."],
-      ["두 배 걸리는 기간", "지금 월 성장률이 그대로 이어질 때 두 배가 되기까지 걸리는 달 수입니다. 식은 ln 2 ÷ ln(1 + 월 성장률)이고, 월 12%면 약 6.1개월, 월 26%면 약 3개월입니다."],
-      ["가속, 둔화", "최근 월 성장률을 약 3개월 전 값과 비교해 붙이는 꼬리표입니다. 1.5%p 이상, 또는 원래 값의 20% 이상 달라졌을 때만 붙이고, 그보다 작으면 ‘비슷’으로 둡니다."],
+      ["기울기 (미분값)", "그래프가 얼마나 가파르게 오르는지를 숫자로 나타낸 것으로, 이 탭에서는 ‘한 달에 몇 %씩 늘었는지’로 표시합니다. 매출이 계속 늘어도 기울기가 낮아지면 성장이 둔화하고 있다고 봅니다."],
+      ["월 성장률", "직전 3개월 동안 매달 평균 몇 %씩 늘었는지를 나타냅니다. <b>(현재 매출 ÷ 3개월 전 매출)의 세제곱근 − 1</b>로 계산하고, 3개월 만에 두 배가 됐다면 월 성장률은 약 26%입니다(1.26 × 1.26 × 1.26 ≈ 2). 보도 간격이 들쭉날쭉해 한 구간만 보면 숫자가 튀기 때문에 3개월 평균을 씁니다."],
+      ["월 증가액", "직전 3개월 동안 매출이 한 달에 평균 얼마씩 늘었는지를 금액으로 나타냅니다. 회사가 커지면 성장률이 떨어져도 증가액은 늘 수 있습니다. 성장률이 꺾였는데도 증가액이 버티고 있다면, 비율로는 둔화했어도 금액으로는 아직 견조하게 성장하고 있다고 보면 됩니다."],
+      ["두 배 걸리는 기간", "지금의 월 성장률이 그대로 이어질 때 매출이 두 배가 되기까지 걸리는 개월 수입니다. ln 2 ÷ ln(1 + 월 성장률)로 계산하며, 월 12%면 약 6.1개월, 월 26%면 약 3개월입니다."],
+      ["가속, 둔화", "최근 월 성장률을 약 3개월 전과 비교해 붙이는 표시입니다. 1.5%p 이상, 또는 기존 수치의 20% 이상 달라졌을 때만 붙이고, 변화가 그보다 작으면 ‘비슷’으로 둡니다."],
     ]],
     ["토큰과 모델", [
-      ["토큰", "AI 모델이 글을 읽고 쓰는 단위입니다. 영어는 대략 4글자(단어 0.75개)가 1토큰이고, 한국어는 같은 내용을 쓰는 데 토큰이 더 많이 듭니다. AI 회사는 대부분 100만 토큰당 얼마로 값을 매깁니다."],
-      ["입력, 출력, 캐시 토큰", "<b>입력</b>은 모델에 넣는 글(질문·자료)이고, <b>출력</b>은 모델이 써 내는 글입니다. 출력은 계산이 더 많이 들어서 보통 입력보다 몇 배 비쌉니다. <b>캐시</b>는 앞에서 이미 읽은 내용을 똑같이 다시 넣을 때 싸게 쳐 주는 토큰입니다."],
-      ["오픈웨이트 모델", "학습이 끝난 모델의 가중치(모델 그 자체)를 공개해서 누구나 내려받아 자기 서버에서 돌릴 수 있는 모델입니다. DeepSeek·Qwen·Llama 등이 여기에 속합니다. 학습 데이터와 코드까지 공개하는 ‘오픈소스’와는 다릅니다. 이 탭은 Hugging Face에 가중치가 올라와 있으면 오픈웨이트로 판정합니다."],
-      ["클로즈드 모델", "가중치를 공개하지 않고, 만든 회사의 API로만 쓸 수 있게 한 모델입니다. GPT·Claude·Gemini 상위 모델이 이쪽이고, 대개 성능은 앞서고 값은 비쌉니다."],
-      ["토큰 비중, 지출 비중", "<b>토큰 비중</b>은 쓰인 토큰 양에서 차지하는 몫이고, <b>지출 비중</b>은 쓰인 돈에서 차지하는 몫입니다. 싼 오픈웨이트는 토큰 비중이 높아도 지출 비중이 낮고, 비싼 클로즈드는 그 반대입니다. 두 값의 차이가 곧 토큰당 가격 차이입니다."],
-      ["OpenRouter · Vercel AI Gateway", "여러 회사의 AI 모델을 한 창구에서 골라 쓰게 해 주는 중개 서비스입니다. 쓰인 양을 공개해서 개발자들이 어떤 모델을 고르는지 볼 수 있습니다. 다만 OpenAI·Anthropic·구글이 자기 API로 직접 판 양은 빠져 있어서, 시장 전체가 아니라 일부만 보여 줍니다."],
-      ["무료판", "OpenRouter가 사용량에 제한을 두고 공짜로 여는 모델 버전입니다. 같은 모델이라도 유료판과 따로 세기 때문에 순위에도 따로 나옵니다."],
-      ["토큰 가격 지수 (SDLLMTK)", "Silicon Data가 매일 내는 LLM 추론 가격 지수로, 단위는 100만 토큰당 달러입니다. <b>전체 혼합</b>은 실제로 쓰인 양으로 가중한 평균이라 값을 내리지 않아도 싼 모델로 옮겨 가면 내려갑니다. 오픈웨이트 지수와 클로즈드 지수를 따로 보면 ‘가격 인하’와 ‘싼 모델로 옮겨 간 것’을 나눠 볼 수 있습니다."],
-      ["가격 배수", "클로즈드 지수를 오픈웨이트 지수로 나눈 값이어서, 클로즈드 모델이 몇 배 비싼지 알 수 있습니다. 배수가 커지는데 오픈웨이트 비중도 함께 늘면 사용자들이 싼 모델로 빠르게 옮겨 가고 있다고 보면 됩니다."],
+      ["토큰", "AI 모델이 글을 읽고 쓰는 단위입니다. 영어는 4글자(단어 0.75개)쯤이 1토큰이고, 한국어는 같은 내용이라도 토큰이 더 많이 듭니다. AI 회사들은 대부분 100만 토큰 단위로 요금을 매깁니다."],
+      ["입력, 출력, 캐시 토큰", "<b>입력</b>은 질문이나 자료처럼 모델에 넣는 글이고, <b>출력</b>은 모델이 써 내는 글입니다. 출력은 연산이 더 많이 들어서 보통 입력보다 몇 배 비쌉니다. <b>캐시</b>는 앞에서 이미 읽은 내용을 똑같이 다시 넣을 때 요금을 할인해 주는 토큰입니다."],
+      ["오픈웨이트 모델", "학습을 마친 모델의 가중치(모델 본체)를 공개해서 누구나 내려받아 자기 서버에서 돌릴 수 있는 모델입니다. DeepSeek·Qwen·Llama 등이 대표적입니다. 학습 데이터와 코드까지 공개하는 ‘오픈소스’와는 다릅니다. 이 탭은 Hugging Face에 가중치가 올라와 있으면 오픈웨이트로 분류합니다."],
+      ["클로즈드 모델", "가중치를 공개하지 않아 만든 회사의 API로만 쓸 수 있는 모델입니다. GPT·Claude·Gemini의 상위 모델이 여기에 들어가고, 대체로 성능이 앞서는 대신 비쌉니다."],
+      ["토큰 비중, 지출 비중", "<b>토큰 비중</b>은 사용량 기준, <b>지출 비중</b>은 금액 기준 점유율입니다. 값싼 오픈웨이트는 토큰 비중이 높아도 지출 비중이 낮고, 비싼 클로즈드는 그 반대입니다. 두 비중이 벌어질수록 토큰당 가격 차이가 큽니다."],
+      ["OpenRouter · Vercel AI Gateway", "여러 회사의 AI 모델을 한곳에서 골라 쓸 수 있게 해 주는 중개 서비스입니다. 모델별 사용량을 공개해서 개발자들이 어떤 모델을 고르는지 볼 수 있습니다. 다만 OpenAI·Anthropic·구글이 자사 API로 직접 판매한 물량은 빠져 있어 시장 전체를 대표하지는 않습니다."],
+      ["무료판", "OpenRouter가 사용량을 제한해 무료로 제공하는 버전입니다. 같은 모델이라도 유료판과 따로 집계하기 때문에 순위에도 따로 나옵니다."],
+      ["토큰 가격 지수 (SDLLMTK)", "Silicon Data가 매일 발표하는 LLM 추론 가격 지수로, 단위는 100만 토큰당 달러입니다. <b>전체 혼합</b>은 실제 사용량으로 가중평균한 지수라, 업체가 가격을 내리지 않아도 사용자가 싼 모델로 갈아타면 내려갑니다. 오픈웨이트 지수와 클로즈드 지수를 함께 보면 업체가 가격을 내렸는지, 사용자가 싼 모델로 갈아탔는지 구분할 수 있습니다."],
+      ["가격 배수", "클로즈드 지수를 오픈웨이트 지수로 나눈 수치로, 클로즈드 모델이 몇 배 비싼지 알 수 있습니다. 배수가 커지면서 오픈웨이트 비중까지 함께 늘면 사용자들이 싼 모델로 빠르게 갈아타고 있다고 보면 됩니다."],
     ]],
     ["인프라와 반도체", [
-      ["설비투자 (capex)", "공장·데이터센터·서버처럼 오래 쓰는 자산을 사는 데 쓴 돈입니다. 이 탭은 빅테크 5사 현금흐름표의 ‘유형자산 취득’ 금액을 씁니다. AI 칩과 데이터센터 수요를 가장 직접 보여 주는 숫자로 봅니다."],
-      ["GPU 시간당 임대료", "AI 칩(GPU) 1장을 1시간 빌리는 값입니다. 시장 중앙값은 Vast.ai 매물의 가운데 값이고, 정가는 RunPod와 Shadeform에 올라온 클라우드들이 공개한 값입니다. 빌릴 수 있는 GPU 수가 줄면서 값이 오르면 공급이 빠듯해지고 있다고 보면 됩니다."],
-      ["스팟가", "클라우드 회사가 남는 서버를 싸게 빌려주는 값입니다. 쓰는 사람이 많아지면 오르고, 회사가 서버를 도로 가져가면 중간에 끊길 수 있습니다. 정가보다 수요에 빨리 반응합니다."],
-      ["A100 · H100 · B200", "엔비디아의 데이터센터용 AI 칩 세대입니다. A100(2020년), H100(2022년), B200(2024년 발표) 순으로 새것이고, 새것일수록 빠르고 비쌉니다."],
-      ["현물가, 계약가", "<b>현물가</b>는 대리점과 중개상 사이에서 그때그때 거래되는 값이고, <b>계약가</b>는 메모리 회사와 대형 고객이 분기마다 정하는 값입니다. 현물가가 먼저 움직이고 계약가가 뒤따르는 일이 많아서 현물가를 선행 지표로 봅니다."],
-      ["D램(DDR4, DDR5), 낸드", "<b>D램</b>은 컴퓨터가 일하는 동안 자료를 잠깐 올려 두는 메모리입니다. DDR5가 최신 규격이고 DDR4는 이전 규격입니다. <b>낸드</b>는 전원을 꺼도 자료가 남는 저장용 메모리로, SSD에 들어갑니다."],
+      ["설비투자 (capex)", "공장·데이터센터·서버처럼 오래 쓰는 자산을 사들이는 데 쓰는 돈입니다. 이 탭은 빅테크 5사 현금흐름표의 ‘유형자산 취득’ 금액을 씁니다. AI 칩과 데이터센터 수요가 가장 직접 드러나는 지표입니다."],
+      ["GPU 시간당 임대료", "AI 칩(GPU) 1장을 1시간 빌리는 가격입니다. 시장 중앙값은 Vast.ai에 올라온 매물 가격의 중앙값이고, 정가는 RunPod와 Shadeform에 올라온 클라우드 업체들이 공개한 가격입니다. 빌릴 수 있는 GPU가 줄면서 임대료가 오르면 공급이 빠듯해지고 있다고 보면 됩니다."],
+      ["스팟가", "클라우드 회사가 남는 서버를 싸게 빌려줄 때 받는 가격입니다. 수요가 몰리면 오르고, 회사가 서버를 회수하면 쓰던 도중에 끊길 수도 있습니다. 정가보다 수요 변화에 빨리 반응합니다."],
+      ["A100 · H100 · B200", "엔비디아의 데이터센터용 AI 칩입니다. A100(2020년), H100(2022년), B200(2024년 발표) 순으로 나왔고, 최신 세대일수록 빠르고 비쌉니다."],
+      ["현물가, 계약가", "<b>현물가</b>는 대리점과 중개상이 그때그때 거래하는 가격이고, <b>계약가</b>는 메모리 회사와 대형 고객이 분기마다 정하는 가격입니다. 현물가가 먼저 움직이고 계약가가 뒤따르는 일이 많아서 현물가를 선행 지표로 봅니다."],
+      ["D램(DDR4, DDR5), 낸드", "<b>D램</b>은 컴퓨터가 작업하는 동안 데이터를 잠시 올려 두는 메모리로, DDR5가 최신 규격이고 DDR4가 이전 규격입니다. <b>낸드</b>는 전원을 꺼도 데이터가 남는 저장용 메모리로, SSD에 들어갑니다."],
     ]],
   ];
   function glossary() {
     return `<section class="card ai-gloss" id="aiGlossCard" data-fold="closed">
-      <div class="card-head wrap"><h2>용어 풀이 <span class="sub">AI 시장 탭에 나오는 말 · 계산법</span></h2></div>
+      <div class="card-head wrap"><h2>용어 풀이 <span class="sub">AI 시장 탭에 나오는 용어와 계산법</span></h2></div>
       <div class="guide-body ai-gl">${GLOSS.map(([g, xs]) => `<div><h3 class="ai-h3">${g}</h3><dl>${xs.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl></div>`).join("")}</div>
     </section>`;
   }
@@ -546,15 +546,15 @@
     const L = h.at(-1), base = h.find((x) => Date.parse(x.date) >= Date.parse(L.date) - 7 * 864e5) || h[0];
     const ch = (k) => { if (base === L) return ""; const d = (L[k] / base[k] - 1) * 100; return ` <b class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"}${Math.abs(d).toFixed(1)}%</b>`; };
     const days = Math.round((Date.parse(L.date) - Date.parse(base.date)) / 864e5);
-    return `<h3 class="ai-h3">토큰 가격 지수 <span class="sub">Silicon Data · 100만 토큰당 달러 · ${md(L.date)} 기준${days ? ` · 변화는 ${days}일 전 대비` : ""}</span></h3>
+    return `<h3 class="ai-h3">토큰 가격 지수 <span class="sub">Silicon Data · 100만 토큰당 달러 · ${md(L.date)} 기준${days ? ` · 증감은 ${days}일 전 대비` : ""}</span></h3>
       <div class="ai-oc">
         <div class="ai-ock" style="border-left-color:var(--ai-closed)"><span>클로즈드</span><b>$${L.prop.toFixed(2)}</b><small>Proprietary LLM Token Index${ch("prop")}</small></div>
         <div class="ai-ock" style="border-left-color:var(--ai-open)"><span>오픈웨이트</span><b>$${L.open.toFixed(2)}</b><small>Open LLM Token Index${ch("open")}</small></div>
-        <div class="ai-ock" style="border-left-color:var(--ink)"><span>전체 혼합(SDLLMTK)</span><b>$${L.blend.toFixed(2)}</b><small>실제 쓰인 양으로 가중한 평균${ch("blend")}</small></div>
+        <div class="ai-ock" style="border-left-color:var(--ink)"><span>전체 혼합(SDLLMTK)</span><b>$${L.blend.toFixed(2)}</b><small>실제 사용량으로 가중평균${ch("blend")}</small></div>
       </div>
-      ${V.how("칸마다 세로 눈금이 따로입니다. 선이 내려가면 토큰 값이 싸지고 있습니다.")}
+      ${V.how("칸마다 세로 눈금이 다릅니다. 선이 내려갈수록 토큰 가격이 싸지고 있습니다.")}
       <div id="aiPrice"></div>
-      <p class="foot-note">Silicon Data가 매일 내는 LLM 추론 토큰 가격 지수입니다. <b>전체 혼합</b>은 실제로 쓰인 양으로 가중한 평균이라 가격을 내리지 않아도 싼 모델 쪽으로 옮겨 가면 내려갑니다. 그래서 오픈웨이트 지수, 클로즈드 지수와 같이 보면 ‘값을 내린 것’과 ‘싼 모델로 옮겨 간 것’을 나눠 볼 수 있습니다. 이 지수로는 클로즈드가 오픈웨이트보다 ${(L.prop / L.open).toFixed(1)}배 비쌉니다. 정식 자료(API, 블룸버그 SDLLMTK)는 유료라서, <a href="${esc(si.url)}" target="_blank" rel="noopener">상품 페이지</a>에 공개된 최근 7일 값을 하루 두 번 받아 쌓고 있습니다. 기록은 ${ymd(h[0].date)}부터 있습니다.</p>`;
+      <p class="foot-note">Silicon Data가 매일 발표하는 LLM 추론 가격 지수입니다. 이 지수로 보면 클로즈드 모델이 오픈웨이트보다 ${(L.prop / L.open).toFixed(1)}배 비쌉니다. <b>전체 혼합</b>은 실제 사용량으로 가중평균해서, 업체가 가격을 내리지 않아도 사용자가 싼 모델로 갈아타면 내려갑니다. 그래서 전체 혼합만 내려가고 나머지 두 지수가 그대로라면 싼 모델로 갈아탄 영향으로 보면 됩니다. 정식 자료(API, 블룸버그 SDLLMTK)는 유료라서 <a href="${esc(si.url)}" target="_blank" rel="noopener">상품 페이지</a>에 공개된 최근 7일 수치를 하루 두 번 받아 모으고 있고, ${ymd(h[0].date)}부터 기록이 있습니다.</p>`;
   }
 
   // ---------- 2) 오픈웨이트 vs 클로즈드(토큰·지출)
@@ -605,8 +605,8 @@
     const r0 = (v) => (v == null ? "–" : `${Math.round(v)}%`);
     return V.fig({ W, ymax: 100, unit: "%", H: 150, aria: "오픈웨이트 모델의 토큰 비중과 지출 비중",
       cols: R.map((r) => ({ ...r.c, tip: `${r.c.label}${by === "month" ? "" : " 주"} · 오픈웨이트 토큰 비중 ${r0(r.tok)}, 지출 비중 ${r0(r.cost)}` })),
-      lines: [{ name: "토큰", color: "var(--ai-open)", vals: R.map((r) => r.tok) }, { name: "돈", color: "var(--ink)", vals: R.map((r) => r.cost) }],
-      rows: [{ name: "토큰", color: "var(--ai-open)", vals: R.map((r) => r0(r.tok)) }, { name: "돈", color: "var(--ink)", vals: R.map((r) => r0(r.cost)) }] });
+      lines: [{ name: "토큰", color: "var(--ai-open)", vals: R.map((r) => r.tok) }, { name: "지출", color: "var(--ink)", vals: R.map((r) => r.cost) }],
+      rows: [{ name: "토큰", color: "var(--ai-open)", vals: R.map((r) => r0(r.tok)) }, { name: "지출", color: "var(--ink)", vals: R.map((r) => r0(r.cost)) }] });
   }
 
   // ---------- 3) 상위 모델 순위 변화(범프 차트): 최근 13주, 1~9위 + '9위 밖'
@@ -673,7 +673,7 @@
     const k = RAMP.metric, ws = rp.weeks.slice(-53);
     return V.panels(W, RCO.map(([m, nm, c]) => {
       const v = ws.map((w) => rShare(w, k, m)), n = v.at(-1), at = (b) => v.at(-1 - b);
-      return { name: nm, color: c, xs: ws.map((w) => w.e), vals: v, lines: [at(4) != null ? `4주 전보다 ${V.chg(n - at(4))}` : "", at(13) != null ? `3개월 전보다 ${V.chg(n - at(13))}` : "", v.length > 52 ? `1년 전 ${pct(v[0])}` : ""].filter(Boolean) };
+      return { name: nm, color: c, xs: ws.map((w) => w.e), vals: v, lines: [at(4) != null ? `4주 전 대비 ${V.chg(n - at(4))}` : "", at(13) != null ? `3개월 전 대비 ${V.chg(n - at(13))}` : "", v.length > 52 ? `1년 전 ${pct(v[0])}` : ""].filter(Boolean) };
     }), { xl: (s) => ymd(s) });
   }
   function rampMonths(rp, k) {
@@ -684,7 +684,7 @@
   }
   function rampFig(rp, W) {
     const R = rampMonths(rp, RAMP.metric).slice(-V.fit(W, 46)), sh = (r, v) => (r.t ? `${(v / r.t * 100).toFixed(1)}%` : "–");
-    return V.fig({ W, aria: "미국 기업 AI 지출, 월별 총액과 회사별 몫",
+    return V.fig({ W, aria: "미국 기업 AI 지출, 월별 전체 규모와 회사별 비중",
       cols: R.map((r, i) => ({ ...mcol(r.m, i), faded: r.partial, tip: `${r.m.replace("-", "년 ")}월${r.partial ? "(진행 중)" : ""} ${r.n}주 평균 · 지수 ${r.t.toFixed(0)} · ${RCO.map(([c, n]) => `${n} ${sh(r, r.v[c])}`).join(", ")}` })),
       bars: [...RCO.map(([c, n, col]) => ({ name: n, color: col, vals: R.map((r) => r.v[c]) })), { name: "기타", color: "var(--ai-other)", vals: R.map((r) => Math.max(0, r.etc)) }],
       totals: R.map((r) => r.t.toFixed(0)),
@@ -694,14 +694,14 @@
     const t = RAMP.ptype, ws = (rp.prices || []).slice(-53);
     return V.panels(W, [["blend", "두 회사 평균", "var(--ink-2)"], ["anthropic", "Anthropic", "var(--ai-a)"], ["openai", "OpenAI", "var(--ai-o)"]].map(([s, n, c]) => {
       const v = ws.map((r) => r[`${s}_${t}`] ?? null), L = v.at(-1), b = v.at(-5);
-      return { name: n, color: c, xs: ws.map((r) => r.e), vals: v, fmt: (x) => `$${x.toFixed(2)}`, lines: [L != null && b ? `4주 전보다 ${V.chg((L / b - 1) * 100, "%", 0)}` : "", v[0] != null ? `1년 전 $${v[0].toFixed(2)}` : ""].filter(Boolean) };
+      return { name: n, color: c, xs: ws.map((r) => r.e), vals: v, fmt: (x) => `$${x.toFixed(2)}`, lines: [L != null && b ? `4주 전 대비 ${V.chg((L / b - 1) * 100, "%", 0)}` : "", v[0] != null ? `1년 전 $${v[0].toFixed(2)}` : ""].filter(Boolean) };
     }), { xl: (s) => ymd(s) });
   }
   function rampAdoptPanels(rp, W) {
     const a = (rp.adoption || []).slice(-25);
     return V.panels(W, [["all", "전체", "var(--ink-2)"], ["Anthropic", "Anthropic", "var(--ai-a)"], ["OpenAI", "OpenAI", "var(--ai-o)"], ["xAI", "xAI", "var(--ai-x)"]].map(([k, n, c]) => {
       const v = a.map((r) => r[k] ?? null), L = v.at(-1), y = v.at(-13), q = v.at(-4);
-      return { name: n, color: c, xs: a.map((r) => r.m), vals: v, lines: [q != null ? `3개월 전보다 ${V.chg(L - q)}` : "", y != null ? `1년 전 ${pct(y)}` : ""].filter(Boolean) };
+      return { name: n, color: c, xs: a.map((r) => r.m), vals: v, lines: [q != null ? `3개월 전 대비 ${V.chg(L - q)}` : "", y != null ? `1년 전 ${pct(y)}` : ""].filter(Boolean) };
     }), { xl: (s) => `${s.slice(2, 4)}년 ${+s.slice(5)}월` });
   }
   // 한눈에 판·카드 결론에 쓰는 요약
@@ -722,31 +722,31 @@
     const P = (rp.prices || []).at(-1), A = (rp.adoption || []).at(-1), [w1, w2] = R.a > R.o ? ["Anthropic", "OpenAI"] : ["OpenAI", "Anthropic"], g = rShare(R.L, "spend", "google"), x = rShare(R.L, "spend", "xai");
     const seg = (key, cur, opts) => `<div class="seg small" role="group">${opts.map(([v, t]) => `<button type="button" data-aramp="${key}:${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
     const mods = (rp.models || []).map((m, i) => { const co = m.maker === "anthropic" ? "var(--ai-a)" : m.maker === "openai" ? "var(--ai-o)" : m.maker === "google" ? "var(--ai-g)" : m.maker === "xai" ? "var(--ai-x)" : "var(--ai-other)";
-      return `<div class="ai-mrow ai-rm"><span class="ai-rk">${i + 1}</span><span class="ai-mn">${esc(m.name)}</span><b class="num">${pct(m.spend)}</b><span class="ai-mbar"><i style="width:${Math.min(100, m.spend / (rp.models[0].spend || 1) * 100)}%;background:${co}"></i></span><span class="ai-rmd">${m.spend_4w == null ? "<em>새로 등장</em>" : `<em>4주 전 ${pct(m.spend_4w)}</em>`} · 처리량 ${pct(m.vol)}</span></div>`; }).join("");
+      return `<div class="ai-mrow ai-rm"><span class="ai-rk">${i + 1}</span><span class="ai-mn">${esc(m.name)}</span><b class="num">${pct(m.spend)}</b><span class="ai-mbar"><i style="width:${Math.min(100, m.spend / (rp.models[0].spend || 1) * 100)}%;background:${co}"></i></span><span class="ai-rmd">${m.spend_4w == null ? "<em>새로 등장</em>" : `<em>4주 전 ${pct(m.spend_4w)}</em>`} · 토큰 비중 ${pct(m.vol)}</span></div>`; }).join("");
     return `<section class="card ai-o-ramp">
       <div class="card-head wrap"><h2>기업은 어느 회사에 돈을 쓰나 <span class="sub">Ramp AI Index · 미국 기업이 결제한 AI 사용료 · 주간</span></h2></div>
-      ${lead(`${rWk(R.L)} 주 미국 기업이 낸 AI 사용료는 <b>Anthropic ${pct(R.a)}</b>, <b>OpenAI ${pct(R.o)}</b>, Google ${pct(g)}, xAI ${pct(x)}로 나뉘었습니다. ${w1}이 ${R.n}주째 1위입니다.`.replace("OpenAI이", "OpenAI가"))}
-      <div class="ai-slope-bar">${seg("metric", RAMP.metric, [["spend", "낸 돈"], ["vol", "쓴 토큰"]])}</div>
+      ${lead(`${rWk(R.L)} 미국 기업의 AI 지출은 <b>Anthropic ${pct(R.a)}</b>, <b>OpenAI ${pct(R.o)}</b>, Google ${pct(g)}, xAI ${pct(x)}로 나뉘었습니다. ${w1}이 ${R.n}주째 1위입니다.`.replace("OpenAI이", "OpenAI가"))}
+      <div class="ai-slope-bar">${seg("metric", RAMP.metric, [["spend", "지출액"], ["vol", "토큰 사용량"]])}</div>
       <h3 class="ai-h3">회사별 점유율, 최근 1년</h3>
-      ${V.how("회사마다 칸을 나누고 세로 눈금도 따로 잡았습니다. 2%대인 Google과 xAI도 오르내림이 보입니다. 회사끼리 크기를 비교할 때는 선 높이가 아니라 큰 숫자를 보면 됩니다.")}
+      ${V.how("점유율이 2%대인 Google과 xAI의 등락도 보이도록 회사마다 세로 눈금을 다르게 잡았습니다. 회사끼리 비교할 때는 선 높이 대신 큰 숫자를 보면 됩니다.")}
       <div id="aiRampP"></div>
-      <h3 class="ai-h3">전체 규모와 회사별 몫, 달마다</h3>
-      ${V.how("막대 높이는 기업들이 쓴 전체 규모이고, 색은 회사별 몫입니다. Ramp가 금액 대신 지수만 공개해서 높이는 달러가 아닙니다. 흐린 막대는 아직 끝나지 않은 달입니다.")}
+      <h3 class="ai-h3">월별 전체 규모와 회사별 비중</h3>
+      ${V.how("막대 높이는 기업들의 전체 사용 규모이고, 색으로 회사를 구분했습니다. Ramp가 금액 대신 지수만 공개하기 때문에 달러가 아닌 지수로 그렸습니다. 흐린 막대는 아직 끝나지 않은 달입니다.")}
       <div id="aiRamp"></div>
-      ${V.read(`기업들이 쓴 돈은 4주 전보다 ${sg(R.mom)}.${R.yoy ? ` 1년 전과 비교하면 ${R.yoy.toFixed(1)}배입니다.` : ""} Anthropic은 토큰의 ${pct(R.va)}를 처리하고 돈은 ${pct(R.a)}를 받아서, 토큰 하나에 받는 값이 평균${Math.abs(R.a - R.va) < 3 ? "과 비슷합니다" : R.a > R.va ? "보다 비쌉니다" : "보다 쌉니다"}.`, `기업이 직접 결제한 돈이라 이 탭의 점유율 자료 가운데 회사 매출과 가장 가깝습니다. ${w2} 몫이 몇 달 이어서 늘면 1위가 바뀔 신호로 볼 만합니다. 다만 아마존, 구글, 마이크로소프트 클라우드를 거쳐 산 몫은 빠져서 Google의 실제 비중은 이보다 클 수 있습니다.`)}
-      <h3 class="ai-h3">AI에 돈을 내는 기업 비율 <span class="sub">${A ? `${A.m.replace("-", "년 ")}월까지 · 월간` : ""}</span></h3>
-      ${V.how("Ramp 고객 기업 100곳 가운데 그달에 돈을 낸 곳이 몇 곳인지 보여 줍니다. 한 기업이 여러 회사에 돈을 낼 수 있어서 더하면 전체보다 큽니다.")}
+      ${V.read(`기업들의 AI 지출은 4주 전보다 ${sg(R.mom)}.${R.yoy ? ` 1년 전과 비교하면 ${R.yoy.toFixed(1)}배 규모입니다.` : ""} Anthropic은 토큰 사용량의 ${pct(R.va)}, 지출의 ${pct(R.a)}를 차지하고 있어, 토큰당 가격은 평균${Math.abs(R.a - R.va) < 3 ? "과 비슷합니다" : R.a > R.va ? "보다 비쌉니다" : "보다 쌉니다"}.`, `기업이 직접 결제한 금액이라 이 탭의 점유율 자료 가운데 회사 매출에 가장 가깝습니다. ${w2} 점유율이 몇 달 연속 오르면 1위가 바뀔 수 있습니다. 다만 아마존, 구글, 마이크로소프트 클라우드를 통해 결제한 금액은 빠져 있어서 Google의 실제 비중은 이보다 클 수 있습니다.`)}
+      <h3 class="ai-h3">AI를 유료로 쓰는 기업 비율 <span class="sub">${A ? `${A.m.replace("-", "년 ")}월까지 · 월간` : ""}</span></h3>
+      ${V.how("Ramp 고객 기업 가운데 그달에 AI 사용료를 결제한 기업의 비율입니다. 여러 회사 모델을 함께 쓰는 기업이 많아 회사별 비율을 더하면 전체보다 커집니다.")}
       <div id="aiRampAd"></div>
       <p class="av-note">Google은 이 자료에 따로 나오지 않습니다.</p>
       ${more("ramp", "자세히 보기 · 모델별 순위, 토큰 단가, 자료 설명", `
         <h3 class="ai-h3">지출 상위 모델 <span class="sub">${rWk(R.L)} 주 · 회색 글씨는 4주 전(${md(rp.models_back || R.L.e)} 주)</span></h3>
         <div class="ai-mlist">${mods}</div>
-        <h3 class="ai-h3">100만 토큰당 값 <span class="sub">실제 결제액 ÷ 쓴 토큰${P ? ` · ${md(P.d)} 기준` : ""}</span></h3>
+        <h3 class="ai-h3">100만 토큰당 단가 <span class="sub">실제 결제액 ÷ 사용한 토큰${P ? ` · ${md(P.d)} 기준` : ""}</span></h3>
         <div class="ai-slope-bar">${seg("ptype", RAMP.ptype, [["all_tokens", "전체(캐시 포함)"], ["uncached_input", "입력"], ["output", "출력"]])}</div>
-        ${V.how("선이 내려가면 같은 일을 시켜도 기업이 내는 돈이 줄어듭니다. 그러면 토큰을 더 써도 AI 회사 매출은 덜 늘 수 있습니다.")}
+        ${V.how("선이 내려가면 기업이 같은 작업에 내는 비용이 줄어듭니다. 그러면 토큰 사용량이 늘어도 AI 회사 매출은 그만큼 늘지 않을 수 있습니다.")}
         <div id="aiRampPx"></div>
-        <p class="foot-note">‘전체’는 캐시로 싸게 읽은 토큰까지 넣은 평균이라 정가보다 훨씬 낮습니다. 입력과 출력은 그 종류 토큰만 따로 계산했습니다.</p>
-        <p class="foot-note">자료: <a href="${esc(rp.url)}" target="_blank" rel="noopener">Ramp AI Index</a> · 주간 자료는 토요일부터 금요일까지 한 주를 묶고, Ramp가 매주 갱신합니다. 기업 비율은 한 달 늦게 나옵니다.</p>`)}
+        <p class="foot-note">‘전체’는 할인받는 캐시 토큰까지 넣은 평균이라 정가보다 훨씬 낮습니다. 입력과 출력은 해당 토큰만 따로 계산했습니다.</p>
+        <p class="foot-note">자료: <a href="${esc(rp.url)}" target="_blank" rel="noopener">Ramp AI Index</a> · 토요일부터 금요일까지를 한 주로 묶어 매주 갱신합니다. 기업 비율은 한 달 늦게 나옵니다.</p>`)}
     </section>`;
   }
 
@@ -755,7 +755,7 @@
     if (!d) return;
     const src = d.sources || {};
     const bad = Object.entries(src).filter(([, v]) => !v.ok).map(([k]) => ({ revenue: "매출", openrouter: "OpenRouter", vercel: "Vercel", vercel_labs: "Vercel 회사별", news: "뉴스", sec: "SEC 상장 서류", silicon: "Silicon Data" }[k] || k));
-    $("#aiMeta").innerHTML = `갱신 ${esc(d.updated_at)} · 매일 09:20·18:20 KST 자동 수집 · <button type="button" class="lnk" data-aigl>용어 풀이 ↓</button>${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}`;
+    $("#aiMeta").innerHTML = `갱신 ${esc(d.updated_at)} · 매일 09:20·18:20 KST 자동 수집 · <button type="button" class="lnk" data-aigl>용어 풀이 ↓</button>${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (이전 수치 표시)</b>` : ""}`;
     const rv0 = d.revenue || { companies: {}, others: [] }, or = d.openrouter || {}, vc = d.vercel || null;
     // 상장 서류에 런레이트 금액이 실리면 그 회사 선의 마지막 점으로 넣는다(회사 공시라 가장 믿을 만함)
     const rv = { ...rv0, companies: { ...rv0.companies } };
@@ -802,7 +802,7 @@
 
     const AM = arrMonths(rv);
     // 매출 카드
-    const sumNote = A && O ? `두 회사를 더하면 약 <b>${won(A.usd + O.usd)}</b>지만, 계산법(총액·순액)과 시점(${md(A.date)}·${md(O.date)})이 달라 참고용입니다.` : "";
+    const sumNote = A && O ? `단순히 더하면 약 <b>${won(A.usd + O.usd)}</b>지만, 매출을 잡는 방식(총액·순액)과 기준일(${md(A.date)}·${md(O.date)})이 달라 참고용입니다.` : "";
     const supRows = (rv.supplements || []).filter((x) => CO[x.company]).map((x) => ({ c: x.company, date: x.date, usd: x.usd, type: "target", confidence: "회사 설명(보도)", report_date: x.report_date, source: x.source, note: x.note }));
     const recent = Object.keys(CO).flatMap((c) => (rv.companies[c] || []).map((x) => ({ c, ...x }))).concat(supRows).sort((a, b) => (b.date + b.report_date).localeCompare(a.date + a.report_date)).slice(0, 8);
     const repRow = (x) => `<tr><td class="tnum">${ymd(x.date)}${x.type === "target" ? " <small>(목표)</small>" : ""}</td><td><span class="ai-dot" style="background:${CO[x.c].c}"></span>${x.c}</td><td class="num"><b>${won(x.usd)}</b></td><td>${TYPE[x.type] || esc(x.type)}</td><td>${x.type === "s1" ? "상장 서류(공시)" : x.type === "target" ? "회사 설명(보도)" : `Epoch AI · ${CONF[x.confidence] || esc(x.confidence || "–")}`}</td><td>${x.source ? `<a href="${esc(x.source)}" target="_blank" rel="noopener noreferrer" ${tipAttr(x.note || "")}>출처 ↗</a>` : "–"}</td></tr>`;
@@ -841,14 +841,14 @@
       const top1 = rs[0];
       rcHtml = `<section class="card ai-o-rank">
         <div class="card-head wrap"><h2>어떤 모델이 치고 올라오나 <span class="sub">OpenRouter 상위 모델 순위 · 최근 ${Math.min(RANK_WEEKS, fw.length)}주</span></h2></div>
-        ${top1 ? lead(`최근 ${rc.back}주 사이 <b>${esc(top1.name)}</b>의 순위가 가장 많이 올라, ${top1.was ? top1.was + "위" : "9위 밖"}에서 <b>${top1.now}위</b>가 됐습니다.`) : ""}
-        ${V.how("세로가 순위라 위로 갈수록 많이 쓰였습니다. 굵은 색 선은 4주 전보다 순위가 오른 모델이고, 맨 아래 ‘밖’은 9위 안에 못 든 주입니다.")}
+        ${top1 ? lead(`최근 ${rc.back}주 동안 <b>${esc(top1.name)}</b>의 순위가 ${top1.was ? top1.was + "위" : "9위 밖"}에서 <b>${top1.now}위</b>로 가장 많이 올랐습니다.`) : ""}
+        ${V.how("위에 있을수록 많이 쓰인 모델입니다. 굵은 색 선은 4주 전보다 순위가 오른 모델이고, 맨 아래 ‘밖’은 9위 안에 들지 못한 주입니다.")}
         <div id="aiRank"></div>
-        ${V.read("", "새 모델이 나오면 몇 주 만에 순위가 뒤집힙니다. 한 모델의 순위보다, 같은 회사 모델이 여럿 올라오는지 보면 회사의 힘을 가늠하기 쉽습니다.")}
+        ${V.read("", "새 모델이 나오면 몇 주 만에 순위가 뒤집힙니다. 회사의 경쟁력을 보려면 모델 하나의 순위보다 같은 회사 모델이 여럿 올라오는지를 확인하는 편이 낫습니다.")}
         <h3 class="ai-h3">${md(baseW.week)} 주 → ${md(lastW.week)} 주(${rc.back}주 사이) 순위가 오른 모델</h3>
         ${chips ? `<div class="ai-risers">${chips}</div>` : `<p class="none">4주 전보다 순위가 오른 모델이 없습니다.</p>`}
         ${more("rank", "자세히 보기 · 밀려난 모델과 읽는 법", `${drops.length ? `<p class="ai-drops"><b>밀려난 모델</b> ${drops.map((x) => `${esc((rc.info[x.slug] || {}).name || x.slug)} <span>(${md(x.week)} 주 ${x.rank}위 → 밖)</span>`).join(" · ")}</p>` : ""}
-        <p class="foot-note">OpenRouter가 주마다 공개하는 <b>상위 9개 모델</b>의 순위입니다. 10위부터는 ‘기타’로 묶여 공개되지 않아서 맨 아래 ‘밖’ 줄로 그렸습니다. <b>색 굵은 선</b>은 ${rc.back}주 전보다 순위가 오른 모델, 회색 선은 지금 상위 9개 중 나머지, 점선은 최근 ${rc.back}주 사이 상위 9개에서 밀려난 모델입니다. 이름에 (무료)가 붙은 무료판은 OpenRouter가 따로 세기 때문에 순위에도 따로 나옵니다. 점에 손가락이나 마우스를 대면 그 주 비중이 나옵니다.</p>`)}
+        <p class="foot-note">OpenRouter는 주마다 <b>상위 9개 모델</b>의 순위를 공개하고, 10위부터는 ‘기타’로 묶습니다. <b>회색 선</b>은 지금 상위 9개 가운데 순위가 오르지 않은 모델이고, <b>점선</b>은 최근 ${rc.back}주 사이 상위 9개에서 밀려난 모델입니다. OpenRouter가 무료판을 유료판과 따로 집계하기 때문에 이름에 (무료)가 붙은 모델은 순위에도 따로 나옵니다. 점에 마우스를 올리거나 손가락을 대면 그 주의 토큰 비중이 나옵니다.</p>`)}
       </section>`;
     }
 
@@ -856,22 +856,22 @@
       ${boardCard(d, rv, or, { openNow, dOpen, cNow, mult, siM, sr })}
       <section class="card ai-o-rev">
         <div class="card-head wrap"><h2>전체 ARR은 늘고 있나 <span class="sub">Anthropic + OpenAI 연환산 매출 · 단위 억 달러</span></h2></div>
-        ${AM ? lead(`두 회사를 더한 ARR은 약 <b>${won(AM.now)}</b>입니다.${AM.y1 ? ` 1년 전 ${won(AM.y1)}의 <b>${(AM.now / AM.y1).toFixed(1)}배</b>이고,` : ""} 3개월 전보다는 <b class="${AM.now >= AM.m3 ? "up" : "down"}">${Math.abs((AM.now / AM.m3 - 1) * 100).toFixed(0)}%</b> ${AM.now >= AM.m3 ? "늘었습니다" : "줄었습니다"}.`) : ""}
-        ${V.how("막대 높이가 두 회사 합계이고, 색은 회사별 몫입니다. ARR은 지금 버는 속도가 1년 이어진다고 보고 계산한 매출입니다. 흐린 숫자는 그달 보도가 없어 앞뒤 보도 사이를 이어 추정했고, 흐린 막대는 한 회사가 새 숫자를 내지 않아 지난 값을 그대로 썼습니다.")}
+        ${AM ? lead(`두 회사의 ARR 합계는 약 <b>${won(AM.now)}</b>입니다.${AM.y1 ? ` 1년 전 ${won(AM.y1)}의 <b>${(AM.now / AM.y1).toFixed(1)}배</b>이고,` : ""} 3개월 전보다는 <b class="${AM.now >= AM.m3 ? "up" : "down"}">${Math.abs((AM.now / AM.m3 - 1) * 100).toFixed(0)}%</b> ${AM.now >= AM.m3 ? "늘었습니다" : "줄었습니다"}.`) : ""}
+        ${V.how("막대 높이가 두 회사 합계이고, 색으로 회사를 구분했습니다. ARR은 지금의 매출 속도가 1년 내내 이어진다고 가정한 연환산 매출입니다. 흐린 숫자는 그달에 보도가 없어 앞뒤 보도를 이어 추정한 수치이고, 흐린 막대는 새 보도가 없는 회사의 직전 수치를 그대로 넣어 그렸습니다.")}
         <div id="aiArr"></div>
-        ${V.read(`${sr ? `월 성장률은 석 달 평균 ${sr.L.pct.toFixed(1)}%${sr.ref ? `로, 약 3개월 전 ${sr.ref.pct.toFixed(1)}%${sr.verdict === "비슷" ? "와 비슷합니다" : sr.verdict === "둔화" ? "보다 낮아졌습니다" : "보다 높아졌습니다"}` : "입니다"}. ` : ""}${AM ? AM.co.map((r) => { const d8 = (x) => ymd(new Date(x).toISOString().slice(0, 10)); return `${r.c}${r.c === "OpenAI" ? "는" : "은"} ${d8(r.t)} 기준 ${won(r.v)}${r.ch != null ? `로 석 달 사이 ${Math.abs(r.ch).toFixed(0)}% ${r.ch >= 0 ? "늘었" : "줄었"}${r.since ? `지만, ${d8(r.since)} 보도부터는 같은 금액에 머물러 있습니다` : "습니다"}` : "입니다"}.`; }).join(" ") : ""}`, sr ? ARR_MEAN[sr.verdict] : "")}
-        <p class="av-note">Google은 AI 매출만 따로 떼어 낸 숫자가 이 자료(Epoch AI)에 없어서 여기에 넣지 못했습니다. Google은 아래 기업 지출과 토큰 점유율에서 비교할 수 있습니다.</p>
-        ${more("rev", "자세히 보기 · 회사별 성장 속도, 보도 시점 그대로 본 그래프, 보도 표", `<h3 class="ai-h3">회사별 성장 속도 <span class="sub">직전 3개월 평균</span></h3>
+        ${V.read(`${sr ? `두 회사 합계 매출의 월 성장률은 석 달 평균 ${sr.L.pct.toFixed(1)}%${sr.ref ? `로, 약 3개월 전의 ${sr.ref.pct.toFixed(1)}%${sr.verdict === "비슷" ? "와 비슷합니다" : sr.verdict === "둔화" ? "보다 낮아졌습니다" : "보다 높아졌습니다"}` : "입니다"}. ` : ""}${AM ? AM.co.map((r) => { const d8 = (x) => ymd(new Date(x).toISOString().slice(0, 10)); return `${r.c}${r.c === "OpenAI" ? "는" : "은"} ${d8(r.t)} 기준 ${won(r.v)}${r.ch != null ? `로 석 달 동안 ${Math.abs(r.ch).toFixed(0)}% ${r.ch >= 0 ? "늘었" : "줄었"}${r.since ? `지만, ${d8(r.since)} 이후로는 제자리입니다` : "습니다"}` : "입니다"}.`; }).join(" ") : ""}`, sr ? ARR_MEAN[sr.verdict] : "")}
+        <p class="av-note">이 자료(Epoch AI)에는 Google의 AI 매출이 따로 나오지 않아 두 회사만 넣었습니다. Google은 아래 기업 지출과 토큰 점유율에서 비교할 수 있습니다.</p>
+        ${more("rev", "자세히 보기 · 회사별 성장 속도, 보도된 수치만 모은 그래프, 최근 보도", `<h3 class="ai-h3">회사별 성장 속도 <span class="sub">직전 3개월 평균</span></h3>
         <div id="aiSlope"></div>
-        <h3 class="ai-h3">보도 시점 그대로 본 연환산 매출 <span class="sub">점 하나가 보도 하나</span></h3>
-        ${V.how("추정으로 채운 값 없이 보도된 숫자만 찍었습니다. 속 빈 점과 점선은 회사가 투자자에게 밝힌 연말 목표이고, 마름모는 아직 검증되지 않은 새 기사 숫자입니다.")}
+        <h3 class="ai-h3">보도된 연환산 매출 <span class="sub">점 하나가 보도 한 건</span></h3>
+        ${V.how("추정치 없이 보도된 수치만 표시했습니다. 속이 빈 점과 점선은 회사가 투자자에게 밝힌 연말 목표이고, 마름모는 아직 검증되지 않은 최신 기사 수치입니다.")}
         <div id="aiRev"></div>
-        <div class="ai-warn"><b>두 회사 숫자는 그대로 비교하거나 더하면 안 됩니다.</b> Anthropic은 아마존 같은 클라우드 파트너를 거쳐 판 <b>총액</b>을, OpenAI는 <b>자기 몫</b>만 매출로 잡습니다. 그래서 같은 장사를 해도 Anthropic 쪽 숫자가 크게 나옵니다. ${sumNote}</div>
-        <h3 class="ai-h3">최근 보도 <span class="sub">Epoch AI 정리 + 아직 Epoch에 없는 기사 숫자 · 분기 매출 기사는 아래 분기 매출 카드에</span></h3>
+        <div class="ai-warn"><b>두 회사 매출은 그대로 비교하거나 더하면 안 됩니다.</b> Anthropic은 아마존 같은 클라우드 파트너를 통해 팔린 금액을 <b>전액</b> 매출로 잡고, OpenAI는 <b>파트너 몫을 뺀 금액</b>만 잡습니다. 그래서 똑같이 팔아도 Anthropic 매출이 더 크게 나옵니다. ${sumNote}</div>
+        <h3 class="ai-h3">최근 보도 <span class="sub">Epoch AI 자료 + 아직 Epoch에 없는 기사 수치 · 분기 매출 기사는 아래 분기 매출 카드 참고</span></h3>
         <div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>기준일</th><th>회사</th><th class="num">연환산 매출</th><th>종류</th><th>출처·신뢰도</th><th>원문</th></tr></thead><tbody>${allRows}</tbody></table></div>
-        <p class="foot-note">‘기사 자동 판독’ 줄의 숫자는 구글 뉴스 기사 제목의 금액을 하루 두 번 자동으로 읽은 것이라 아직 <b>검증되지 않았습니다</b>. 두 곳 이상이 같은 숫자를 썼거나 주요 매체가 쓴 것만 남겼고, 정정 기사가 나온 숫자에는 줄을 그었습니다. 이 줄의 날짜는 실적 시점이 아니라 보도일입니다. Epoch AI가 같은 숫자(5% 이내, 30일 이내)를 이미 정리했으면 기사 줄은 빼고 한 번만 보여 줍니다.</p>
-        ${others ? `<h3 class="ai-h3">다른 AI 회사 최근 매출</h3><div class="ai-chips">${others}</div>` : ""}
-        <p class="foot-note">자료: <a href="https://epoch.ai/data/ai-companies" target="_blank" rel="noopener">Epoch AI, ‘Data on AI companies’</a>(CC BY 4.0). 언론 보도·회사 발표를 모은 표라 <b>새 보도가 날 때만</b> 점이 늘어납니다(최근엔 2~4주에 한 번). 점에 손가락이나 마우스를 대면 원문 요약이 보입니다. 런레이트는 최근 한 달 매출 × 12이고, ARR은 반복 매출을 연환산한 값입니다.</p>`)}
+        <p class="foot-note">‘기사 자동 판독’으로 표시한 금액은 하루 두 번 구글 뉴스 기사 제목에서 자동으로 읽어 온 것이라 아직 <b>검증되지 않았습니다</b>. 두 곳 이상이 똑같이 보도했거나 주요 매체가 보도한 금액만 남겼고, 나중에 정정된 금액에는 줄을 그었습니다. 날짜는 실적 기준일이 아니라 보도일입니다. 같은 내용(금액 차이 5% 이내, 날짜 차이 30일 이내)이 Epoch AI에 이미 있으면 기사는 따로 싣지 않습니다.</p>
+        ${others ? `<h3 class="ai-h3">다른 AI 회사의 최근 매출</h3><div class="ai-chips">${others}</div>` : ""}
+        <p class="foot-note">자료: <a href="https://epoch.ai/data/ai-companies" target="_blank" rel="noopener">Epoch AI, ‘Data on AI companies’</a>(CC BY 4.0). 언론 보도와 회사 발표를 모은 자료라 <b>새 보도가 나올 때만</b> 점이 늘어납니다(최근에는 2~4주에 한 번). 점에 마우스를 올리거나 손가락을 대면 원문 요약이 나옵니다. 런레이트는 최근 한 달 매출에 12를 곱한 수치이고, ARR은 반복 매출만 연환산한 수치입니다.</p>`)}
       </section>
       ${quarterCard(rv.quarterly, d.warnings, rv)}
       ${d.ramp ? rampCard(d.ramp) : ""}
@@ -880,14 +880,14 @@
       ${rcHtml}
       <section class="card ai-o-oc">
         <div class="card-head wrap"><h2>싼 모델로 옮겨 가고 있나 <span class="sub">오픈웨이트 모델 비중 · 주간</span></h2></div>
-        ${openNow != null ? lead(`오픈웨이트 모델이 <b>토큰의 ${Math.round(openNow)}%</b>를 차지${cNow ? `하지만, 지출의 <b>${Math.round(100 - cNow.v)}%는 클로즈드 모델</b>에 나갑니다` : "합니다"}.${mult || siM ? ` 클로즈드 모델이 토큰당 ${(mult || siM.now).toFixed(1)}배 ${cNow ? "비싸기 때문입니다" : "비쌉니다"}.` : ""}`) : ""}
-        ${V.how("오픈웨이트는 누구나 내려받아 쓸 수 있게 공개한 모델이라 대체로 값이 쌉니다. 청록 선은 전체 토큰 가운데 오픈웨이트가 처리한 몫, 검은 선은 전체 지출 가운데 오픈웨이트에 낸 몫입니다. 두 선 사이가 벌어질수록 값 차이가 큽니다.")}
+        ${openNow != null ? lead(`오픈웨이트 모델이 <b>토큰 사용량의 ${Math.round(openNow)}%</b>를 차지${cNow ? `하지만, <b>지출의 ${Math.round(100 - cNow.v)}%</b>는 클로즈드 모델에서 나옵니다` : "합니다"}.${mult ? ` 두 비중으로 계산하면 클로즈드 모델의 토큰당 가격은 오픈웨이트의 ${mult.toFixed(1)}배입니다.` : siM ? ` 클로즈드 모델의 토큰당 가격은 오픈웨이트의 ${siM.now.toFixed(1)}배입니다.` : ""}`) : ""}
+        ${V.how("오픈웨이트는 누구나 내려받아 쓸 수 있게 공개한 모델이라 대체로 가격이 쌉니다. 오픈웨이트가 전체 토큰에서 차지하는 비중은 청록색 선, 전체 지출에서 차지하는 비중은 검은색 선으로 그렸습니다. 두 선이 벌어질수록 클로즈드 모델과 가격 차이가 큽니다.")}
         <div id="aiWeek"></div>
-        ${V.read(openNow != null && cNow ? `오픈웨이트가 토큰의 ${Math.round(openNow)}%를 처리하지만 돈은 ${Math.round(cNow.v)}%만 받습니다.${dOpen != null && dCost != null ? ` 전주보다 토큰 비중은 ${V.chg(dOpen)}, 돈 비중은 ${V.chg(dCost)}입니다.` : ""}` : "", "돈 비중까지 오르기 시작하면 Anthropic과 OpenAI가 값을 내려야 할 압박이 커집니다. 두 회사 매출에는 나쁘지만, 값이 싸져 사용량이 늘면 AI 칩 수요에는 꼭 나쁘지 않습니다.")}
-        ${more("oc", "자세히 보기 · 월별 그래프, 가격 지수, 상위 모델", `<h3 class="ai-h3">달마다 본 오픈웨이트 비중</h3>
-        ${V.how("위 그래프를 달마다 평균 냈습니다. 맨 오른쪽 달은 아직 끝나지 않았을 수 있습니다. 돈 비중은 2026년 9월 중순부터 자료가 있습니다.")}
+        ${V.read(openNow != null && cNow ? `오픈웨이트의 지출 비중은 ${Math.round(cNow.v)}%입니다.${dOpen != null && dCost != null ? ` 전주와 비교하면 토큰 비중은 ${V.chg(dOpen)}, 지출 비중은 ${V.chg(dCost)}입니다.` : ""}` : "", "오픈웨이트의 지출 비중까지 오르기 시작하면 Anthropic과 OpenAI가 가격을 내리라는 압박을 더 세게 받게 됩니다. 두 회사 매출에는 악재지만, 가격이 내려 사용량이 늘면 AI 칩 수요에는 꼭 나쁘지만은 않습니다.")}
+        ${more("oc", "자세히 보기 · 월별 그래프, 가격 지수, 상위 모델", `<h3 class="ai-h3">월별 오픈웨이트 비중</h3>
+        ${V.how("위 그래프를 월평균으로 다시 그렸습니다. 맨 오른쪽 달은 아직 끝나지 않았을 수 있습니다. 지출 비중은 2026년 9월 중순부터 자료가 있습니다.")}
         <div id="aiOpen"></div>
-        <p class="foot-note">두 값 모두 오픈웨이트와 클로즈드 모델의 몫만 더해 100%로 놓고 계산했습니다(미분류는 뺌).</p>
+        <p class="foot-note">두 비중 모두 미분류 모델은 빼고, 오픈웨이트와 클로즈드 모델만 더해 100%로 놓고 계산했습니다.</p>
         ${priceBox(d.silicon)}
         <div class="ai-two">
           <div><h3 class="ai-h3">토큰 비중 상위 모델 <span class="sub">OpenRouter · ${lt.week ? md(lt.week) + " 주" : ""}</span></h3>
@@ -895,21 +895,21 @@
           ${costRows ? `<div><h3 class="ai-h3">지출 비중 상위 모델 <span class="sub">Vercel · ${vc.week && vc.week.models ? `${md(vc.week.from)}~${md(vc.week.to)} ${vc.week.n}일 평균` : md(vc.day) + " 하루"}</span></h3>
             <div class="ai-mlist">${costRows}</div></div>` : ""}
         </div>
-        <p class="foot-note"><b>읽는 법</b>: 오픈웨이트 모델은 값이 싸서 토큰 비중은 높아도 지출 비중은 낮고, 클로즈드 모델은 그 반대입니다. 오른쪽 목록은 하루 값이 튀어 순위가 뒤집히지 않도록 최근 7일 평균으로 줄 세웠고(그날 10위 밖이면 0으로 셈), 이름 옆의 ‘토큰 비중’도 같은 7일 Vercel 평균입니다.</p>
-        <p class="foot-note">자료: 토큰 비중은 <a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter Rankings</a>(모든 모델, 주간), 지출 비중은 <a href="https://vercel.com/ai-gateway/leaderboards" target="_blank" rel="noopener">Vercel AI Gateway</a>입니다. 지출 비중을 공개하는 곳은 Vercel뿐인데, 매일 상위 10개 모델만 공개해서 한 주 평균을 썼습니다. 분류된 몫이 30%가 안 되는 날은 뺐습니다. 두 곳 모두 API로 쓰인 양만 세서, 시장 전체가 아니라 <b>개발자들이 어떤 모델을 고르는지</b>를 보여 줍니다. 오픈웨이트인지는 Hugging Face에 가중치가 공개돼 있는지로 판단했습니다(OpenRouter 미분류 ${pct(lt.pct && lt.pct.unknown)}).</p>`)}
+        <p class="foot-note"><b>읽는 법</b>: 지출 비중 목록은 하루 수치에 순위가 흔들리지 않도록 최근 7일 평균으로 순위를 매겼습니다(10위 밖으로 밀린 날은 0으로 계산). 이름 아래 적힌 ‘토큰 비중’도 같은 7일 동안의 Vercel 평균입니다.</p>
+        <p class="foot-note">자료: 토큰 비중은 <a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter Rankings</a>(모든 모델, 주간), 지출 비중은 <a href="https://vercel.com/ai-gateway/leaderboards" target="_blank" rel="noopener">Vercel AI Gateway</a>입니다. 지출 비중을 공개하는 곳은 Vercel뿐인데, 매일 상위 10개 모델만 공개해서 한 주 평균을 썼습니다. 오픈웨이트인지 클로즈드인지 분류된 모델의 비중이 30%가 안 되는 날은 뺐습니다. 두 곳 모두 API 사용량만 집계하기 때문에 시장 전체보다는 <b>개발자들이 어떤 모델을 고르는지</b>를 보는 데 알맞습니다. Hugging Face에 가중치가 공개돼 있으면 오픈웨이트로 분류했습니다(OpenRouter 미분류 ${pct(lt.pct && lt.pct.unknown)}).</p>`)}
       </section>
       <section class="card ai-src" data-fold="closed">
         <div class="card-head"><h2>출처와 갱신 주기</h2></div>
         <div class="ai-tw"><table class="mem-table"><thead><tr><th>항목</th><th>출처</th><th>원자료 갱신</th><th>이 탭 반영</th></tr></thead><tbody>
-          <tr><td>매출 런레이트</td><td><a href="https://epoch.ai/data/ai-companies" target="_blank" rel="noopener">Epoch AI</a></td><td>새 보도가 날 때(대개 2~4주에 한 번)</td><td>하루 두 번 확인 · 새 보도는 텔레그램 알림</td></tr>
-          <tr><td>기사 속 매출 숫자</td><td><a href="https://news.google.com/search?q=Anthropic%20OR%20OpenAI%20%22run%20rate%22" target="_blank" rel="noopener">구글 뉴스</a></td><td>기사 날 때</td><td>하루 두 번 자동 판독(두 곳 이상·주요 매체·다른 매체 보도로 확인된 숫자만) · 새 분기 실적은 텔레그램 알림</td></tr>
-          <tr><td>S-1 분기 매출</td><td><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=2130357&amp;type=S-1" target="_blank" rel="noopener">SEC EDGAR</a></td><td>서류가 올라올 때</td><td>하루 두 번 확인 · 새 서류면 자동 반영</td></tr>
+          <tr><td>매출 런레이트</td><td><a href="https://epoch.ai/data/ai-companies" target="_blank" rel="noopener">Epoch AI</a></td><td>새 보도가 나올 때(대개 2~4주에 한 번)</td><td>하루 두 번 확인 · 새 보도는 텔레그램 알림</td></tr>
+          <tr><td>기사 속 매출 숫자</td><td><a href="https://news.google.com/search?q=Anthropic%20OR%20OpenAI%20%22run%20rate%22" target="_blank" rel="noopener">구글 뉴스</a></td><td>기사가 나올 때</td><td>하루 두 번 자동 판독(두 곳 이상이나 주요 매체가 보도했거나 다른 매체 보도로 확인된 수치만) · 새 분기 실적은 텔레그램 알림</td></tr>
+          <tr><td>S-1 분기 매출</td><td><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=2130357&amp;type=S-1" target="_blank" rel="noopener">SEC EDGAR</a></td><td>서류가 올라올 때</td><td>하루 두 번 확인 · 새 서류가 나오면 자동 반영</td></tr>
           <tr><td>토큰 점유율</td><td><a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter</a></td><td>주간(월요일 09:00 KST 마감)</td><td>하루 두 번 확인 · 월요일에 주간 요약 알림</td></tr>
           <tr><td>지출 비중</td><td><a href="https://vercel.com/ai-gateway/leaderboards" target="_blank" rel="noopener">Vercel AI Gateway</a></td><td>매일</td><td>매일</td></tr>
-          <tr><td>기업 토큰 지출·단가·도입률</td><td><a href="https://ramp.com/data/ai-index" target="_blank" rel="noopener">Ramp AI Index</a></td><td>주간(금요일까지 한 주) · 도입률은 월간</td><td>하루 두 번 확인</td></tr>
-          <tr><td>토큰 가격 지수</td><td><a href="https://www.silicondata.com/products/llm-token-index" target="_blank" rel="noopener">Silicon Data</a></td><td>매일(공개 페이지는 최근 7일)</td><td>하루 두 번 받아 쌓음</td></tr>
+          <tr><td>기업 AI 지출·토큰 단가·유료 사용 기업 비율</td><td><a href="https://ramp.com/data/ai-index" target="_blank" rel="noopener">Ramp AI Index</a></td><td>주간(금요일 마감) · 기업 비율은 월간</td><td>하루 두 번 확인</td></tr>
+          <tr><td>토큰 가격 지수</td><td><a href="https://www.silicondata.com/products/llm-token-index" target="_blank" rel="noopener">Silicon Data</a></td><td>매일(공개 페이지는 최근 7일)</td><td>하루 두 번 수집해 누적</td></tr>
         </tbody></table></div>
-        <p class="foot-note">투자 판단에 참고할 자료입니다. 보도 수치는 회사마다 기준이 달라서 그대로 비교하면 안 됩니다.</p>
+        <p class="foot-note">투자 판단에 참고하는 용도로 만든 자료입니다. 보도된 수치는 회사마다 기준이 달라 그대로 비교하면 안 됩니다.</p>
       </section>`;
     $("#aiRev").innerHTML = revenueChart(rv, width($("#aiRev")));
     $("#aiArr").innerHTML = arrFig(rv, width($("#aiArr")));
@@ -965,8 +965,8 @@
     const cad = d.consumer_ai && ((d.consumer_ai.new_spend || {}).months || []).at(-1); if (cad) V.asof("aiCons", `${cad.m.slice(0, 4)}년 ${+cad.m.slice(5, 7)}월`, "", "PNC 카드 결제");
     const vld = (((d.vercel_labs || {}).history) || []).at(-1); if (vld) V.asof("aiVcLab", V.day(vld.day), got("vercel_labs"), "Vercel AI Gateway");
     if (wl) V.asof("aiWal", V.wk(wl.week), "", `${OR}${(Date.now() - Date.parse(wl.week)) / 864e5 > 21 ? " · 그 뒤로 새 자료 없음" : ""}`);
-    if (oe) V.asof("aiWeek", V.wk(oe.week), got("openrouter"), `토큰 ${OR}, 돈 Vercel`);
-    if (pw && vd) V.asof("aiOpen", `토큰 ${V.day(pw.week)} 주${pw.partial ? "(진행 중)" : ""}, 돈 ${V.day(vd.day)}`, got("openrouter"), `${OR}, Vercel`);
+    if (oe) V.asof("aiWeek", V.wk(oe.week), got("openrouter"), `토큰 ${OR}, 지출 Vercel`);
+    if (pw && vd) V.asof("aiOpen", `토큰 ${V.day(pw.week)} 주${pw.partial ? "(진행 중)" : ""}, 지출 ${V.day(vd.day)}`, got("openrouter"), `${OR}, Vercel`);
     const si = ((d.silicon || {}).history || []).at(-1); if (si) V.asof("aiPrice", V.day(si.date), got("silicon"), "Silicon Data");
   }
 
@@ -1090,14 +1090,14 @@
       ${stat("토큰 비중 · Vercel", vw ? pct(vw.tokens) : "–", vw ? vr : "상위 10위 기록 없음")}
       ${stat("지출 비중 · Vercel", vw ? pct(vw.cost) : "–", vw ? vr : "상위 10위 기록 없음")}
     </div>`;
-    html += `<h4>토큰 비중 추이 <span class="sub">OpenRouter · 주간 · 전체 토큰 중 비중</span></h4>`;
+    html += `<h4>토큰 비중 추이 <span class="sub">OpenRouter · 주간 · 전체 토큰에서 차지하는 비중</span></h4>`;
     html += slug && oPts.length ? `<div class="chart-legend"><span><i style="background:var(--ai-tok)"></i>토큰 비중</span></div>${trendChart(weeks, [{ vals: ov, color: "var(--ai-tok)", label: "토큰 비중", miss: "상위권 밖(공개 안 됨)" }], W, 170, md)}`
-      : `<p class="none">OpenRouter 상위권에 오른 기록이 없거나 같은 모델을 찾지 못했습니다.</p>`;
-    html += `<h4>토큰·지출 비중 추이 <span class="sub">Vercel · 매일 · 전체 중 비중</span></h4>`;
+      : `<p class="none">OpenRouter 상위권에 오른 적이 없거나, 같은 모델을 찾지 못했습니다.</p>`;
+    html += `<h4>토큰·지출 비중 추이 <span class="sub">Vercel · 매일 · 전체에서 차지하는 비중</span></h4>`;
     html += vname && (vt.some((v) => v != null) || vco.some((v) => v != null))
       ? `<div class="chart-legend"><span><i style="background:var(--ai-tok)"></i>토큰 비중</span><span><i style="background:var(--ink);height:3px"></i>지출 비중</span></div>${trendChart(days, [{ vals: vt, color: "var(--ai-tok)", label: "토큰 비중", miss: "10위 밖" }, { vals: vco, color: "var(--ink)", label: "지출 비중", miss: "10위 밖" }], W, 190, md)}`
-      : `<p class="none">Vercel 상위 10위에 오른 기록이 없거나 같은 모델을 찾지 못했습니다.</p>`;
-    html += `<p class="foot-note">OpenRouter는 주마다 상위 9개 모델만 1년치를 공개해서, 그 밖으로 밀린 주는 선이 끊깁니다(이번 주부터는 상위 40개까지 쌓입니다). Vercel은 매일 토큰·지출 각각 상위 10개만 공개하기 때문에 10위 밖인 날은 비어 있습니다. 두 곳은 같은 모델도 이름이 조금씩 달라서 이름으로 맞췄습니다${src === "or" && vname && norm(vname) !== norm(name) ? `(Vercel ‘${esc(vname)}’)` : src === "vc" && slug && info[slug] && norm(info[slug].name) !== norm(name) ? `(OpenRouter ‘${esc(info[slug].name)}’)` : ""}.${author ? ` 위의 ‘${esc(an(author))} 전체’를 누르면 이 회사 모델을 모두 합친 추이와 모델별 추이가 나옵니다.` : ""}</p>`;
+      : `<p class="none">Vercel 상위 10위에 오른 적이 없거나, 같은 모델을 찾지 못했습니다.</p>`;
+    html += `<p class="foot-note">OpenRouter가 공개하는 1년 치 기록에는 주마다 상위 9개 모델만 있어서, 9위 밖으로 밀린 주는 선이 끊깁니다(2026년 10월 말부터는 상위 40개까지 따로 모으고 있습니다). Vercel은 매일 토큰과 지출 상위 10개 모델만 공개하기 때문에 10위 밖으로 밀린 날은 비어 있습니다. 같은 모델도 두 곳의 표기가 조금씩 달라서 이름이 비슷한 모델끼리 연결했습니다${src === "or" && vname && norm(vname) !== norm(name) ? `(Vercel ‘${esc(vname)}’)` : src === "vc" && slug && info[slug] && norm(info[slug].name) !== norm(name) ? `(OpenRouter ‘${esc(info[slug].name)}’)` : ""}.${author ? ` 위의 ‘${esc(an(author))} 전체’를 누르면 이 회사의 전체 추이와 모델별 추이가 나옵니다.` : ""}</p>`;
     $("#aiPopB", pop).innerHTML = html;
   }
 
@@ -1125,7 +1125,7 @@
     const cLast = cPts.at(-1), cPrev = cPts.at(-2);
     const cls = { open: 0, closed: 0 };
     for (const k of slugs) if (info[k].cls in cls) cls[info[k].cls]++;
-    $("#aiPopS", pop).innerHTML = [`최근 1년 OpenRouter 상위권에 든 모델 ${slugs.length}개`, or.author_open_ratio && or.author_open_ratio[author] != null ? `이 회사 토큰 중 오픈웨이트 ${Math.round(or.author_open_ratio[author] * 100)}%` : ""].filter(Boolean).join(" · ");
+    $("#aiPopS", pop).innerHTML = [`최근 1년 OpenRouter 상위권에 든 모델 ${slugs.length}개`, or.author_open_ratio && or.author_open_ratio[author] != null ? `이 회사 토큰 가운데 오픈웨이트 비중 ${Math.round(or.author_open_ratio[author] * 100)}%` : ""].filter(Boolean).join(" · ");
 
     // Vercel: 회사 모델(상위 10위 안)의 매일 합계 + 모델별
     const vnames = Object.keys((vc && vc.model_hist) || {}).filter((nm) => vcAuthor(or, nm) === author);
@@ -1146,17 +1146,17 @@
       ${stat("지출 비중 · Vercel", vwk.length ? pct(vSum("cost")) : "–", vwk.length ? `${vr} · 상위 10위 안 모델 합` : "상위 10위 기록 없음")}
     </div>`;
     const leg = (arr) => `<div class="chart-legend ai-plg">${arr.map(([c, t, w]) => `<span><i style="background:${c};height:${w || 3}px"></i>${esc(t)}</span>`).join("")}</div>`;
-    html += `<h4>토큰 비중 추이 <span class="sub">OpenRouter · 주간 · 전체 토큰 중 비중</span></h4>`;
+    html += `<h4>토큰 비중 추이 <span class="sub">OpenRouter · 주간 · 전체 토큰에서 차지하는 비중</span></h4>`;
     html += cPts.length ? leg([["var(--ink)", "회사 합계(모든 모델)", 4], ...showS.map((k, i) => [LINE[i], info[k].name])])
       + trendChart(weeks, [{ vals: coTok, color: "var(--ink)", label: "회사 합계", w: 3.2, miss: "" },
           ...showS.map((k, i) => ({ vals: weeks.map((w) => (H[k][w] != null ? H[k][w] : null)), color: LINE[i], label: info[k].name, w: 1.6, lab: false }))], W, 220, md)
       : `<p class="none">OpenRouter 회사별 기록에 이 회사가 없습니다.</p>`;
-    html += `<h4>지출 비중 추이 <span class="sub">Vercel · 매일 · 전체 지출 중 비중</span></h4>`;
+    html += `<h4>지출 비중 추이 <span class="sub">Vercel · 매일 · 전체 지출에서 차지하는 비중</span></h4>`;
     html += vnames.length ? leg([["var(--ink)", "회사 합계(상위 10위 안 모델)", 4], ...vOrder.map((nm, i) => [LINE[i], nm])])
       + trendChart(days, [{ vals: vCost, color: "var(--ink)", label: "회사 합계", w: 3.2, miss: "" },
           ...vOrder.map((nm, i) => ({ vals: days.map((x) => (vc.model_hist[nm][x] ? vc.model_hist[nm][x][1] : null)), color: LINE[i], label: nm, w: 1.6, lab: false }))], W, 200, md)
       : `<p class="none">Vercel 상위 10위에 오른 이 회사 모델이 없습니다.</p>`;
-    html += `<h4>토큰 비중 추이 <span class="sub">Vercel · 매일 · 전체 토큰 중 비중</span></h4>`;
+    html += `<h4>토큰 비중 추이 <span class="sub">Vercel · 매일 · 전체 토큰에서 차지하는 비중</span></h4>`;
     html += vnames.length ? trendChart(days, [{ vals: vTok, color: "var(--ink)", label: "회사 합계", w: 3.2, miss: "" },
           ...vOrder.map((nm, i) => ({ vals: days.map((x) => (vc.model_hist[nm][x] ? vc.model_hist[nm][x][0] : null)), color: LINE[i], label: nm, w: 1.6, lab: false }))], W, 180, md)
       : `<p class="none">Vercel 상위 10위에 오른 이 회사 모델이 없습니다.</p>`;
@@ -1173,11 +1173,11 @@
       return { name: nm, cls: vm ? vm.cls : null, aim: "vc", key: nm, or: null, vt: vm ? vm.tokens : null, vc: vm ? vm.cost : null };
     }));
     rows.sort((a, b) => (b.vc || 0) + (b.or || 0) - ((a.vc || 0) + (a.or || 0)));
-    html += `<h4>모델별 <span class="sub">이름을 누르면 그 모델 화면</span></h4>
+    html += `<h4>모델별 <span class="sub">이름을 누르면 그 모델의 추이가 나옴</span></h4>
       <div class="ai-tw"><table class="mem-table ai-cot"><thead><tr><th>모델</th><th class="num">토큰 · OpenRouter</th><th class="num">토큰 · Vercel</th><th class="num">지출 · Vercel</th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td><button type="button" class="lnk ai-mlnk" data-aim="${r.aim}" data-k="${esc(r.key)}">${esc(r.name)}</button> ${tagOf(r.cls)}</td><td class="num">${r.or != null ? `${pct(r.or)}<small> ${md(r.orw)}</small>` : "–"}</td><td class="num">${r.vt ? pct(r.vt) : "10위 밖"}</td><td class="num">${r.vc ? pct(r.vc) : "10위 밖"}</td></tr>`).join("")}
       </tbody></table></div>`;
-    html += `<p class="foot-note">OpenRouter 회사 합계는 그 회사 모든 모델의 토큰을 더한 값이라 빠진 것이 없습니다. 모델별 선은 상위권(1년치는 상위 9개, 이번 주부터 상위 40개)에 든 주만 그려지기 때문에 합이 회사 합계보다 작습니다. Vercel은 매일 상위 10개 모델만 공개하므로 회사 합계도 그 안에 든 모델만 더한 값입니다. 표의 Vercel 숫자는 ${esc(vr)}, OpenRouter 숫자는 옆에 적은 주의 값입니다(최근 13주 안에 상위권이 아니면 –). Vercel에서 ‘10위 밖’으로 나온 모델은 그 7일 동안 상위 10위에 든 날이 없었습니다.</p>`;
+    html += `<p class="foot-note">OpenRouter 회사 합계에는 그 회사의 모든 모델이 들어 있습니다. 모델별 선은 상위권(1년 치 기록은 상위 9개, 2026년 10월 말부터는 상위 40개)에 든 주만 그리기 때문에 다 더해도 회사 합계보다 작습니다. Vercel은 매일 상위 10개 모델만 공개해서 회사 합계도 10위 안에 든 모델만 더했습니다. 표에서 Vercel 수치는 ${esc(vr)}이고, OpenRouter 수치는 옆에 적힌 주의 비중입니다(최근 13주 동안 상위권에 든 적이 없으면 –). ‘10위 밖’은 그 7일 동안 Vercel 상위 10위에 하루도 들지 못한 모델입니다.</p>`;
     $("#aiPopB", pop).innerHTML = html;
   }
   function closePop() { pop.hidden = true; document.body.style.overflow = pop._ov || ""; $("#tip") && ($("#tip").hidden = true); }

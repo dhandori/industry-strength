@@ -57,13 +57,13 @@
     const basis = st.data.basis_date, next = st.data.next_update, today = todayKST();
     const age = days(basis, today);
     const late = next && today > next;
-    const ageTxt = age <= 0 ? "오늘 갱신" : `${age}일 전 숫자`;
+    const ageTxt = age <= 0 ? "오늘 갱신" : `${age}일 전 자료`;
     return `<header class="po-hero">
       <div class="po-stamp${late ? " po-late" : ""}">
         <b>${esc(mdw(basis))} 기준</b><span>${ageTxt}</span><span>매주 수요일 아침 7시쯤 갱신, 수·목·금 낮 12시쯤 보강 · 다음 ${esc(mdw(next))}</span>
         ${late ? "<span class=\"po-warnline\">이번 주 갱신이 아직 들어오지 않아 지난주 숫자를 보여 드립니다.</span>" : ""}
       </div>
-      <p class="po-kicker">스마트머니 포지셔닝 · 지금 누가 팔고 있고, 누가 더 살 수 있나</p>
+      <p class="po-kicker">스마트머니 포지셔닝 · 누가 팔고 있고, 누가 더 살 수 있나</p>
       <h1 class="po-h1">${esc(head)}</h1>
       <p class="po-dek">${esc(dek)}</p>
     </header>`;
@@ -75,7 +75,7 @@
     const rows = v.map((r) => `<li class="${stCls(r.level)}"><div class="po-vtop"><b class="po-vwho">${esc(r.group)}</b>${pill(r.level)}</div><p>${esc(r.note || "")}</p></li>`).join("");
     const w = ds("weekly"), last = w[w.length - 1] || {};
     const total = last.total_level ? `<div class="po-total"><span>쏠림 종합</span><b class="po-lv-${lvlCls(last.total_level)}">${esc(last.total_level)}</b><small>펀드매니저 ${esc(last.fm_level || "판정 안 함")} · CTA ${esc(last.cta_level || "판정 안 함")}</small></div>` : "";
-    return sec("po-sec-now", "이번 주 판정", "주요 투자자가 지금 무엇을 하고 있나", `<ul class="po-verdict">${rows}</ul>${total}`, "po-card");
+    return sec("po-sec-now", "이번 주 판정", "주요 투자자의 매매 상황", `<ul class="po-verdict">${rows}</ul>${total}`, "po-card");
   }
 
   // ---------- 3. 가격 사다리 ----------
@@ -86,25 +86,25 @@
       const spx = num(last.spx);
       const d = (p) => (spx ? Math.round((p / spx - 1) * 1000) / 10 : null);
       L = [
-        { label: "단기 트리거", price: last.cta_short, who: "골드만삭스", basis: "지수", kind: "sell", dist: d(last.cta_short), what: "이 아래에서는 CTA가 일부 매도합니다." },
-        { label: "중기 트리거", price: last.cta_mid, who: "골드만삭스", basis: "지수", kind: "sell", dist: d(last.cta_mid), what: "이 아래로 내려가면 CTA 매도가 본격화합니다." },
-        { label: "장기 트리거", price: last.cta_long, who: "골드만삭스", basis: "지수", kind: "deep", dist: d(last.cta_long), what: "이 아래로 내려가면 CTA 매도가 가장 커집니다." },
+        { label: "단기 트리거", price: last.cta_short, who: "골드만삭스", basis: "지수", kind: "sell", dist: d(last.cta_short), what: "지수가 이 가격을 밑돌면 CTA가 일부 매도합니다." },
+        { label: "중기 트리거", price: last.cta_mid, who: "골드만삭스", basis: "지수", kind: "sell", dist: d(last.cta_mid), what: "지수가 이 가격을 밑돌면 CTA 매도가 본격화합니다." },
+        { label: "장기 트리거", price: last.cta_long, who: "골드만삭스", basis: "지수", kind: "deep", dist: d(last.cta_long), what: "지수가 이 가격을 밑돌면 CTA 매도 규모가 가장 커집니다." },
       ].filter((x) => x.price != null);
     }
     if (!L.length || last.spx == null) return "";
     const now = { now: true, price: num(last.spx) };
     const all = L.map((x) => ({ ...x, price: num(x.price) })).concat([now]).sort((a, b) => b.price - a.price);
     const rows = all.map((x) => {
-      if (x.now) return `<li class="po-lad-now"><span class="po-lad-p">${f2.format(x.price)}</span><span class="po-lad-t"><b>지금 S&amp;P500</b><small>${esc(md(last.price_date || last.date))} 종가</small></span><span class="po-lad-d">◀ 현재</span></li>`;
+      if (x.now) return `<li class="po-lad-now"><span class="po-lad-p">${f2.format(x.price)}</span><span class="po-lad-t"><b>현재 S&amp;P500</b><small>${esc(md(last.price_date || last.date))} 종가</small></span><span class="po-lad-d">◀ 현재</span></li>`;
       const d = num(x.dist);
-      const dTxt = d == null ? "" : d > 0 ? `${f1.format(d)}% 위` : d < 0 ? `${f1.format(-d)}% 아래` : "지금 가격";
+      const dTxt = d == null ? "" : d > 0 ? `${f1.format(d)}% 위` : d < 0 ? `${f1.format(-d)}% 아래` : "현재 가격";
       return `<li class="po-lad-${x.kind}"><span class="po-lad-p">${f0.format(x.price)}</span><span class="po-lad-t"><b>${esc(x.label)}</b><small>${esc([x.who, x.basis].filter(Boolean).join(" · "))}</small>${x.what ? `<em>${esc(x.what)}</em>` : ""}</span><span class="po-lad-d">${dTxt}</span></li>`;
     }).join("");
     const mixed = L.some((x) => x.basis === "선물") && L.some((x) => x.basis === "지수");
-    const foot = mixed ? "<p class=\"po-foot\">'선물' 가격은 S&amp;P500 선물 기준이고 거리도 선물 가격과 비교했습니다. 선물은 지수보다 보통 수십 포인트 높게 거래됩니다.</p>" : "";
-    return sec("po-sec-ladder", "S&amp;P500은 지금 어디에 있나", "은행이 계산한 CTA 매매 가격과 지금 주가의 거리",
+    const foot = mixed ? "<p class=\"po-foot\">'선물'로 표시한 가격은 S&amp;P500 선물 기준이고, 몇 % 떨어져 있는지도 선물 가격으로 계산했습니다. 선물은 지수보다 보통 수십 포인트 높게 거래됩니다.</p>" : "";
+    return sec("po-sec-ladder", "CTA 매매가 바뀌는 S&amp;P500 가격", "은행이 계산한 CTA 매매 가격이 현재 지수에서 얼마나 떨어져 있는지",
       `<ol class="po-ladder">${rows}</ol>
-       <div class="po-key"><span class="po-k-buy">매수로 돌아서는 가격</span><span class="po-k-stop">매도가 멈추는 가격</span><span class="po-k-sell">매도가 시작·확대되는 가격</span></div>${foot}${terms("cta")}`, "po-card");
+       <div class="po-key"><span class="po-k-buy">매수로 돌아서는 가격</span><span class="po-k-stop">매도를 멈추는 가격</span><span class="po-k-sell">매도를 시작하거나 늘리는 가격</span></div>${foot}${terms("cta")}`, "po-card");
   }
 
   // ---------- 4. 투자자별 카드 ----------
@@ -119,15 +119,15 @@
         <div class="po-pc-now">${esc(p.now)}</div>
         <div class="po-pc-m">${esc(p.metric)}</div>
         ${p.change ? `<p class="po-pc-ch">${esc(p.change)}</p>` : ""}
-        ${more("왜 이렇게 보나", `<p>${esc(p.read)}</p>`)}
+        ${more("판정한 이유", `<p>${esc(p.read)}</p>`)}
       </article>`).join("");
     const legend = more("상태 표시 보는 법", `<dl class="po-dl">
-        <dt>${pill("팔고 있음")} ${pill("사고 있음")}</dt><dd>이번 주에 실제로 팔거나 산 것으로 추정됩니다.</dd>
-        <dt>${pill("더 팔 수 있음")}</dt><dd>아직 판다는 자료는 없지만 이미 많이 사 둬서, 주가가 흔들리면 매물을 내놓을 수 있습니다.</dd>
+        <dt>${pill("팔고 있음")} ${pill("사고 있음")}</dt><dd>이번 주에 실제로 팔거나 사고 있다고 추정될 때 표시합니다.</dd>
+        <dt>${pill("더 팔 수 있음")}</dt><dd>아직 판다는 자료는 없지만 이미 주식을 많이 사 둬서, 주가가 흔들리면 매물이 나올 수 있습니다.</dd>
         <dt>${pill("더 살 수 있음")}</dt><dd>주식을 이미 줄였거나 현금이 많아서, 시장이 안정되면 다시 살 수 있습니다.</dd>
-        <dt>${pill("평소 수준")}</dt><dd>지난 기록과 견줘 특별히 쏠리지 않았습니다.</dd>
-        <dt>${pill("판정 안 함")}</dt><dd>자료가 오래돼 지금 상태를 판정하지 않았습니다.</dd></dl>`);
-    return sec("po-sec-participants", "누가 팔고, 누가 살 수 있나", `투자자 ${P.length}곳의 지금 상태와 근거 숫자`, sum + `<div class="po-pcs">${cards}</div>` + legend + terms("parts"));
+        <dt>${pill("평소 수준")}</dt><dd>지난 기록과 비교해 매수나 매도가 특별히 많지 않습니다.</dd>
+        <dt>${pill("판정 안 함")}</dt><dd>자료가 오래돼 판정하지 않았습니다.</dd></dl>`);
+    return sec("po-sec-participants", "누가 팔고, 누가 살 수 있나", `투자자 유형 ${P.length}가지의 현황과 근거 자료`, sum + `<div class="po-pcs">${cards}</div>` + legend + terms("parts"));
   }
 
   // ---------- 5. 주가 방향별 CTA 예상 매매 ----------
@@ -149,7 +149,7 @@
     }).join("");
     const w = ds("weekly"), last = w[w.length - 1] || {};
     const src = last.cta_src_date ? `골드만삭스 추정(${md(last.cta_src_date)} 무렵 계산)` : "골드만삭스 추정";
-    return sec("po-sec-flows", "주가가 움직이면 CTA는 얼마나 사고파나", `${src} · 빨강은 매도, 초록은 매수`, `<div class="po-flows">${blocks}</div>`, "po-card");
+    return sec("po-sec-flows", "주가 방향에 따라 CTA가 사고팔 금액", `${src} · 빨강은 매도, 초록은 매수`, `<div class="po-flows">${blocks}</div>`, "po-card");
   }
 
   // ---------- 6. 주별 흐름 ----------
@@ -170,7 +170,7 @@
         ${i === 0 && r.note ? `<p class="po-wk-note">메모: ${esc(r.note)}</p>` : ""}
       </li>`;
     }).join("");
-    return sec("po-sec-weekly", "주별 흐름", "위가 이번 주이고, 막대는 주가가 횡보할 때 CTA가 1주 동안 사고팔 것으로 골드만삭스가 추정한 금액입니다", `<ol class="po-wk">${rows}</ol>${terms("flow-cta")}`, "po-card");
+    return sec("po-sec-weekly", "주별 흐름", "맨 위가 이번 주입니다. 막대는 주가가 횡보할 때 CTA가 1주 동안 사고팔 금액으로, 골드만삭스가 추정했습니다", `<ol class="po-wk">${rows}</ol>${terms("flow-cta")}`, "po-card");
   }
 
   // ---------- 7. 펀드매니저 설문 ----------
@@ -185,37 +185,37 @@
       const v = num(cash.value), p = num(cash.prev);
       gauge = `<div class="po-gauge"><div class="po-g-track"><span class="po-g-sell" style="width:${x(4)}%">매도 신호</span><span class="po-g-mid" style="width:${x(5) - x(4)}%">중간</span><span class="po-g-buy" style="width:${100 - x(5)}%">매수 신호</span></div>
         ${p != null ? `<i class="po-g-prev" style="left:${x(p)}%"></i>` : ""}
-        <i class="po-g-now" style="left:${x(v)}%"><em>지금 ${f1.format(v)}%</em></i>
+        <i class="po-g-now" style="left:${x(v)}%"><em>현재 ${f1.format(v)}%</em></i>
         <div class="po-g-ax"><span>3%</span><span style="left:${x(4)}%">4.0%</span><span style="left:${x(5)}%">5.0%</span><span style="right:0;left:auto">6%</span></div>
-        <div class="po-g-leg"><span><i class="po-g-k-now"></i>지금 ${f1.format(v)}%</span>${p != null ? `<span><i class="po-g-k-prev"></i>${esc(cash.prev_label || "이전")} ${f1.format(p)}%</span>` : ""}<span>4.0% 이하 매도 신호 · 5.0% 이상 매수 신호(BofA 기준)</span></div></div>`;
+        <div class="po-g-leg"><span><i class="po-g-k-now"></i>현재 ${f1.format(v)}%</span>${p != null ? `<span><i class="po-g-k-prev"></i>${esc(cash.prev_label || "이전")} ${f1.format(p)}%</span>` : ""}<span>4.0% 이하 매도 신호 · 5.0% 이상 매수 신호(BofA 기준)</span></div></div>`;
     }
     const val = (r) => (typeof r.value === "number" ? `${f1.format(r.value).replace(/\.0$/, "")}${esc(r.unit || "")}` : esc(r.value || "—"));
     const prv = (r) => (r.prev == null ? "" : `${esc(r.prev_label || "이전")} ${typeof r.prev === "number" ? f1.format(r.prev).replace(/\.0$/, "") + esc(r.unit || "") : esc(r.prev)}`);
     const tiles = items.map((r) => `<article class="po-ft">
         <h3>${esc(r.item)}</h3><div class="po-ft-v">${val(r)}</div>${prv(r) ? `<div class="po-ft-p">${prv(r)}</div>` : ""}
         ${r.meaning ? `<p>${esc(r.meaning)}</p>` : ""}
-        ${more("자세히", [["무슨 숫자인가", r.what], ["시장은 어떻게 반응하나", r.market], ["조심할 점", r.caution], ["다음 설문에서 볼 것", r.chance]].filter((x) => x[1]).map(([k, t]) => `<h4>${k}</h4><p>${esc(t)}</p>`).join(""))}
+        ${more("자세히", [["항목 설명", r.what], ["시장에 주는 영향", r.market], ["조심할 점", r.caution], ["다음 설문에서 볼 것", r.chance]].filter((x) => x[1]).map(([k, t]) => `<h4>${k}</h4><p>${esc(t)}</p>`).join(""))}
       </article>`).join("");
-    const table = M.length ? `<div class="po-tw"><table class="po-t"><thead><tr><th>설문</th><th>현금 비중</th><th>기술주(늘림−줄임)</th><th>돈이 가장 쏠린 곳</th></tr></thead><tbody>${M.map((r) => `<tr><td>${esc(ym(r.month))}</td><td class="${num(r.cash) != null && r.cash <= 4 ? "po-neg" : ""}">${r.cash == null ? "—" : f1.format(r.cash) + "%"}</td><td>${r.tech_net == null ? "—" : sgn(r.tech_net, f0.format) + "%p"}</td><td>${r.crowded ? esc(r.crowded) + (r.crowded_pct != null ? " " + r.crowded_pct + "%" : "") : "—"}</td></tr>`).join("")}</tbody></table></div>` : "";
-    const eq = M.some((r) => r.equity_net != null) ? `<p class="po-foot">주식 전체 비중(늘림−줄임): ${M.filter((r) => r.equity_net != null).map((r) => `${ym(r.month)} ${sgn(r.equity_net, f0.format)}%p`).join(", ")}.</p>` : "";
-    const guide = more("다음 설문이 나오면 이렇게 읽습니다", `<dl class="po-dl">
-      <dt>현금 비중이 4.0% 위로 올라오고, 돈이 가장 쏠린 곳을 꼽은 펀드매니저 비율도 줄었을 때</dt><dd>매물이 상당 부분 소화되면서 쏠림이 풀리고 있는 것으로 보입니다. 주가가 진정되는지, CTA 매도가 멈추는지를 함께 확인합니다.</dd>
-      <dt>현금 비중이 여전히 4.0% 이하이고, 돈이 가장 쏠린 곳과 그곳을 꼽은 비율도 그대로일 때</dt><dd>펀드매니저가 급락을 겪고도 주식을 덜 팔았으니, 반등이 나와도 매물이 다시 나오기 쉽습니다.</dd>
-      <dt>현금 비중이 5.0% 이상으로 뛰었을 때</dt><dd>BofA는 이를 매수 신호로 봅니다. 비관이 지나치면 오히려 살 때라는 해석인데, 신호가 나온 직후에도 주가가 더 내릴 수 있어 진정되는지 확인하고 사는 편이 낫습니다.</dd></dl>`);
+    const table = M.length ? `<div class="po-tw"><table class="po-t"><thead><tr><th>설문</th><th>현금 비중</th><th>기술주(확대−축소)</th><th>돈이 가장 쏠린 곳</th></tr></thead><tbody>${M.map((r) => `<tr><td>${esc(ym(r.month))}</td><td class="${num(r.cash) != null && r.cash <= 4 ? "po-neg" : ""}">${r.cash == null ? "—" : f1.format(r.cash) + "%"}</td><td>${r.tech_net == null ? "—" : sgn(r.tech_net, f0.format) + "%p"}</td><td>${r.crowded ? esc(r.crowded) + (r.crowded_pct != null ? " " + r.crowded_pct + "%" : "") : "—"}</td></tr>`).join("")}</tbody></table></div>` : "";
+    const eq = M.some((r) => r.equity_net != null) ? `<p class="po-foot">주식 전체 비중(확대−축소): ${M.filter((r) => r.equity_net != null).map((r) => `${ym(r.month)} ${sgn(r.equity_net, f0.format)}%p`).join(", ")}.</p>` : "";
+    const guide = more("다음 설문에서 확인할 것", `<dl class="po-dl">
+      <dt>현금 비중이 4.0%를 넘고, 돈이 가장 쏠린 곳의 응답 비율도 줄었을 때</dt><dd>펀드매니저 매물이 상당 부분 소화되면서 쏠림이 풀리고 있는 것으로 보입니다. 주가가 진정되는지, CTA가 매도를 멈췄는지도 함께 확인합니다.</dd>
+      <dt>현금 비중이 여전히 4.0% 이하이고, 돈이 가장 쏠린 곳과 응답 비율도 그대로일 때</dt><dd>펀드매니저들이 급락을 겪고도 주식을 별로 팔지 않아서, 반등하면 매물이 다시 나오기 쉽습니다.</dd>
+      <dt>현금 비중이 5.0% 이상으로 뛰었을 때</dt><dd>BofA는 매수 신호로 봅니다. 투자자들이 지나치게 비관할 때가 오히려 살 기회라고 해석하기 때문입니다. 다만 신호가 나온 직후에도 주가가 더 내릴 수 있어, 진정되는지 확인하고 사는 편이 낫습니다.</dd></dl>`);
     const latest = M[0];
     const sub = latest && latest.release ? `BofA 펀드매니저 설문(FMS) · ${esc(ym(latest.month))} 설문, ${esc(mdw(latest.release))} 발표` : "BofA 펀드매니저 설문(FMS) · 한 달에 한 번";
-    return sec("po-sec-fms", "펀드매니저는 얼마나 사 뒀나", sub,
+    return sec("po-sec-fms", "펀드매니저는 주식을 얼마나 들고 있나", sub,
       `${lead && lead.meaning ? `<p class="po-lead">${esc(lead.meaning)}</p>` : ""}${gauge}<div class="po-fts">${tiles}</div>${fmsQuestions()}${table}${eq}${guide}${terms("fms", "flow-fms")}`);
   }
 
   // ---------- 7-1. 설문 문항 한눈에 (2026-11-25 사용자 요청: 다채롭게, 가시성, 무엇보다 한눈에 이해되게) ----------
   // 자료: fms_questions(한 줄 = 어느 달 설문의 한 문항, say = 쉬운 풀이 문장), fms_take(설문 결론·주제별 한 줄 풀이).
   // 순서: ① 결론 한 문장 ② 눈에 띄는 숫자(쉬운 문장 + 그림) ③ 주제별: 한 줄 풀이 → 막대 ④ 문항별 달마다 표(추세선).
-  // item 이 '질문: 선택지' 모양이면 한 상자에 순위 막대로 묶고, '(늘림−줄임)' 같은 괄호는 막대 양 끝 글자로 옮긴다.
+  // item 이 '질문: 선택지' 모양이면 한 상자에 순위 막대로 묶고, '(확대−축소)' 같은 괄호는 막대 양 끝 글자로 옮긴다.
   const FQ_GROUPS = ["투자 심리", "자산·지역 비중", "AI·빅테크", "경기·금리", "가장 큰 위험", "가장 쏠린 거래"];
   const FQ_ICON = { "투자 심리": "🌡️", "자산·지역 비중": "🧺", "AI·빅테크": "🤖", "경기·금리": "🏦", "가장 큰 위험": "⚠️", "가장 쏠린 거래": "👥" };
   const FQ_IN_CARDS = ["tech_net", "crowded_semis"]; // 위 카드에 이미 크게 나오는 문항은 타일에서 뺀다
-  const fqFmt = (v, u) => (u === "%p" ? sgn(v, (x) => f0.format(x)) + "%p" : u === "점" ? f1.format(v) + "점" : f0.format(v) + "%");
+  const fqFmt = (v, u) => (u === "%p" ? sgn(v, (x) => f0.format(x)) + "%p" : u === "점" ? f1.format(v) + "점" : (Number.isInteger(v) ? f0 : f1).format(v) + "%");
   const fqShort = (m) => `${Number(String(m).split("-")[1])}월`;
   const fqRecord = (r) => /역대 최고|역대 최저|처음으로/.test(`${r.say || ""} ${r.note || ""}`);
   const fqSides = (item) => { const m = String(item).match(/\(([^()−]+)−([^()]+)\)\s*$/); return m ? { label: item.slice(0, m.index).trim(), pos: m[1], neg: m[2] } : { label: item, pos: null, neg: null }; };
@@ -235,7 +235,7 @@
       return m ? { v: num(byKey[r.key][m].value), label: fqShort(m) } : null;
     };
     const delta = (r) => { const p = prevOf(r); return p && p.v != null ? num(r.value) - p.v : null; };
-    const dTxt = (r, d) => (d == null ? "" : Math.abs(d) < 0.05 ? "변화 없음" : `${d > 0 ? "▲" : "▼"}${r.unit === "점" ? f1.format(Math.abs(d)) + "점" : f0.format(Math.abs(d)) + "%p"}`);
+    const dTxt = (r, d) => (d == null ? "" : Math.abs(d) < 0.05 ? "변화 없음" : `${d > 0 ? "▲" : "▼"}${r.unit === "점" ? f1.format(Math.abs(d)) + "점" : (Math.abs(d) < 0.95 ? f1 : f0).format(Math.abs(d)) + "%p"}`);
     const big = (r, d) => d != null && (r.unit === "점" ? Math.abs(d) >= 0.5 : Math.abs(d) >= 10);
     const cur = Q.filter((r) => r.month === last);
     const span = Math.max(50, ...cur.filter((r) => r.unit === "%p").map((r) => Math.abs(num(r.value))));
@@ -257,7 +257,7 @@
       }
       if (r.unit === "%p") {
         const s = fqSides(r.item);
-        return `<div class="po-fq-tug">${bar(r)}<span>${v === 0 ? "양쪽이 같음" : `<b>${esc(v > 0 ? s.pos || "그렇다" : s.neg || "아니다")}</b> 쪽이 ${f0.format(Math.abs(v))}%p 많음`}</span></div>`;
+        return `<div class="po-fq-tug">${bar(r)}<span>${v === 0 ? "두 응답이 같음" : `<b>${esc(v > 0 ? s.pos || "그렇다" : s.neg || "아니다")}</b> 응답이 ${f0.format(Math.abs(v))}%p 많음`}</span></div>`;
       }
       return `<div class="po-fq-tug">${bar(r)}<span>10점 만점에 <b>${f1.format(v)}점</b></span></div>`;
     };
@@ -285,7 +285,7 @@
     const line = (r, label) => {
       const d = delta(r), p = prevOf(r);
       return `<li><div class="po-fq-lh"><span class="po-fq-i">${esc(label)}${fqRecord(r) ? ` <span class="po-fq-tag po-fq-rec">기록</span>` : ""}</span><b class="po-fq-v">${esc(fqFmt(num(r.value), r.unit))}</b></div>
-        ${bar(r)}<div class="po-fq-p">${p ? `${esc(p.label)} ${esc(fqFmt(p.v, r.unit))}` : "지난 값 없음"}${d != null ? ` <em class="${big(r, d) ? "po-fq-big" : ""}">${esc(dTxt(r, d))}</em>` : ""}</div></li>`;
+        ${bar(r)}<div class="po-fq-p">${p ? `${esc(p.label)} ${esc(fqFmt(p.v, r.unit))}` : "이전 자료 없음"}${d != null ? ` <em class="${big(r, d) ? "po-fq-big" : ""}">${esc(dTxt(r, d))}</em>` : ""}</div></li>`;
     };
     const groupHtml = (g, rs) => {
       const blocks = [];
@@ -302,7 +302,7 @@
       }).join("");
       const says = rs.filter((r) => r.say || r.note);
       const srcs = [...new Set(rs.map((r) => r.src).filter(Boolean))];
-      const detail = says.length || srcs.length ? more("문항마다 풀어 보기", `${says.length ? `<ul class="po-fq-says">${says.map((r) => `<li><b>${esc(fqSides(r.item).label)}</b> ${esc(r.say || "")}${r.note ? ` <span>${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}${srcs.length ? `<p class="po-fq-src">출처: ${srcs.map(esc).join(" / ")}</p>` : ""}`) : "";
+      const detail = says.length || srcs.length ? more("문항별 설명", `${says.length ? `<ul class="po-fq-says">${says.map((r) => `<li><b>${esc(fqSides(r.item).label)}</b> ${esc(r.say || "")}${r.note ? ` <span>${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}${srcs.length ? `<p class="po-fq-src">출처: ${srcs.map(esc).join(" / ")}</p>` : ""}`) : "";
       const t = take(g);
       return `<section class="po-fq-g"><h3><span aria-hidden="true">${FQ_ICON[g] || "•"}</span>${esc(g)}</h3>${t ? `<p class="po-fq-take">${esc(t)}</p>` : ""}${body}${detail}</section>`;
     };
@@ -330,13 +330,13 @@
       prevG = any.group;
       return `${head}<tr><td>${esc(any.item)}</td><td>${spark(k)}</td>${cols.map((m) => `<td class="${m === last ? "po-fq-last" : ""}">${byKey[k][m] ? esc(fqFmt(num(byKey[k][m].value), byKey[k][m].unit)) : "—"}</td>`).join("")}</tr>`;
     }).join("");
-    const hist = keys.length ? more(`📈 문항별 달마다 바뀐 숫자 (${keys.length}개 문항, ${fqShort(cols[0])}~${fqShort(last)})`, `<div class="po-tw"><table class="po-t po-fq-t"><thead><tr><th>문항</th><th>흐름</th>${cols.map((m) => `<th class="${m === last ? "po-fq-last" : ""}">${esc(fqShort(m))}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table></div><p class="po-foot">'—' 칸은 그달 기사에서 숫자를 찾지 못한 곳입니다. 흐름 선의 점이 이번 달입니다.</p>`) : "";
+    const hist = keys.length ? more(`📈 문항별 월별 추이 (${keys.length}개 문항, ${fqShort(cols[0])}~${fqShort(last)})`, `<div class="po-tw"><table class="po-t po-fq-t"><thead><tr><th>문항</th><th>추이</th>${cols.map((m) => `<th class="${m === last ? "po-fq-last" : ""}">${esc(fqShort(m))}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table></div><p class="po-foot">'—'는 그달 기사에서 숫자를 찾지 못했다는 표시입니다. 추이 선의 점이 이번 달입니다.</p>`) : "";
 
     return `<div class="po-fq-w">
-      <div class="po-fq-hd"><h3>📋 설문 문항 한눈에</h3><span>${esc(ym(last))} 설문 · ${cur.length}개 문항</span></div>
+      <div class="po-fq-hd"><h3>📋 설문 문항별 결과</h3><span>${esc(ym(last))} 설문 · ${cur.length}개 문항</span></div>
       ${leadHtml}${hotHtml}
-      <h4 class="po-fq-sub">주제별로 보기</h4>
-      <p class="po-fq-how"><b>%</b>는 그렇게 답한 펀드매니저 비율이고, <b>%p</b>는 막대 양 끝에 적힌 두 답의 비율 차이입니다(가운데 선에서 막대가 뻗은 쪽 답이 더 많습니다). <b>▲▼</b>는 지난달보다 오르거나 내린 폭이고, 10%p 넘게 바뀌면 굵게 표시합니다.</p>
+      <h4 class="po-fq-sub">주제별 결과</h4>
+      <p class="po-fq-how"><b>%</b>는 그렇게 답한 펀드매니저의 비율입니다. <b>%p</b>는 막대 양 끝에 적힌 두 응답의 비율 차이로, 막대가 뻗은 방향의 응답이 더 많습니다. <b>▲▼</b>는 지난달과 비교한 변화이고, 10%p 이상 바뀌면 굵게 표시합니다.</p>
       <div class="po-fq-gs">${groups}</div>${hist}</div>`;
   }
 
@@ -378,8 +378,8 @@
     }).join("");
     const ty = last.ty_hf != null ? `<p class="po-foot">10년물 국채 선물: 헤지펀드 ${f0.format(last.ty_hf)}계약, 자산운용사 ${f0.format(last.ty_am)}계약(${esc(md(last.cftc_date))} 기준).</p>` : "";
     const first = H.length ? `${dt(H[0].date).getFullYear()}년 ${md(H[0].date)}` : "";
-    return sec("po-sec-cftc", "선물 포지션, 지난 3년과 비교", `미국 선물 감독 기관(CFTC) 자료 · ${basis ? esc(mdw(basis)) + " 기준" : ""} · 3년 이력 ${esc(first)}부터 ${W.length}주`,
-      `<p class="po-note">막대 위 진한 점이 지금 값이고, 흐린 선이 3년 중간값입니다. 지금 값이 지난 3년 주간 기록 가운데 상위 10% 안에 들면 평소보다 훨씬 많이 사 둔 상태이고, 하위 10% 안에 들면 훨씬 많이 판 상태입니다. 헤지펀드는 S&amp;P500 선물을 평소에도 순매도하고 있어서, 순매도 자체를 하락 베팅으로 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
+    return sec("po-sec-cftc", "선물 포지션 3년 비교", `미국 선물 감독 기관(CFTC) 자료 · ${basis ? esc(mdw(basis)) + " 기준" : ""} · 3년 이력 ${esc(first)}부터 ${W.length}주`,
+      `<p class="po-note">막대의 진한 점은 현재 포지션이고, 흐린 선은 3년 중간값입니다. 지난 3년 주간 기록에서 상위 10%에 들면 평소보다 훨씬 많이 사 둔 상태, 하위 10%에 들면 훨씬 많이 판 상태로 봅니다. 헤지펀드는 평소에도 S&amp;P500 선물을 순매도하기 때문에, 순매도만으로 하락에 베팅했다고 보지 않습니다.</p><div class="po-cfs">${cards}</div>${ty}`);
   }
 
   // ---------- 9. 해설 ----------
@@ -387,7 +387,7 @@
     const A = ds("article");
     const lead = (A.find((r) => r.part === "lead") || {}).text;
     const S = A.filter((r) => r.part === "section");
-    return sec("po-sec-story", "해설: 왜 이렇게 됐고, 앞으로는", "소제목을 누르면 본문이 펼쳐집니다",
+    return sec("po-sec-story", "해설: 이번 주 수급과 앞으로의 전망", "소제목을 누르면 본문이 펼쳐집니다",
       `${lead ? `<p class="po-lead">${esc(lead)}</p>` : ""}<div class="po-story">${S.map((r, i) => more(esc(r.title), paras(r.text), i === 0)).join("")}</div>${terms("story")}`);
   }
 
@@ -395,30 +395,30 @@
   function calendar() {
     const C = ds("calendar");
     if (!C.length) return "";
-    return sec("po-sec-next", "다음에 볼 것", "언제 무엇을 확인하나", `<ul class="po-cal">${C.map((r) => `<li><div class="po-cal-w">${esc(r.when)}</div><div><b>${esc(r.what)}</b>${r.why ? `<p>${esc(r.why)}</p>` : ""}</div></li>`).join("")}</ul>`, "po-card");
+    return sec("po-sec-next", "다음에 볼 것", "확인할 일정과 지표", `<ul class="po-cal">${C.map((r) => `<li><div class="po-cal-w">${esc(r.when)}</div><div><b>${esc(r.what)}</b>${r.why ? `<p>${esc(r.why)}</p>` : ""}</div></li>`).join("")}</ul>`, "po-card");
   }
   function notes() {
     const N = ds("notes");
     if (!N.length) return "";
-    return `<section class="po-notes" id="po-sec-notes"><h2>⚠️ 이 숫자를 읽을 때 주의할 점 ${N.length}가지</h2>${N.map((n) => more(esc(n.title), `<p>${esc(n.text)}</p>`)).join("")}</section>`;
+    return `<section class="po-notes" id="po-sec-notes"><h2>⚠️ 자료를 볼 때 주의할 점 ${N.length}가지</h2>${N.map((n) => more(esc(n.title), `<p>${esc(n.text)}</p>`)).join("")}</section>`;
   }
   function refs() {
     const G = ds("glossary"), SRC = ds("sources"), w = ds("weekly"), M = ds("fms_monthly");
     const last = w[w.length - 1] || {}, lm = M[M.length - 1] || {};
     const cftcDate = [last.cftc_date, ...ds("cftc_history").map((r) => r.date)].filter(Boolean).sort().pop();
-    const sched = `<div class="po-tw"><table class="po-t"><thead><tr><th>자료</th><th>발표</th><th>지금 들어 있는 값</th></tr></thead><tbody>
-      <tr><td>CTA 추정(은행)</td><td>은행이 수시로, 기사로 알려질 때</td><td>${last.cta_src_date ? esc(md(last.cta_src_date)) + " 무렵 계산" : "—"}</td></tr>
+    const sched = `<div class="po-tw"><table class="po-t"><thead><tr><th>자료</th><th>발표</th><th>현재 반영된 자료</th></tr></thead><tbody>
+      <tr><td>CTA 추정(은행)</td><td>은행이 수시로 내며, 기사로 알려질 때 반영</td><td>${last.cta_src_date ? esc(md(last.cta_src_date)) + " 무렵 계산" : "—"}</td></tr>
       <tr><td>CFTC 선물 자료</td><td>매주 수·금요일 오후(한국 목·토요일 새벽), 각각 월·수요일 기준</td><td>${cftcDate ? esc(md(cftcDate)) + " 기준" : "—"}</td></tr>
       <tr><td>BofA 펀드매니저 설문</td><td>한 달에 한 번, 보통 중순 화요일</td><td>${lm.month ? esc(ym(lm.month)) + " 설문" : "—"}</td></tr>
       <tr><td>AAII 개인투자자 설문</td><td>매주 목요일</td><td>${last.aaii_bear != null ? "약세 응답 " + f1.format(last.aaii_bear) + "%" : "—"}</td></tr>
       <tr><td>지수 종가</td><td>매 거래일</td><td>${last.price_date ? esc(md(last.price_date)) + " 종가" : "—"}</td></tr></tbody></table></div>`;
     const rules = `<dl class="po-dl">
-      <dt>이 화면을 보는 이유</dt><dd>다른 탭은 주가가 어떻게 움직였는지를 보여 주고, 이 탭은 그 뒤에서 누가 주식을 얼마나 사 뒀고, 누가 지금 팔고 있고, 누가 더 살 돈이 있는지를 보여 줍니다. 같은 하락이라도 팔 사람이 많이 남아 있으면 길어지고, 이미 다 팔았으면 빨리 끝나는 경우가 많습니다.</dd>
+      <dt>이 탭에서 보는 것</dt><dd>다른 탭에서는 주가의 움직임을, 이 탭에서는 누가 주식을 얼마나 들고 있고 누가 더 사거나 팔 수 있는지를 봅니다. 주가가 똑같이 내려도 주식을 많이 들고 있는 투자자가 많으면 하락이 길어지고, 이미 팔 만큼 팔았다면 금방 멈추는 경우가 많습니다.</dd>
       <dt>팔고 있음, 사고 있음</dt><dd>은행이 추정한 CTA의 다음 1주 매매가 매도면 '팔고 있음', 매수면 '사고 있음'입니다. 은행 추정이 엇갈리면 더 최근 추정을 씁니다.</dd>
-      <dt>더 팔 수 있음</dt><dd>선물 순매수가 지난 3년 중 90% 위치를 넘거나, 새 설문에서 펀드매니저 현금 비중이 4.0% 이하일 때입니다.</dd>
-      <dt>더 살 수 있음</dt><dd>헤지펀드 순 레버리지가 최근 몇 년 중 낮을 때, 개인투자자 설문(AAII)의 약세 응답 비율이 장기 평균보다 10%p 넘게 높을 때, 선물 순매수가 3년 중 10% 위치에 못 미칠 때, 새 설문에서 현금 비중이 5% 이상일 때입니다.</dd>
-      <dt>평소 수준, 판정 안 함</dt><dd>위 어디에도 들지 않으면 평소 수준입니다. 펀드매니저 설문은 발표 후 14일이 지나면 판정하지 않습니다.</dd>
-      <dt>참고</dt><dd>판정은 보고서 숫자를 위 기준에 맞춰 매긴 것이고, 매매 권유가 아닙니다.</dd></dl>`;
+      <dt>더 팔 수 있음</dt><dd>선물 순매수가 지난 3년 중 90% 위치를 넘거나, 새 설문에서 펀드매니저 현금 비중이 4.0% 이하면 이렇게 판정합니다.</dd>
+      <dt>더 살 수 있음</dt><dd>헤지펀드 순 레버리지가 최근 몇 년 중 낮은 수준이거나, 개인투자자 설문(AAII)의 약세 응답이 장기 평균보다 10%p 넘게 높으면 이렇게 판정합니다. 선물 순매수가 3년 중 10% 위치에 못 미치거나, 새 설문에서 현금 비중이 5% 이상일 때도 마찬가지입니다.</dd>
+      <dt>평소 수준, 판정 안 함</dt><dd>위 조건에 해당하지 않으면 '평소 수준'입니다. 펀드매니저 설문은 발표 후 14일이 지나면 판정하지 않습니다.</dd>
+      <dt>참고</dt><dd>보고서 숫자를 위 기준에 맞춰 판정했으며, 매매 권유가 아닙니다.</dd></dl>`;
     const gl = `<dl class="po-dl">${G.map((x) => `<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl>`;
     const src = `<ol class="po-src">${SRC.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}${s.date ? ` <small>${esc(s.date)}</small>` : ""}</li>`).join("")}</ol>`;
     return `<section class="po-sec po-refs" id="po-sec-refs"><div class="po-sh"><h2>참고</h2></div>

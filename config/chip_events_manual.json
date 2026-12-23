@@ -8,7 +8,7 @@
    "pct_lo": 10,
    "pct_hi": 15,
    "kind": "plan",
-   "title": "2026년 서버 CPU 물량이 사실상 매진돼 서버 CPU 가격을 10~15% 올릴 계획이라는 보도 (소비자용은 보합)",
+   "title": "2026년 서버 CPU 물량이 사실상 매진되면서 가격을 10~15% 인상할 계획이라는 보도 (소비자용은 보합)",
    "outlet": "TrendForce (Cailian Press 인용)",
    "link": "https://www.trendforce.com/news/?p=52778"
   },
@@ -19,7 +19,7 @@
    "pct_lo": 5,
    "pct_hi": 10,
    "kind": "reported",
-   "title": "인텔이 3월 PC용 CPU 가격을 올림 (ODM 기준 소비자용 5~10% 상승)",
+   "title": "인텔이 3월 PC용 CPU 가격을 인상 (ODM 기준 소비자용 5~10% 상승)",
    "outlet": "TrendForce (Commercial Times 인용)",
    "link": "https://www.trendforce.com/news/2026/04/22/news-server-cpu-prices-up-as-much-as-20-since-march-intel-may-raise-prices-another-8-",
    "date_note": "3월 중 시행, 날짜는 대략"
@@ -42,7 +42,7 @@
    "pct_lo": 16,
    "pct_hi": 17,
    "kind": "plan",
-   "title": "AMD가 2분기와 3분기 두 차례 서버 CPU 가격을 올려 누적 16~17% 인상할 계획이라는 보도",
+   "title": "AMD가 2분기와 3분기 두 차례에 걸쳐 서버 CPU 가격을 누적 16~17% 인상할 계획이라는 보도",
    "outlet": "TrendForce (Commercial Times 인용)",
    "link": "https://www.trendforce.com/news/2026/04/22/news-server-cpu-prices-up-as-much-as-20-since-march-intel-may-raise-prices-another-8-"
   },
@@ -65,7 +65,7 @@
    "pct_hi": 40,
    "kind": "reported",
    "basis": "ytd",
-   "title": "중국 서버 CPU 가격이 일부 제품에서 연초보다 40% 넘게 오름, 인텔·AMD는 중국 고객과 장기 공급 계약 체결",
+   "title": "중국 서버 CPU 가격이 일부 제품에서 연초보다 40% 넘게 상승, 인텔·AMD는 중국 고객과 장기 공급 계약 체결",
    "outlet": "TrendForce (Reuters 인용)",
    "link": "https://www.trendforce.com/news/?p=61431"
   },
@@ -100,7 +100,7 @@
    "qtr": "2026Q1",
    "pct_lo": 90,
    "pct_hi": 95,
-   "title": "트렌드포스가 1분기 일반 D램 계약가 상승 전망을 55~60%에서 90~95%로 크게 올림 (낸드는 33~38%에서 55~60%로)",
+   "title": "트렌드포스가 1분기 일반 D램 계약가 상승 전망을 55~60%에서 90~95%로 대폭 상향 (낸드는 33~38%에서 55~60%로)",
    "outlet": "TrendForce",
    "link": "https://www.trendforce.com/news/?p=52778",
    "qoq": true
@@ -111,7 +111,7 @@
    "qtr": "2026Q1",
    "pct_lo": 55,
    "pct_hi": 60,
-   "title": "트렌드포스가 1분기 낸드 계약가 상승 전망을 33~38%에서 55~60%로 올림",
+   "title": "트렌드포스가 1분기 낸드 계약가 상승 전망을 33~38%에서 55~60%로 상향",
    "outlet": "TrendForce",
    "link": "https://www.trendforce.com/news/?p=52778",
    "qoq": true
@@ -122,7 +122,7 @@
    "qtr": "2026Q3",
    "pct_lo": 13,
    "pct_hi": 18,
-   "title": "장기 계약이 인상 폭을 눌러 3분기 서버 D램 계약가는 전 분기보다 13~18% 오를 전망",
+   "title": "장기 계약이 인상 폭을 제한해 3분기 서버 D램 계약가는 전 분기보다 13~18% 오를 전망",
    "outlet": "TrendForce",
    "link": "https://dramexchange.com/WeeklyResearch/Post/2/12762.html",
    "qoq": true
@@ -133,7 +133,7 @@
    "qtr": "2026Q4",
    "pct_lo": 10,
    "pct_hi": 15,
-   "title": "AI 서버 수요가 받쳐 4분기 일반 D램 계약가는 전 분기보다 10~15% 오를 전망 (상승 속도는 완만해짐)",
+   "title": "AI 서버 수요에 힘입어 4분기 일반 D램 계약가는 전 분기보다 10~15% 오를 전망 (상승세는 둔화)",
    "outlet": "TrendForce (TechNews 인용)",
    "link": "https://cdn.technews.tw/2026/09/30/ai-server-incremental-demand-supports-4q26-memory-contract-price-increase-consumer-pressure-unabated",
    "qoq": true
@@ -144,7 +144,7 @@
    "qtr": "2026Q4",
    "pct_lo": 15,
    "pct_hi": 20,
-   "title": "4분기 낸드 계약가는 전 분기보다 15~20% 오를 전망 (AI 수요가 끌어올리고 소비자 수요는 약함)",
+   "title": "4분기 낸드 계약가는 전 분기보다 15~20% 오를 전망 (AI 수요는 강하고 소비자 수요는 부진)",
    "outlet": "TrendForce (TechNews 인용)",
    "link": "https://cdn.technews.tw/2026/09/30/ai-server-incremental-demand-supports-4q26-memory-contract-price-increase-consumer-pressure-unabated",
    "qoq": true
@@ -160,7 +160,7 @@
    "lo": null,
    "chg": -11.8,
    "outlet": "사용자 제공 (DRAMeXchange 주간 모듈 현물가)",
-   "note": "공개 첫 화면 갱신 전 값. 11/16 $1,865 대비 -11.80%"
+   "note": "공개 첫 화면이 갱신되기 전 가격. 11/16 $1,865 대비 -11.80%"
   },
   {
    "group": "module",
@@ -171,7 +171,7 @@
    "lo": null,
    "chg": null,
    "outlet": "계산값",
-   "note": "11/23 $2,635와 전주 대비 -7.54%로 거꾸로 계산한 전주 값($2,849.9)"
+   "note": "11/23 가격 $2,635와 전주 대비 -7.54%에서 역산한 전주 가격($2,849.9)"
   },
   {
    "group": "module",
