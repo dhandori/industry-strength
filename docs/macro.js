@@ -286,10 +286,13 @@
     const chips = `<div class="cv-lines yc-lines" role="group" aria-label="그릴 나라">${info.map((c) => `<button type="button" class="cv-chip yc-chip" data-ycline="${c.k}" aria-pressed="${!!cfg.on[c.k]}" ${c.now == null ? "disabled" : ""} style="--c:${c.c}"><i></i>${c.t} <b>${c.now == null ? "–" : c.now.toFixed(2) + "%"}</b><small>1개월 ${bpTxt(c.d1)} · 3개월 ${bpTxt(c.d3)}</small></button>`).join("")}</div>`;
     // 한 달 사이 가장 많이 움직인 나라
     const mv = info.filter((c) => c.d1 != null).sort((a, b) => Math.abs(b.d1) - Math.abs(a.d1))[0];
-    const story = mv && Math.abs(mv.d1) >= 5 ? `최근 한 달 동안 ${tn} 금리는 ${mv.t}이 ${Math.abs(Math.round(mv.d1))}bp ${mv.d1 > 0 ? "올라" : "내려"} 네 나라 가운데 가장 크게 움직였습니다.` : "";
-    const head = `<div class="mx-head"><div><div class="mx-name">국채 금리 한눈에</div><div class="mx-dir">📈 금리가 빠르게 오르면 주가에 부담이 커집니다. 금리가 몇 %인지보다 한두 달 사이 얼마나 빨리 움직였는지를 먼저 봅니다</div></div></div>`;
+    // 값에 따라 오를 때·내릴 때·거의 그대로일 때를 따로 쓴다(WRITING.md)
+    const story = !mv ? "" : Math.abs(mv.d1) < 5 ? `최근 한 달 동안 네 나라 ${tn} 금리는 모두 5bp 안쪽에서 움직였습니다.`
+      : mv.d1 > 0 ? `최근 한 달 동안 ${mv.t} ${tn} 금리가 ${Math.round(mv.d1)}bp 올라, 네 나라 가운데 상승폭이 가장 컸습니다.`
+      : `최근 한 달 동안 ${mv.t} ${tn} 금리가 ${Math.abs(Math.round(mv.d1))}bp 내려, 네 나라 가운데 하락폭이 가장 컸습니다.`;
+    const head = `<div class="mx-head"><div><div class="mx-name">국채 금리 한눈에</div><div class="mx-dir">📈 금리가 빠르게 오르면 투자자들이 성장주부터 파는 일이 많습니다. 그래서 금리가 몇 %인지보다 한두 달 사이 얼마나 빨리 움직였는지를 먼저 봅니다</div></div></div>`;
     const lastD = YC.map((c) => get(c.k, true)).filter((p) => p.length).map((p) => p.at(-1)[0]).sort().at(-1);
-    const foot = `<div class="mx-why"><b>그래프 풀이</b> 회색 칸은 미국 경기침체 기간(NBER)입니다. 10년물은 경기와 물가 전망을, 2년물은 앞으로 1~2년 기준금리 전망을 많이 따라갑니다. 단추의 1개월·3개월은 그 사이 금리가 몇 bp 움직였는지입니다(1bp = 0.01%p). 한국 10년물의 2023년 이전은 OECD 월평균이고, 한국 2년물과 중국은 2023년 말부터 자료가 있고 날마다 새 값을 더해 갑니다.</div>
+    const foot = `<div class="mx-why"><b>그래프 풀이</b> 회색 칸은 미국 경기침체 기간(NBER)입니다. 10년물 금리는 경기와 물가 전망에 따라, 2년물 금리는 앞으로 1~2년 사이 기준금리 전망에 따라 주로 움직입니다. 나라 단추에 적힌 1개월·3개월 숫자는 그동안 금리가 몇 bp 오르거나 내렸는지 보여 줍니다(1bp는 0.01%p). 한국 10년물은 2023년 이전 구간을 OECD 월평균으로 이었습니다. 한국 2년물과 중국 금리는 2023년 말부터 받을 수 있어서, 날마다 새 값을 더해 가며 기간을 늘립니다.</div>
       <div class="mx-foot">자료: FRED(DGS10·DGS2·IRLTLT01KRM156N·USREC), 일본 재무성, 네이버 증권(한국·중국 국채) · 2년 이하는 매일 값, 그보다 길면 매주 값${lastD ? ` · 마지막 자료 ${lastD}` : ""}</div>`;
     const wrap = (inner) => `<article class="card mx-card cv-card yc-card" data-yccard="${mk}">${head}${story ? `<p class="cv-story">${story}</p>` : ""}${chips}<div class="mx-chart">${tBtns}${btns}${inner}</div>${foot}</article>`;
     const shown = YC.filter((c) => cfg.on[c.k] && get(c.k, daily).length >= 2);
