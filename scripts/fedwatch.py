@@ -204,9 +204,9 @@ def headline(cur, prev, asof):
         if abs(dexp) < 1:
             out += f" {lm} 회의 뒤 예상 금리는 거의 그대로입니다."
         elif dexp > 0:
-            out += f" {lm} 회의 뒤 예상 금리는 {dexp:.0f}bp 올라, 시장 전망이 조금 더 매파적으로 바뀌었습니다."
+            out += f" {lm} 회의 뒤 예상 금리는 {dexp:.0f}bp 올라, 투자자들이 전보다 금리를 더 높게 보고 있습니다."
         else:
-            out += f" {lm} 회의 뒤 예상 금리는 {abs(dexp):.0f}bp 내려, 시장 전망이 조금 더 비둘기파적으로 바뀌었습니다."
+            out += f" {lm} 회의 뒤 예상 금리는 {abs(dexp):.0f}bp 내려, 투자자들이 전보다 금리를 더 낮게 보고 있습니다."
     return out
 
 

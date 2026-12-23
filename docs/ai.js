@@ -297,7 +297,7 @@
     return `${lead(`${md(S.L.s)}~${md(S.L.e)} 개발자 지출의 <b>${Math.round(a.now)}%는 Anthropic</b>, <b>${Math.round(o.now)}%는 OpenAI</b> 모델에 쓰였습니다. Anthropic 점유율은 ${md(pk.s)}~${md(pk.e)}에 ${Math.round(pk.v.anthropic)}%로 가장 높았습니다.`)}
       ${V.how("개발자들이 Vercel AI Gateway에서 쓴 AI 사용료를 회사별 비중으로 나눴습니다(주간 평균, 합계 100%). 맨 아래 주황색 띠가 Anthropic인데, 얇아질수록 다른 회사에 점유율을 내주고 있다고 보면 됩니다.")}
       <div id="aiVcLab"></div>
-      ${V.read(`4주 전 대비 점유율은 Anthropic ${V.chg(a.now - a.m4)}, OpenAI ${V.chg(o.now - o.m4)}입니다.${ch && ch.now - ch.m4 > 0.5 ? `${ch.now - ch.m4 > Math.max(a.now - a.m4, o.now - o.m4) ? ` 같은 기간 점유율이 가장 많이 오른 곳은 ${ch.nm}입니다` : ` 두 회사 말고는 ${ch.nm} 점유율이 가장 많이 올랐습니다`}(${V.chg(ch.now - ch.m4)}).` : ""}`, "아직은 Anthropic 점유율이 가장 높습니다. 하지만 개발자들이 Zhipu, Moonshot, DeepSeek 같은 값싼 중국 모델로 더 갈아타면 Anthropic과 OpenAI는 가격을 내리라는 압박을 받게 됩니다. 다만 Vercel 한 곳의 API 지출만 집계한 자료라 회사 전체 매출과는 차이가 있습니다.")}
+      ${V.read(`4주 전 대비 점유율은 Anthropic ${V.chg(a.now - a.m4)}, OpenAI ${V.chg(o.now - o.m4)}입니다.${ch && ch.now - ch.m4 > 0.5 ? `${ch.now - ch.m4 > Math.max(a.now - a.m4, o.now - o.m4) ? ` 같은 기간 점유율이 가장 많이 오른 곳은 ${ch.nm}입니다` : ` 두 회사 말고는 ${ch.nm} 점유율이 가장 많이 올랐습니다`}(${V.chg(ch.now - ch.m4)}).` : ""}`, "아직은 개발자들이 Anthropic에 가장 많은 돈을 쓰고 있습니다. 하지만 Zhipu, Moonshot, DeepSeek 같은 값싼 중국 모델로 더 갈아타면 Anthropic과 OpenAI는 가격을 내리라는 압박을 받게 됩니다. 다만 Vercel 한 곳의 API 지출만 집계한 자료라 회사 전체 매출과는 차이가 있습니다.")}
       ${more("vl", "자세히 보기 · 회사별 비중 표", `<div class="ai-tw"><table class="mem-table ai-rep"><thead><tr><th>회사</th><th class="num">최근 1주</th><th class="num">4주 전</th><th class="num">${ylab}</th></tr></thead><tbody>${tbl}</tbody></table></div>
       <p class="foot-note">자료 출처는 <a href="https://vercel.com/ai-gateway/leaderboards/labs" target="_blank" rel="noopener">Vercel AI Gateway 연구소별 순위</a>이고, 2025년 10월부터 매일 나옵니다. Vercel은 xAI를 'spacexai'로 표기합니다. 비중이 0.05%가 안 되는 회사와 표에 없는 회사는 기타로 묶었습니다.</p>`)}`;
   }
@@ -395,7 +395,7 @@
       <h3 class="ai-h3">전체 토큰과 회사별 점유율</h3>
       ${V.how("막대 높이는 그 주에 쓰인 전체 토큰(조 개)이고, 색으로 회사를 구분했습니다. 정확한 점유율은 막대 바로 아래 표에 있습니다.")}
       <div id="aiTokF"></div>
-      ${V.read(`전체 토큰은 4주 전보다 <b class="${g >= 0 ? "up" : "down"}">${Math.abs(g).toFixed(0)}%</b> ${g >= 0 ? "늘었습니다" : "줄었습니다"}. 같은 기간 Anthropic, OpenAI, Google의 합산 점유율은 ${pct(usP)}에서 ${pct(us)}로 ${us >= usP ? "올랐고" : "내렸고"}, Anthropic과 OpenAI가 처리한 토큰은 ${aoT(P).toFixed(0)}조 개에서 ${aoT(L).toFixed(0)}조 개로 ${aoT(L) >= aoT(P) ? "늘었습니다" : "줄었습니다"}.`, "토큰 점유율은 사용량 기준이라 매출과는 다릅니다. DeepSeek처럼 값싼 모델은 점유율이 높아도 매출은 적습니다. 그래도 전체 토큰 사용량이 늘면 GPU를 그만큼 더 돌려야 하니 AI 칩 수요에는 보탬이 됩니다.")}
+      ${V.read(`전체 토큰은 4주 전보다 <b class="${g >= 0 ? "up" : "down"}">${Math.abs(g).toFixed(0)}%</b> ${g >= 0 ? "늘었습니다" : "줄었습니다"}. 같은 기간 Anthropic, OpenAI, Google의 합산 점유율은 ${pct(usP)}에서 ${pct(us)}로 ${us >= usP ? "올랐고" : "내렸고"}, Anthropic과 OpenAI가 처리한 토큰은 ${aoT(P).toFixed(0)}조 개에서 ${aoT(L).toFixed(0)}조 개로 ${aoT(L) >= aoT(P) ? "늘었습니다" : "줄었습니다"}.`, "토큰 점유율은 사용량 기준이라 매출과는 다릅니다. DeepSeek처럼 값싼 모델은 개발자들이 아무리 많이 써도 벌어들이는 돈은 얼마 되지 않습니다. 그래도 전체 토큰 사용량이 늘면 GPU를 그만큼 더 돌려야 하니 AI 칩 수요에는 보탬이 됩니다.")}
       <p class="av-note">OpenRouter는 주마다 상위 9개 회사만 공개하기 때문에 9위 밖으로 밀린 주는 선이 끊깁니다. OpenAI, Anthropic, Google이 자사 API로 직접 판매한 물량은 빠져 있습니다. 무료로 풀린 모델이 있으면 한두 주 사이에 점유율이 크게 튈 수 있습니다.</p>
     </section>`;
   }
@@ -511,7 +511,7 @@
       ["입력, 출력, 캐시 토큰", "<b>입력</b>은 질문이나 자료처럼 모델에 넣는 글이고, <b>출력</b>은 모델이 써 내는 글입니다. 출력은 연산이 더 많이 들어서 보통 입력보다 몇 배 비쌉니다. <b>캐시</b>는 앞에서 이미 읽은 내용을 똑같이 다시 넣을 때 요금을 할인해 주는 토큰입니다."],
       ["오픈웨이트 모델", "학습을 마친 모델의 가중치(모델 본체)를 공개해서 누구나 내려받아 자기 서버에서 돌릴 수 있는 모델입니다. DeepSeek·Qwen·Llama 등이 대표적입니다. 학습 데이터와 코드까지 공개하는 ‘오픈소스’와는 다릅니다. 이 탭은 Hugging Face에 가중치가 올라와 있으면 오픈웨이트로 분류합니다."],
       ["클로즈드 모델", "가중치를 공개하지 않아 만든 회사의 API로만 쓸 수 있는 모델입니다. GPT·Claude·Gemini의 상위 모델이 여기에 들어가고, 대체로 성능이 앞서는 대신 비쌉니다."],
-      ["토큰 비중, 지출 비중", "<b>토큰 비중</b>은 사용량 기준, <b>지출 비중</b>은 금액 기준 점유율입니다. 값싼 오픈웨이트는 토큰 비중이 높아도 지출 비중이 낮고, 비싼 클로즈드는 그 반대입니다. 두 비중이 벌어질수록 토큰당 가격 차이가 큽니다."],
+      ["토큰 비중, 지출 비중", "<b>토큰 비중</b>은 사용량 기준, <b>지출 비중</b>은 금액 기준 점유율입니다. 값싼 오픈웨이트는 많이 써도 돈이 별로 들지 않고, 비싼 클로즈드는 조금만 써도 돈이 많이 듭니다. 그래서 두 비중이 벌어질수록 토큰당 가격 차이도 크다고 보면 됩니다."],
       ["OpenRouter · Vercel AI Gateway", "여러 회사의 AI 모델을 한곳에서 골라 쓸 수 있게 해 주는 중개 서비스입니다. 모델별 사용량을 공개해서 개발자들이 어떤 모델을 고르는지 볼 수 있습니다. 다만 OpenAI·Anthropic·구글이 자사 API로 직접 판매한 물량은 빠져 있어 시장 전체를 대표하지는 않습니다."],
       ["무료판", "OpenRouter가 사용량을 제한해 무료로 제공하는 버전입니다. 같은 모델이라도 유료판과 따로 집계하기 때문에 순위에도 따로 나옵니다."],
       ["토큰 가격 지수 (SDLLMTK)", "Silicon Data가 매일 발표하는 LLM 추론 가격 지수로, 단위는 100만 토큰당 달러입니다. <b>전체 혼합</b>은 실제 사용량으로 가중평균한 지수라, 업체가 가격을 내리지 않아도 사용자가 싼 모델로 갈아타면 내려갑니다. 오픈웨이트 지수와 클로즈드 지수를 함께 보면 업체가 가격을 내렸는지, 사용자가 싼 모델로 갈아탔는지 구분할 수 있습니다."],
@@ -859,7 +859,7 @@
         ${AM ? lead(`두 회사의 ARR 합계는 약 <b>${won(AM.now)}</b>입니다.${AM.y1 ? ` 1년 전 ${won(AM.y1)}의 <b>${(AM.now / AM.y1).toFixed(1)}배</b>이고,` : ""} 3개월 전보다는 <b class="${AM.now >= AM.m3 ? "up" : "down"}">${Math.abs((AM.now / AM.m3 - 1) * 100).toFixed(0)}%</b> ${AM.now >= AM.m3 ? "늘었습니다" : "줄었습니다"}.`) : ""}
         ${V.how("막대 높이가 두 회사 합계이고, 색으로 회사를 구분했습니다. ARR은 지금의 매출 속도가 1년 내내 이어진다고 가정한 연환산 매출입니다. 흐린 숫자는 그달에 보도가 없어 앞뒤 보도를 이어 추정한 수치이고, 흐린 막대는 새 보도가 없는 회사의 직전 수치를 그대로 넣어 그렸습니다.")}
         <div id="aiArr"></div>
-        ${V.read(`${sr ? `두 회사 합계 매출의 월 성장률은 석 달 평균 ${sr.L.pct.toFixed(1)}%${sr.ref ? `로, 약 3개월 전의 ${sr.ref.pct.toFixed(1)}%${sr.verdict === "비슷" ? "와 비슷합니다" : sr.verdict === "둔화" ? "보다 낮아졌습니다" : "보다 높아졌습니다"}` : "입니다"}. ` : ""}${AM ? AM.co.map((r) => { const d8 = (x) => ymd(new Date(x).toISOString().slice(0, 10)); return `${r.c}${r.c === "OpenAI" ? "는" : "은"} ${d8(r.t)} 기준 ${won(r.v)}${r.ch != null ? `로 석 달 동안 ${Math.abs(r.ch).toFixed(0)}% ${r.ch >= 0 ? "늘었" : "줄었"}${r.since ? `지만, ${d8(r.since)} 이후로는 제자리입니다` : "습니다"}` : "입니다"}.`; }).join(" ") : ""}`, sr ? ARR_MEAN[sr.verdict] : "")}
+        ${V.read(`${sr ? `${ymd(new Date(sr.L.t).toISOString().slice(0, 10))} 기준으로 두 회사 합계 매출의 월 성장률은 석 달 평균 ${sr.L.pct.toFixed(1)}%${sr.ref ? `로, 약 3개월 전의 ${sr.ref.pct.toFixed(1)}%${sr.verdict === "비슷" ? "와 비슷합니다" : sr.verdict === "둔화" ? "보다 낮아졌습니다" : "보다 높아졌습니다"}` : "입니다"}. ` : ""}${AM ? AM.co.map((r) => { const d8 = (x) => ymd(new Date(x).toISOString().slice(0, 10)); return `${r.c}${r.c === "OpenAI" ? "는" : "은"} ${d8(r.t)} 기준 ${won(r.v)}${r.ch != null ? `로 석 달 동안 ${Math.abs(r.ch).toFixed(0)}% ${r.ch >= 0 ? "늘었" : "줄었"}${r.since ? `지만, ${d8(r.since)} 이후로는 제자리입니다` : "습니다"}` : "입니다"}.`; }).join(" ") : ""}`, sr ? ARR_MEAN[sr.verdict] : "")}
         <p class="av-note">이 자료(Epoch AI)에는 Google의 AI 매출이 따로 나오지 않아 두 회사만 넣었습니다. Google은 아래 기업 지출과 토큰 점유율에서 비교할 수 있습니다.</p>
         ${more("rev", "자세히 보기 · 회사별 성장 속도, 보도된 수치만 모은 그래프, 최근 보도", `<h3 class="ai-h3">회사별 성장 속도 <span class="sub">직전 3개월 평균</span></h3>
         <div id="aiSlope"></div>
@@ -880,7 +880,7 @@
       ${rcHtml}
       <section class="card ai-o-oc">
         <div class="card-head wrap"><h2>싼 모델로 옮겨 가고 있나 <span class="sub">오픈웨이트 모델 비중 · 주간</span></h2></div>
-        ${openNow != null ? lead(`오픈웨이트 모델이 <b>토큰 사용량의 ${Math.round(openNow)}%</b>를 차지${cNow ? `하지만, <b>지출의 ${Math.round(100 - cNow.v)}%</b>는 클로즈드 모델에서 나옵니다` : "합니다"}.${mult ? ` 두 비중으로 계산하면 클로즈드 모델의 토큰당 가격은 오픈웨이트의 ${mult.toFixed(1)}배입니다.` : siM ? ` 클로즈드 모델의 토큰당 가격은 오픈웨이트의 ${siM.now.toFixed(1)}배입니다.` : ""}`) : ""}
+        ${openNow != null ? lead(`오픈웨이트 모델이 <b>토큰 사용량의 ${Math.round(openNow)}%</b>를 차지${cNow ? `하지만, <b>지출의 ${Math.round(100 - cNow.v)}%</b>는 클로즈드 모델에서 나옵니다` : "합니다"}.${mult ? ` Vercel에서 쓰인 토큰과 지출만 놓고 계산하면 클로즈드 모델의 토큰당 가격은 오픈웨이트의 ${mult.toFixed(1)}배입니다.` : siM ? ` 클로즈드 모델의 토큰당 가격은 오픈웨이트의 ${siM.now.toFixed(1)}배입니다.` : ""}`) : ""}
         ${V.how("오픈웨이트는 누구나 내려받아 쓸 수 있게 공개한 모델이라 대체로 가격이 쌉니다. 오픈웨이트가 전체 토큰에서 차지하는 비중은 청록색 선, 전체 지출에서 차지하는 비중은 검은색 선으로 그렸습니다. 두 선이 벌어질수록 클로즈드 모델과 가격 차이가 큽니다.")}
         <div id="aiWeek"></div>
         ${V.read(openNow != null && cNow ? `오픈웨이트의 지출 비중은 ${Math.round(cNow.v)}%입니다.${dOpen != null && dCost != null ? ` 전주와 비교하면 토큰 비중은 ${V.chg(dOpen)}, 지출 비중은 ${V.chg(dCost)}입니다.` : ""}` : "", "오픈웨이트의 지출 비중까지 오르기 시작하면 Anthropic과 OpenAI가 가격을 내리라는 압박을 더 세게 받게 됩니다. 두 회사 매출에는 악재지만, 가격이 내려 사용량이 늘면 AI 칩 수요에는 꼭 나쁘지만은 않습니다.")}

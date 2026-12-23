@@ -278,7 +278,7 @@
       <div class="cp-lgs">${sBtns}</div>
       ${V.how("출처마다 선 하나로 그렸습니다. 수요가 바뀌면 스팟과 Vast 가격이 먼저 움직이고, 클라우드 정가는 뒤늦게 따라옵니다. 여러 선이 함께 오르면 GPU가 부족하다고 봅니다.")}
       <div id="gpSrc"></div>
-      ${V.read("", "임대료가 오르면 GPU 수요가 공급을 웃돈다고 볼 수 있어 엔비디아와 GPU 임대 회사에 유리합니다. 반대로 임대료가 내리는데도 빅테크가 투자를 계속 늘리면 GPU가 남아돌 위험이 커집니다.")}
+      ${V.read("", "임대료가 오르면 GPU 수요가 공급을 웃돈다고 볼 수 있어 엔비디아와 GPU 임대 회사에 유리합니다. 반대로 임대료가 내리는데도 빅테크가 투자를 계속 늘리면 GPU가 남아돌 수 있습니다.")}
       <p class="cp-sub">이름표를 누르면 선을 켜고 끌 수 있습니다.${gl.azure?.[k]?.od ? " Azure 정가는 다른 출처보다 훨씬 비싸서 처음에는 꺼 뒀습니다." : ""}</p>
       <div class="ai-tw"><table class="ai-rep cp-tbl gp-tbl"><thead><tr><th>출처</th><th class="num">현재</th><th class="num">지난주 대비</th><th class="num">한 달 전 대비</th></tr></thead><tbody>${sRows}</tbody></table></div>
       <h3 class="ai-h3">빌릴 수 있는 물량 <span class="sub">${k} · 지금 Vast에 올라와 있는 GPU 수</span></h3>
@@ -381,7 +381,7 @@
       ${sl.usd ? `<div class="ai-run"><span>${sl.week ? `${ymd(sl.week)} 주` : "최근 7일"} 추정 지출</span><b>${dol(sl.usd)}</b><em>유료 토큰 100만 개당 평균 $${sl.usd_per_m}${sl.approx ? " · 월요일 확정 전 근사값" : ""}</em></div>` : ""}
       ${sw.length > 1 ? `<div id="inSpend"></div>` : `<p class="cp-sub">지출 추정은 2026년 11월 첫 주부터 집계하기 시작했습니다. 매주 월요일 09:40에 지난주 금액이 추가되고, 4주 치가 모이면 이동평균선도 함께 나옵니다.</p>`}
       <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th class="num">#</th><th>모델</th><th class="num">추정 지출</th><th class="num">비중</th><th class="num">토큰</th><th class="num">100만 토큰당</th></tr></thead><tbody>${sTop}</tbody></table></div>
-      <p class="foot-note">OpenRouter는 지출 총액을 공개하지 않습니다. 그래서 모델마다 그 주에 쓰인 입력·출력·캐시 토큰에 OpenRouter 정가를 곱해 더했습니다. 무료 모델은 0원으로 계산했고, 대량 할인이나 개인 키(BYOK) 정산 차이는 반영하지 못해 실제 금액과는 차이가 있습니다. 토큰은 값싼 모델에서 많이 쓰이지만 지출은 비싼 상위 모델에 몰려 있습니다.</p>
+      <p class="foot-note">OpenRouter는 지출 총액을 공개하지 않습니다. 그래서 모델마다 그 주에 쓰인 입력·출력·캐시 토큰에 OpenRouter 정가를 곱해 더했습니다. 무료 모델은 0원으로 계산했고, 대량 할인이나 개인 키(BYOK) 정산 차이는 반영하지 못해 실제 금액과는 차이가 있습니다. 개발자들은 토큰을 값싼 모델에서 많이 쓰지만, 돈은 대부분 비싼 상위 모델에 씁니다.</p>
 
       <p class="foot-note">자료: <a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">OpenRouter</a>(CC BY 4.0), <a href="https://www.sec.gov/edgar" target="_blank" rel="noopener">SEC EDGAR</a>. 투자 참고용 자료입니다.</p>
       </div></details>

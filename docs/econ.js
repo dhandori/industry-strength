@@ -27,7 +27,7 @@
       why: "PCE 물가에서 가격 변동이 심한 식품과 에너지를 뺀 수치입니다. 연준의 2% 목표는 전체 PCE 물가가 기준이지만, 물가의 기본 흐름을 판단할 때는 이 수치를 가장 중요하게 봅니다. CPI보다 늦게 나옵니다.",
       lv: (v) => v <= 2.3 ? [5, "목표 근처"] : v <= 3 ? [3, "목표보다 높음"] : v <= 4 ? [2, "높음"] : [1, "매우 높음"], extra: (x) => `최근 3개월 연율 ${x.toFixed(1)}%` },
     unrate: { n: "실업률", g: "고용", f: (v) => v.toFixed(1) + "%", ref: [],
-      why: "일하고 싶어도 일자리를 구하지 못한 사람의 비율입니다. 경기 침체를 가늠하려면 실업률 자체보다 최근 1년 최저치에서 얼마나 올랐는지를 봐야 합니다. 그래서 많이 쓰는 기준이 '삼의 법칙'인데, 실업률 3개월 평균이 지난 1년 최저치보다 0.5%p 넘게 올랐을 때는 과거에 거의 늘 침체가 시작됐습니다.",
+      why: "일하고 싶어도 일자리를 구하지 못한 사람의 비율입니다. 경기가 침체로 가는지 판단하려면 실업률 자체보다 최근 1년 최저치에서 얼마나 올랐는지를 봐야 합니다. 그래서 많이 쓰는 기준이 '삼의 법칙'인데, 실업률 3개월 평균이 지난 1년 최저치보다 0.5%p 넘게 올랐을 때는 과거에 거의 늘 침체가 시작됐습니다.",
       // 삼의 법칙(2026-11-12 사용자 결정: 따로 카드 대신 이 카드의 보조 줄). 0.3 이상이면 표시를 붙인다.
       lv: (v, i) => i.extra == null || i.extra < 0.3 ? null : i.extra < 0.5 ? [3, "삼의 법칙 경계 근접"] : [1, "삼의 법칙 침체 경보"],
       extra: (x) => `삼의 법칙 ${x.toFixed(2)}%p (0.5%p를 넘으면 침체 경보)` },
@@ -191,7 +191,7 @@
       <div class="mx-val"><b>${m.value.toFixed(1)}</b><span class="ec-date">${ymK(m.date)}</span>${m.est ? `<span class="ec-est" title="미국 정부 셧다운으로 2025년 10월 물가를 조사하지 못해, BLS가 이달의 전년 대비 상승률을 발표하지 않았습니다. 그래서 2025년 9월과 11월 지수의 평균을 1년 전 수치로 넣어 직접 계산했습니다.">추정</span>` : ""}<span class="ec-formula">= 물가 <b>${m.cpi.toFixed(1)}%</b> + 실업 <b>${m.unrate.toFixed(1)}%</b></span></div>
       <div class="ec-hero-b">
         <div class="ec-hero-l"><p>${dir}1948년 이후를 통틀어 보면 지금보다 낮았던 달이 전체의 <b>${m.pct_rank}%</b>입니다. 역대 평균은 ${m.avg.toFixed(1)}이고, 최근 5년 동안은 ${m.five_lo.toFixed(1)}에서 ${m.five_hi.toFixed(1)} 사이를 오갔습니다. 역대 최고치는 ${ymK(m.peak[0])}에 나온 ${m.peak[1].toFixed(1)}입니다.</p>
-          <p class="ec-why"><b>지표 설명</b> 물가 상승률과 실업률을 더한 지수입니다. 높을수록 서민들이 체감하는 경기가 나쁘고, 소비와 선거, 정책에도 부담이 됩니다. 10을 넘으면 높은 편, 7 아래면 낮은 편으로 봅니다.</p></div>
+          <p class="ec-why"><b>지표 설명</b> 물가 상승률과 실업률을 더한 지수입니다. 높을수록 서민들이 살림살이가 팍팍하다고 느낀다고 보면 됩니다. 그러면 소비가 줄기 쉽고 선거와 정책에도 영향을 줍니다. 10을 넘으면 높은 편, 7 아래면 낮은 편으로 봅니다.</p></div>
         <div class="ec-hero-r"><div class="mx-chart">${pick("misery", false)}${svg}<div class="chart-legend"><span><i style="background:var(--price)"></i>고통지수</span>${lines ? `<span><i style="background:var(--ma20)"></i>물가 상승률</span><span><i style="background:var(--ma50)"></i>실업률</span>` : ""}<span><i style="background:var(--muted)"></i>역대 평균 ${m.avg.toFixed(1)}</span></div></div></div>
       </div>
     </article>`;
@@ -214,7 +214,7 @@
       <div class="mx-val"><b>${v.toFixed(0)}</b><span class="ec-date">${ymK(h.date)}</span>${est}<span class="ec-formula">= 휘발유 <b>${h.gas_idx.toFixed(0)}</b>($${h.gas.toFixed(2)}) · 주택 구입 부담 <b>${h.house_idx.toFixed(0)}</b>(30년 대출 ${h.rate.toFixed(2)}%)의 평균</span></div>
       <div class="ec-hero-b">
         <div class="ec-hero-l"><p>${dir}${rankTxt}. 1년 전에는 ${h.year_ago != null ? h.year_ago.toFixed(0) : "–"} 수준이었습니다.</p>
-          <p class="ec-why"><b>지표 설명</b> 미국 가계가 매달 가장 크게 체감하는 기름값과 집값 부담을 하나로 묶은 지수입니다. 2010~2025년 평균이 100이고, 150이면 부담이 평균보다 절반쯤 더 크다고 보면 됩니다. 위의 고통지수는 물가 상승률과 실업률로 계산하지만, 이 지수는 실제로 내야 하는 가격으로 계산합니다. 그래서 물가 상승이 멈춰도 쉽게 내려오지 않습니다.</p>
+          <p class="ec-why"><b>지표 설명</b> 미국 가계가 매달 가장 크게 체감하는 기름값과 집값 부담을 하나로 묶은 지수입니다. 2010~2025년 평균이 100이고, 150이면 가계가 평균보다 절반쯤 더 부담하고 있다고 보면 됩니다. 위의 고통지수는 물가 상승률과 실업률로 계산하지만, 이 지수는 실제로 내야 하는 가격으로 계산합니다. 그래서 물가 상승이 멈춰도 쉽게 내려오지 않습니다.</p>
           <p class="ec-why"><b>만든 방법</b> 웰스파고 투자연구소가 EIA 휘발유 가격과 NAR 주택구입능력지수로 만든 지수를 본떴습니다. 웰스파고가 계산식을 공개하지 않은 데다 NAR 과거 자료는 유료라서, 주택 구입 부담은 직접 계산했습니다. 케이스-실러 집값으로 30년 고정금리 대출을 받았을 때 매달 갚아야 할 돈을 평균 주급으로 나누는 방식입니다. 웰스파고 그래프와는 평균 5포인트쯤 차이가 나는데, 2026년 10월에는 둘 다 150으로 같았습니다.</p></div>
         <div class="ec-hero-r"><div class="mx-chart">${pick("household", false)}${svg}<div class="chart-legend"><span><i style="background:var(--price)"></i>생활비 부담 지수</span><span><i style="background:var(--ma20)"></i>휘발유</span><span><i style="background:var(--ma50)"></i>주택 구입 부담</span><span><i style="background:var(--muted)"></i>평균 100</span></div></div></div>
       </div>
@@ -223,8 +223,8 @@
 
   // ---------- 미국 국채 금리 2년·10년·30년 (매일)
   const TR = [["2년", "var(--ma20)", "연준 기준금리 전망에 가장 민감합니다. 2년물 금리가 내려가면 시장이 금리 인하를 더 기대하고 있다고 봅니다."],
-    ["10년", "var(--price)", "주택담보대출과 회사채 금리의 기준이 되는 대표 금리입니다. 오르면 주가에 부담이 되고, 성장주가 특히 약해지기 쉽습니다."],
-    ["30년", "var(--ma200)", "만기가 가장 긴 국채입니다. 재정 적자나 장기 물가 우려가 커지면 금리가 많이 오릅니다."]];
+    ["10년", "var(--price)", "주택담보대출과 회사채 금리의 기준이 되는 대표 금리입니다. 금리가 오르면 주가가 눌리고, 특히 성장주가 많이 빠지기 쉽습니다."],
+    ["30년", "var(--ma200)", "만기가 가장 긴 국채입니다. 투자자들이 재정 적자나 장기 물가를 걱정하기 시작하면 금리가 많이 오릅니다."]];
   function treasury(t) {
     if (!t || !t.series || t.series.length < 30) return "";
     const s = t.series, f = (v) => v == null ? "–" : v.toFixed(2) + "%";
@@ -271,7 +271,7 @@
       <p class="ec-story">${story}</p>
       <div class="mx-chart">${pick("margin", false, "m0")}<div class="mx-chart-t">1998년 이후 흐름 <span>빨간 배경 = 50%를 넘는 과열 구간 · 빨간 점 = 과거 주요 고점</span></div>${svg}</div>
       ${peaks.length ? `<div class="ec-peaks">${peaks.map((p) => `<span><b>${p[0].slice(0, 4)}.${+p[0].slice(5, 7)}</b> ${p[1].toFixed(0)}%${MPEAK[p[0].slice(0, 4)] ? ` · ${MPEAK[p[0].slice(0, 4)]}` : ""}</span>`).join("")}</div>` : ""}
-      <div class="mx-why"><b>지표 설명</b> 미국 투자자들이 증권사에서 돈을 빌려 산 주식 금액(신용융자 잔고)이 1년 전보다 몇 % 늘었는지 나타냅니다. 빚투가 빠르게 늘면 시장이 과열됐다고 봅니다. 증가세가 정점에서 꺾이면 빚내서 더 살 여력이 줄어든 것이라 주가 고점 신호가 되곤 했습니다. 자료: FINRA 신용거래 통계(매월, 다음 달 셋째 주쯤 발표).</div></article>`;
+      <div class="mx-why"><b>지표 설명</b> 미국 투자자들이 증권사에서 돈을 빌려 산 주식 금액(신용융자 잔고)이 1년 전보다 몇 % 늘었는지 나타냅니다. 빚투가 빠르게 늘면 시장이 과열됐다고 봅니다. 증가세가 정점에서 꺾이면 투자자들이 빚을 더 내서 사기 어려워졌다고 볼 수 있어, 주가 고점 신호가 되곤 했습니다. 자료: FINRA 신용거래 통계(매월, 다음 달 셋째 주쯤 발표).</div></article>`;
   }
 
   // ---------- 빚투 보조: 투자자 순신용, 빚투 ÷ GDP (미국, 매월)
@@ -329,7 +329,7 @@
     const marks = [];
     yo.forEach((p, i) => { if (p[1] >= 60 && p[1] === Math.max(...yo.slice(Math.max(0, i - 120), i + 121).map((x) => x[1])) && !marks.some((m) => m[0].slice(0, 4) === p[0].slice(0, 4))) marks.push([p[0], p[1], p[0].slice(0, 4)]); });
     const story = peakOut
-      ? `빚투 잔고는 ${ymK(k.ath[0])}에 <b>${jo(k.ath[1])} 원</b>으로 사상 최고치를 찍은 뒤 <b>${Math.abs(fromAth).toFixed(0)}% 줄었습니다</b>. 전년 대비 증가율도 ${ymK(pk[0])} ${pk[1].toFixed(0)}%에서 지금은 ${k.yoy.toFixed(0)}%로 떨어졌습니다. 과거에도 빚투가 정점을 찍고 꺾이면 개인 매수세가 약해질 때가 많았습니다.`
+      ? `빚투 잔고는 ${ymK(k.ath[0])}에 <b>${jo(k.ath[1])} 원</b>으로 사상 최고치를 찍은 뒤 <b>${Math.abs(fromAth).toFixed(0)}% 줄었습니다</b>. 전년 대비 증가율도 ${ymK(pk[0])} ${pk[1].toFixed(0)}%에서 지금은 ${k.yoy.toFixed(0)}%로 떨어졌습니다. 과거에도 빚투가 정점을 찍고 꺾이면 개인들이 주식을 덜 살 때가 많았습니다.`
       : k.yoy >= 50 ? `빚투가 1년 새 ${k.yoy.toFixed(0)}% 늘었습니다. 증가율이 과열 구간(50% 이상)이라, 여기서 꺾이면 주가 고점 신호로 봅니다.`
       : `빚투 잔고는 ${jo(k.credit)} 원이고, 1년 전 대비 증가율은 ${k.yoy.toFixed(0)}%입니다.`;
     const lvSvg = chart(S.map((r) => [r[0], r[1]]), { ...spOpt("kr_credit", true), ax: (x) => (x / 10000).toFixed(0) + "조", dot: col(lv[0]), W: 1000, h: innerWidth < 640 ? 200 : 260,
@@ -355,7 +355,7 @@
           pick: pick("kr_yoy", true, "m0"), svg: yoSvg, title: "2010년 이후 흐름 · 빨간 배경 = 50%를 넘는 과열 구간", why: "신용융자 잔고가 1년 전보다 몇 % 늘었는지 나타냅니다. 미국 빚투 증가율과 계산 방식이 같고, 증가율이 정점을 찍고 꺾이면 주가 고점 신호로 봅니다." })}
         ${miniCard({ n: "신용융자 ÷ 고객예탁금", dir: "📈 높을수록 빚 비중이 큼", lv: rRank >= 90 ? [2, "빚 비중 높음"] : rRank >= 70 ? [3, "높은 편"] : [5, "보통"], v: k.ratio.toFixed(1) + "%", date: `${+k.date.slice(5, 7)}/${+k.date.slice(8, 10)}`,
           chs: [`2002년 이후 지금보다 낮았던 날은 전체의 ${rRank}%`, `예탁금 ${jo(k.deposit)} · 1년 전 ${k.y1 ? jo(k.y1[2]) : "–"}`],
-          pick: pick("kr_ratio", true), svg: rtSvg, title: "", why: "신용융자 잔고를 고객예탁금으로 나눈 비율입니다. 높을수록 주식 살 현금에 비해 빚으로 산 주식이 많아서 시장이 충격에 약합니다. 특히 예탁금이 줄면서 이 비율이 오르면 더 위험합니다." })}
+          pick: pick("kr_ratio", true), svg: rtSvg, title: "", why: "신용융자 잔고를 고객예탁금으로 나눈 비율입니다. 높을수록 개인들이 증권 계좌에 넣어 둔 현금에 비해 빚을 많이 내서 주식을 샀다고 볼 수 있어, 악재가 나오면 시장이 크게 흔들리기 쉽습니다. 특히 예탁금이 줄면서 이 비율이 오르면 더 위험합니다." })}
       </div>
     </section>`;
   }
@@ -416,7 +416,7 @@
     const grp = (g) => d.indicators.filter((i) => DEF[i.key] && DEF[i.key].g === g).map(card).join("");
     // 2026-10-30 순서 정비: 경기(물가·고용·국채 금리)와 빚투를 따로 묶는다. 화면 순서는 macro.css 의 order 가 정한다
     // (고통지수 → 시장 위험도 → 경기 → 시장 지표 → 빚투). 그래프 기간 버튼은 두 묶음에 같이 둔다.
-    const spanBar = (lab) => `<div class="mx-span"><span>그래프 기간</span><div class="seg small" role="group" aria-label="${lab} 그래프 기간">${SPANS.map(([n, t]) => `<button type="button" data-ecspan="${n}" aria-pressed="${st.span === n}">${t}</button>`).join("")}</div><span class="sub">모든 그래프에 한꺼번에 적용됩니다 · 하나만 바꾸려면 그래프 위 버튼을 누르십시오 · 20·60·200일은 거래일 기준</span></div>`;
+    const spanBar = (lab) => `<div class="mx-span"><span>그래프 기간</span><div class="seg small" role="group" aria-label="${lab} 그래프 기간">${SPANS.map(([n, t]) => `<button type="button" data-ecspan="${n}" aria-pressed="${st.span === n}">${t}</button>`).join("")}</div><span class="sub">모든 그래프에 한꺼번에 적용됩니다 · 하나만 바꾸려면 그래프 위 버튼을 누르면 됩니다 · 20·60·200일은 거래일 기준</span></div>`;
     box.innerHTML = `<section class="mx-market mx-us ec-sec ec-a" aria-label="미국 경기">
       <div class="mx-market-h"><h2>🇺🇸 경기 (물가·고용·금리)</h2><span class="sub">물가, 고용, 국채 금리 · 자료 FRED · 갱신 ${esc(d.updated_at)}</span></div>
       ${warnBox(d.warnings)}

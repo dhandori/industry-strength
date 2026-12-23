@@ -233,7 +233,7 @@
     document.getElementById("frCtrl").innerHTML =
       btns("who", [["foreign", "외국인"], ["inst", "기관"]]) + btns("mkt", [["KOSPI", "코스피"], ["KOSDAQ", "코스닥"]]) + btns("n", [["1", "하루"], ["5", "5일"], ["20", "20일"]]);
     const F = fr.who === "foreign";
-    document.getElementById("frSub").textContent = blk ? `${md(blk.from)} 종가 → ${md(R.asof)} 종가 · 시총 대비 순매수 순` : "";
+    document.getElementById("frSub").textContent = blk ? `${md(blk.from)} → ${md(R.asof)} 종가 · 시총 대비 순매수` : "";
     if (!blk) { document.getElementById("frSum").innerHTML = ""; document.getElementById("frBody").innerHTML = `<p class="rsub">이 기간은 아직 자료가 쌓이지 않았습니다.</p>`; return; }
     const sm = blk.summary, who = F ? "외국인" : "기관";
     const tot = F ? sm.f : sm.i, nb = F ? sm.fBuy : sm.iBuy, ns = F ? sm.fSell : sm.iSell;

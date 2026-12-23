@@ -177,7 +177,7 @@
   function row(m, d) {
     const it = m.it, up = m.chg > 0;
     const tag = ALIVE.includes(it.stage) ? `<em class="fl-ok" title="가격도 ${esc(it.stage)}">추세↑</em>`
-      : up ? `<em class="fl-warn" title="순위는 올랐지만 가격 추세는 아직 ${esc(it.stage)}입니다. 다른 산업보다 덜 빠진 덕에 순위만 올랐을 수 있습니다.">가격↓</em>` : "";
+      : up ? `<em class="fl-warn" title="순위는 올랐지만 가격은 아직 ${esc(it.stage)}입니다. 다른 산업보다 덜 빠진 덕에 순위만 올랐을 수 있습니다.">가격↓</em>` : "";
     return `<button class="fl-row" type="button" data-id="${it.id}" aria-label="${esc(it.name)} ${m.was}위에서 ${m.now}위">
       <span class="fl-name"><b>${esc(it.name)}</b>${tag}<small>${esc(it.group)}${perLine(m.per, 0)}</small></span>
       ${track(m, d)}
