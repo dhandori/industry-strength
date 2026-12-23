@@ -656,7 +656,7 @@ def main():
                 pg.evaluate("setHidden(false)")
                 pg.click("#fbtn")
                 pg.locator("#panel .wrap button", has_text="정배열").first.click()
-                if "EMA20" not in pg.inner_text("#panel .defs"):
+                if "20일선은 50일선 위에" not in pg.inner_text("#panel .defs"):
                     problems.append(f"{label} 정배열 정의가 안 보임")
                 pg.click("#panel .foot button >> nth=0")
                 pg.click("#panel .foot .go")
