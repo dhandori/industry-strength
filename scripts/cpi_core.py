@@ -164,14 +164,14 @@ def analyze(fred):
     # ---------- 한 줄 해설(화면용 문장)
     lines = []
     moved = lambda v: "그대로였습니다" if abs(v) < 0.05 else f"{abs(v):.1f}% {'올랐습니다' if v > 0 else '내렸습니다'}"
-    r2 = lambda v: f"{v:+.2f}%".replace("-0.00%", "0.00%").replace("+0.00%", "0.00%")
+    pct2 = lambda v: f"{v:+.2f}%".replace("-0.00%", "0.00%").replace("+0.00%", "0.00%")
     if official["core_mom"] is not None:
         lines.append(f"근원 CPI는 전월보다 {moved(official['core_mom'])}(직전 달 {official['core_prev']:+.1f}%). "
                      f"최근 3개월 속도가 1년 동안 이어지면 연 {c3}%입니다.")
     if drivers:
-        lines.append("평소보다 많이 오른 항목은 " + ", ".join(f"{r['name']} {r2(r['now'])}(평소 {r2(r['norm'])})" for r in drivers) + "였습니다.")
+        lines.append("평소보다 많이 오른 항목은 " + ", ".join(f"{r['name']} {pct2(r['now'])}(평소 {pct2(r['norm'])})" for r in drivers) + "였습니다.")
     if easing:
-        lines.append("반대로 " + ", ".join(f"{r['name']} {r2(r['now'])}(평소 {r2(r['norm'])})" for r in easing) + " 항목은 평소보다 덜 올라 물가 상승을 눌렀습니다.")
+        lines.append("반대로 " + ", ".join(f"{r['name']} {pct2(r['now'])}(평소 {pct2(r['norm'])})" for r in easing) + " 항목은 평소보다 덜 올라 물가 상승을 눌렀습니다.")
     sh = by.get("shelter", {})
     if sh.get("ann3") is not None:
         lines.append(f"주거비는 3개월 연율 {sh['ann3']}%로, 6개월 연율 {sh['ann6']}%{'보다 빨라졌습니다' if sh['ann3'] > sh['ann6'] + 0.2 else '보다 느려졌습니다' if sh['ann3'] < sh['ann6'] - 0.2 else '와 비슷합니다'}.")
