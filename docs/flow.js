@@ -72,22 +72,22 @@
     const alive = rise.filter((m) => ALIVE.includes(m.it.stage)).length;
     const r = rise.length ? alive / rise.length : 0;
     const q = !rise.length ? ""
-      : r >= 0.5 ? `<p class="fl-q good">강해진 세부 산업 ${rise.length}개 가운데 <b>${alive}개</b>는 가격도 오르고 있어서, 지금 흐름은 자금이 실제로 들어오는 <b>진짜 강세</b>에 가깝습니다.</p>`
+      : r >= 0.5 ? `<p class="fl-q good">강해진 세부 산업 ${rise.length}개 가운데 <b>${alive}개</b>는 가격도 오르고 있습니다. 순위만 오른 게 아니라 <b>자금이 실제로 들어오는</b> 것으로 보입니다.</p>`
       : alive ? `<p class="fl-q mid">강해진 세부 산업 ${rise.length}개 가운데 가격까지 오르는 산업은 <b>${alive}개</b>뿐입니다. 순환매가 막 시작됐을 수 있으니 <b>추세↑</b> 표시가 붙은 산업부터 보는 편이 낫습니다.</p>`
-      : `<p class="fl-q warn">강해진 세부 산업 ${rise.length}개 모두 아직 가격 추세가 약합니다. 이 산업들은 가격이 실제로 올랐다기보다 다른 산업보다 <b>덜 빠져서</b> 순위만 올라갔을 수 있습니다.</p>`;
+      : `<p class="fl-q warn">강해진 세부 산업 ${rise.length}개 모두 아직 가격 추세가 약합니다. 주가가 올라서가 아니라 다른 산업보다 <b>덜 빠진</b> 덕에 순위만 올랐을 수 있습니다.</p>`;
     return `<div class="fl-head">
-      <div class="fl-side"><span class="fl-lab">힘이 빠지는 곳</span><div class="fl-chips">${side(dns, "down", "뚜렷한 곳 없음")}</div></div>
+      <div class="fl-side"><span class="fl-lab">약해지는 분류</span><div class="fl-chips">${side(dns, "down", "뚜렷한 분류 없음")}</div></div>
       <div class="fl-arrow" aria-hidden="true">→</div>
-      <div class="fl-side"><span class="fl-lab">힘이 몰리는 곳</span><div class="fl-chips">${side(ups, "up", "뚜렷한 곳 없음")}</div></div>
+      <div class="fl-side"><span class="fl-lab">강해지는 분류</span><div class="fl-chips">${side(ups, "up", "뚜렷한 분류 없음")}</div></div>
     </div>${q}`;
   }
 
   // ---------- 강도 이동판 — 분류마다 한 줄: 기간 전(빈 점) → 지금(화살촉). 네 묶음으로 나눠 읽을 필요 없이 보이게
   const ZONES = () => [
-    ["lead", "주도", "강하고 더 강해지는 중"],
-    ["rise", "부상", "아직 약하지만 강해지는 중"],
-    ["fade", "식는 중", "강하지만 약해지는 중"],
-    ["lag", "소외", "약하고 더 약해지는 중"],
+    ["lead", "주도", "강세, 계속 강해지는 중"],
+    ["rise", "부상", "아직 약세, 강해지는 중"],
+    ["fade", "둔화", "아직 강세, 약해지는 중"],
+    ["lag", "소외", "약세, 계속 약해지는 중"],
     ["flat", "제자리", `${st.k}일 동안 변화 ${FLAT}점 미만`],
   ];
   const zoneOf = (g) => g.delta == null || Math.abs(g.delta) < FLAT ? "flat" : g.delta > 0 ? (g.now >= 50 ? "lead" : "rise") : (g.now >= 50 ? "fade" : "lag");
@@ -109,7 +109,7 @@
     };
     const ins = gf.filter((g) => cross(g) === "in"), outs = gf.filter((g) => cross(g) === "out");
     const name = (l) => l.map((g) => `<button class="lnk" type="button" data-group="${esc(g.g)}">${esc(g.g)}</button>`).join(", ");
-    const news = ins.length || outs.length ? `<p class="mv-news">${ins.length ? `<span class="in">⬆ 강세로 올라선 분류 <b>${name(ins)}</b></span>` : ""}${outs.length ? `<span class="out">⬇ 강세에서 내려온 분류 <b>${name(outs)}</b></span>` : ""}</p>` : "";
+    const news = ins.length || outs.length ? `<p class="mv-news">${ins.length ? `<span class="in">⬆ 강세로 돌아선 분류 <b>${name(ins)}</b></span>` : ""}${outs.length ? `<span class="out">⬇ 강세에서 이탈한 분류 <b>${name(outs)}</b></span>` : ""}</p>` : "";
     return news + `<div class="mv-scale" aria-hidden="true"><span></span><span class="mv-axis"><em>0 · 약함</em><em>50</em><em>강함 · 100</em></span><span></span></div>`
       + ZONES().filter(([z]) => by[z]).map(([z, t, sub]) => {
         const list = by[z].sort((p, q) => Math.abs(q.delta ?? 0) - Math.abs(p.delta ?? 0)), shut = st.shut.has(z);
@@ -125,12 +125,12 @@
   // 판 읽는 법(접었다 펴기)
   let helpOpen = false;
   const mapHelp = () => `<details class="fl-help"${helpOpen ? " open" : ""}>
-      <summary>강도 이동판 읽는 법</summary>
+      <summary>이 그림 읽는 법</summary>
       <ul>
-        <li><b>줄 하나가 큰 분류 하나</b>입니다. 강도는 그 분류에 든 세부 산업들의 순위를 점수로 바꿔 평균 낸 값입니다(1위 = 100, 꼴찌 = 0${smoothOf(st.k) > 1 ? `, ${smoothOf(st.k)}일 평균` : ""}).</li>
-        <li><b>빈 점은 ${st.k}일 전, 화살촉은 지금</b> 자리입니다. 조금만 움직였으면 빈 점이 화살촉에 가려 보이지 않습니다. 화살표가 길수록 그 분류의 강도가 많이 움직였고, 화살촉이 가운데 세로선(50)보다 오른쪽에 있으면 그 분류가 지금 시장에서 강한 편입니다.</li>
-        <li>분류는 <b>주도</b>(강하고 더 강해짐)에서 <b>식는 중</b>(강하지만 약해짐), <b>소외</b>(약하고 더 약해짐), <b>부상</b>(약하지만 강해짐)을 차례로 거쳐 다시 주도로 돌아옵니다.</li>
-        <li>추세추종 매매라면 <b>주도</b>와 <b>강세 진입</b> 표시가 붙은 분류를 먼저 보고, <b>강세 이탈</b>, <b>식는 중</b>은 보유 비중을 점검하는 신호로 봅니다.</li>
+        <li><b>한 줄이 대분류 하나</b>입니다. 강도는 그 분류에 속한 세부 산업들의 순위를 점수로 바꿔 평균했습니다(1위 = 100, 꼴찌 = 0${smoothOf(st.k) > 1 ? `, ${smoothOf(st.k)}일 평균` : ""}).</li>
+        <li><b>빈 점은 ${st.k}일 전, 화살촉은 지금</b> 위치입니다. 거의 움직이지 않은 분류는 빈 점이 화살촉에 가려 보이지 않습니다. 화살표가 길수록 강도가 많이 변했고, 화살촉이 가운데 세로선(50) 오른쪽에 있으면 지금 시장에서 강한 분류입니다.</li>
+        <li>분류는 <b>주도</b>(강한데 더 강해짐)에서 <b>둔화</b>(아직 강하지만 약해짐), <b>소외</b>(약한데 더 약해짐), <b>부상</b>(아직 약하지만 강해짐)을 차례로 거쳐 다시 주도로 돌아옵니다.</li>
+        <li>추세추종으로 매매한다면 <b>주도</b>와 <b>강세 진입</b> 표시가 붙은 분류를 먼저 보고, <b>강세 이탈</b>이나 <b>둔화</b>로 바뀐 분류는 보유 비중을 점검합니다.</li>
         <li>줄을 누르면 그 분류의 세부 산업과 강한 종목이 팝업으로 뜹니다.</li>
       </ul>
     </details>`;
@@ -177,7 +177,7 @@
   function row(m, d) {
     const it = m.it, up = m.chg > 0;
     const tag = ALIVE.includes(it.stage) ? `<em class="fl-ok" title="가격도 ${esc(it.stage)}">추세↑</em>`
-      : up ? `<em class="fl-warn" title="순위는 올랐지만 가격 추세는 아직 ${esc(it.stage)}입니다. 다른 산업보다 덜 빠져서 순위만 올랐을 수 있습니다.">가격↓</em>` : "";
+      : up ? `<em class="fl-warn" title="순위는 올랐지만 가격은 아직 ${esc(it.stage)}입니다. 다른 산업보다 덜 빠진 덕에 순위만 올랐을 수 있습니다.">가격↓</em>` : "";
     return `<button class="fl-row" type="button" data-id="${it.id}" aria-label="${esc(it.name)} ${m.was}위에서 ${m.now}위">
       <span class="fl-name"><b>${esc(it.name)}</b>${tag}<small>${esc(it.group)}${perLine(m.per, 0)}</small></span>
       ${track(m, d)}
@@ -214,7 +214,7 @@
     const el = $("#flow");
     if (!el || !d || !d.history || !d.history.rank) return;
     const T = d.history.dates.length;
-    if (T <= st.k + smoothOf(st.k)) { el.innerHTML = `<p class="none">기록이 아직 ${st.k}거래일만큼 쌓이지 않아 그릴 수 없습니다.</p>`; return; }
+    if (T <= st.k + smoothOf(st.k)) { el.innerHTML = `<p class="none">아직 ${st.k}거래일을 비교할 만큼 기록이 쌓이지 않아 그릴 수 없습니다.</p>`; return; }
     $("#flow-h .sub").textContent = `${md(d.history.dates[T - 1 - st.k])} → ${md(d.basis_date)} · ${st.k}거래일 동안`;
 
     const gf = groupFlow(d);
@@ -237,12 +237,12 @@
     el.innerHTML = `${headline(gf, riseTop)}
       <div class="fl-top">
         <div class="fl-col">
-          <h3>강도 이동판 <span class="sub">큰 분류 · 빈 점 = ${st.k}일 전 → 화살촉 = 지금</span></h3>
+          <h3>분류별 강도 변화 <span class="sub">대분류 · 빈 점 = ${st.k}일 전 → 화살촉 = 지금</span></h3>
           <div class="mv-board" id="flMap">${moveBoard(gf)}</div>
           ${mapHelp()}
         </div>
         <div class="fl-col">
-          <h3>큰 분류 흐름 <span class="sub">가운데 선 = ${st.k}일 전 강도 · 위(빨강) = 강해짐 · 아래(파랑) = 약해짐${ALSO.some((P) => P < st.k) ? ` · 세로 점선 = ${ALSO.filter((P) => P < st.k).join("·")}일 전` : ""} · 숫자 = 지금 강도와 ${st.k}일 변화</span></h3>
+          <h3>대분류 흐름 <span class="sub">가운데 선 = ${st.k}일 전 강도 · 위(빨강) = 강해짐 · 아래(파랑) = 약해짐${ALSO.some((P) => P < st.k) ? ` · 세로 점선 = ${ALSO.filter((P) => P < st.k).join("·")}일 전` : ""} · 숫자 = 지금 강도와 ${st.k}일 변화</span></h3>
           <div class="fl-groups">${gRows}</div>
         </div>
       </div>
@@ -250,11 +250,11 @@
         <div class="fl-col">
           <h3><span class="dot" style="color:var(--up)"></span>순위가 오른 세부 산업 <span class="sub">많이 오른 순</span>
             <button class="toggle fl-alive" type="button" aria-pressed="${st.alive}" title="가격도 상승 추세·상승 전환 시도인 산업만">가격도 오르는 산업만</button></h3>
-          ${rise.length ? scale + fold("r", rise.map((m) => row(m, d)), 5) : `<p class="none">${st.alive ? "순위가 오른 산업 중 가격까지 오르고 있는 곳은 없습니다." : "해당 없음"}</p>`}
+          ${rise.length ? scale + fold("r", rise.map((m) => row(m, d)), 5) : `<p class="none">${st.alive ? "순위가 오른 산업 가운데 가격까지 오르는 곳은 없습니다." : "해당 없음"}</p>`}
         </div>
         <div class="fl-col">
           <h3><span class="dot" style="color:var(--down)"></span>상위권에서 밀려난 세부 산업 <span class="sub">${st.k}일 전 상위 25%였던 산업 중</span></h3>
-          ${fall.length ? scale + fold("f", fall.map((m) => row(m, d)), 4) : `<p class="none">상위권에서 밀린 산업이 없습니다.</p>`}
+          ${fall.length ? scale + fold("f", fall.map((m) => row(m, d)), 4) : `<p class="none">상위권에서 밀려난 산업이 없습니다.</p>`}
         </div>
       </div>`;
     $$(".fl-row", el).forEach((b) => b.addEventListener("click", () => window.__isBoard && window.__isBoard().open(b.dataset.id)));

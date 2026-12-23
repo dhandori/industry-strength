@@ -14,20 +14,20 @@
   const st = { data: null, loading: null };
   // 2026-10-25 쉬운 이름·설명 (WAMO 저장소 wamo_macro.py와 같은 문구 — 데이터가 옛 문구여도 화면은 이 문구로 보인다)
   const TXT = {
-    kr_aa: ["우량 회사채 가산금리 (AA- − 국고채 3년)", "우량 회사가 돈을 빌릴 때 국고채보다 더 내는 이자입니다. 이 차이가 벌어지면 회사들이 돈을 빌리기 어려워집니다."],
-    kr_bbb: ["비우량 회사채 가산금리 (BBB- − 국고채 3년)", "신용등급이 낮은 편인 회사가 국고채보다 더 내는 이자입니다. 자금 경색이 시작되면 가장 먼저, 가장 크게 벌어집니다."],
-    kr_cpcd: ["기업 단기자금 금리차 (CP − CD 91일)", "회사가 3개월짜리로 급히 빌리는 돈(CP)의 이자에서 은행 단기 금리(CD)를 뺀 값입니다. 이 차이가 벌어지면 회사들의 단기 자금 사정이 나빠졌다고 봅니다."],
-    kr_curve: ["한국 장단기 금리차 (국고채 10년 − 3년)", "10년 국채 금리에서 3년 국채 금리를 뺀 값입니다. 0 아래로 뒤집히면 경기 둔화 신호이고, 갑자기 크게 벌어져도 불안 신호입니다."],
-    us_hy: ["미국 하이일드 스프레드 (저신용 회사채)", "신용등급이 낮은 미국 회사가 국채보다 더 내는 이자입니다. 위기가 오면 다른 지표보다 먼저, 가장 빠르게 치솟습니다."],
-    us_ig: ["미국 투자등급 스프레드 (우량 회사채)", "우량 미국 회사가 국채보다 더 내는 이자입니다. 하이일드보다 느리게 움직이는데, 투자등급 스프레드까지 오르면 불안이 넓게 퍼졌다고 봐도 됩니다."],
-    us_liq: ["미국 순유동성 (시장에 풀린 달러)", "연준이 푼 돈에서 재무부 계좌(TGA)와 역레포(RRP)에 묶인 돈을 뺀 값입니다. 시장에 실제로 도는 돈이라 줄어들면 주식에 부담이 됩니다."],
-    us_curve: ["미국 장단기 금리차 (10년 − 2년)", "10년 국채 금리에서 2년 국채 금리를 뺀 값입니다. 0 아래로 뒤집히면 경기침체 예고로 보고, 뒤집혔다가 빠르게 다시 벌어지는 모습도 과거 침체 직전에 자주 나왔습니다."],
-    vix: ["VIX (미국 주식 공포지수)", "미국 주식이 앞으로 한 달 동안 얼마나 출렁일지 시장이 예상하는 값입니다. 20 아래면 평온하고, 30 위면 공포 구간입니다."],
-    vix_ratio: ["VIX ÷ VIX3M (단기 공포 쏠림)", "한 달짜리 공포(VIX)를 석 달짜리 공포(VIX3M)로 나눈 값입니다. 이 값이 1을 넘으면 시장이 석 달 뒤보다 당장 더 크게 출렁일 것으로 예상하고 있는데, 주로 급락장에서 이렇게 됩니다."],
-    vkospi: ["VKOSPI (한국 주식 공포지수)", "코스피200이 앞으로 한 달 동안 얼마나 출렁일지 예상하는 값입니다(한국판 VIX). 높을수록 한국 시장이 불안합니다."],
-    fng: ["CNN 공포탐욕지수", "미국 투자 심리를 0~100점으로 나타낸 값입니다. 25점 아래면 공포 구간이고, 75점 위면 과열 구간입니다."],
-    sp_dd: ["S&P500 고점 대비 낙폭 (최근 1년 최고가 기준)", "S&P500이 최근 1년 동안 가장 높았던 종가에서 지금 몇 % 내려와 있는지 나타냅니다. 0이면 신고가이고, -10%를 넘으면 조정장, -20%를 넘으면 약세장이라고 부릅니다."],
-    ks_dd: ["코스피 고점 대비 낙폭 (최근 1년 최고가 기준)", "코스피가 최근 1년 동안 가장 높았던 종가에서 지금 몇 % 내려와 있는지 나타냅니다. 0이면 신고가이고, -10%를 넘으면 조정장, -20%를 넘으면 약세장이라고 부릅니다."],
+    kr_aa: ["우량 회사채 가산금리 (AA- − 국고채 3년)", "AA- 등급 우량 회사채 금리에서 3년 만기 국고채 금리를 뺀 값입니다. 이 차이가 벌어지면 우량 기업도 자금을 구하기 어려워집니다."],
+    kr_bbb: ["비우량 회사채 가산금리 (BBB- − 국고채 3년)", "신용등급이 낮은 BBB- 회사채 금리에서 3년 만기 국고채 금리를 뺀 값입니다. 자금 시장이 얼어붙으면 가장 먼저, 가장 크게 벌어집니다."],
+    kr_cpcd: ["기업 단기자금 금리차 (CP − CD 91일)", "기업이 단기 자금을 빌릴 때 발행하는 CP 금리에서 은행 CD 금리를 뺀 값이고, 둘 다 91일물입니다. 이 차이가 벌어지면 기업들의 단기 자금 사정이 나빠졌다고 봅니다."],
+    kr_curve: ["한국 장단기 금리차 (국고채 10년 − 3년)", "국고채 10년물 금리에서 3년물 금리를 뺀 값입니다. 마이너스로 역전되면 경기 둔화 신호로 보고, 갑자기 크게 벌어져도 시장이 불안하다고 봅니다."],
+    us_hy: ["미국 하이일드 스프레드 (저신용 회사채)", "신용등급이 낮은 미국 회사채 금리가 국채보다 얼마나 높은지 나타냅니다. 위기가 오면 다른 지표보다 먼저, 가장 가파르게 오릅니다."],
+    us_ig: ["미국 투자등급 스프레드 (우량 회사채)", "미국 우량 회사채 금리가 국채보다 얼마나 높은지 나타냅니다. 하이일드 스프레드보다 느리게 움직여서, 투자등급까지 오르면 불안이 신용시장 전반으로 번졌다고 봐도 됩니다."],
+    us_liq: ["미국 순유동성 (시장에 풀린 달러)", "연준이 푼 돈에서 재무부 계좌(TGA)와 역레포(RRP)에 묶인 돈을 뺀 금액입니다. 시장에 실제로 도는 돈이라, 줄어들면 주가가 오르기 어려워집니다."],
+    us_curve: ["미국 장단기 금리차 (10년 − 2년)", "미국 국채 10년물 금리에서 2년물 금리를 뺀 값입니다. 마이너스로 역전되면 경기 침체가 올 수 있다는 신호로 봅니다. 과거에는 역전됐던 금리차가 빠르게 다시 벌어지고 나서 곧 침체가 온 적도 많았습니다."],
+    vix: ["VIX (미국 주식 공포지수)", "미국 주식시장이 앞으로 한 달 동안 얼마나 출렁일지 옵션 투자자들이 예상한 수치입니다. 20 아래면 평온한 장이고, 30을 넘으면 공포 구간으로 봅니다."],
+    vix_ratio: ["VIX ÷ VIX3M (한 달 변동성 ÷ 석 달 변동성)", "앞으로 한 달의 예상 변동성(VIX)을 석 달 예상 변동성(VIX3M)으로 나눈 값입니다. 1을 넘으면 투자자들이 먼 앞날보다 당장의 급등락을 더 걱정한다고 보는데, 주로 급락장에서 이렇게 됩니다."],
+    vkospi: ["VKOSPI (한국 주식 공포지수)", "코스피200이 앞으로 한 달 동안 얼마나 출렁일지 옵션 투자자들이 예상한 수치로, 한국판 VIX입니다. 높을수록 한국 시장이 불안하다고 봅니다."],
+    fng: ["CNN 공포탐욕지수", "미국 주식시장의 투자 심리를 0~100점으로 매긴 지수입니다. 25점 아래면 공포, 75점 위면 과열 구간으로 봅니다."],
+    sp_dd: ["S&P500 고점 대비 낙폭 (최근 1년 최고가 기준)", "S&P500이 최근 1년 최고 종가보다 몇 % 떨어졌는지 나타냅니다. 0이면 신고가이고, 보통 10% 넘게 빠지면 조정장, 20% 넘게 빠지면 약세장이라고 부릅니다."],
+    ks_dd: ["코스피 고점 대비 낙폭 (최근 1년 최고가 기준)", "코스피가 최근 1년 최고 종가보다 몇 % 떨어졌는지 나타냅니다. 0이면 신고가이고, 보통 10% 넘게 빠지면 조정장, 20% 넘게 빠지면 약세장이라고 부릅니다."],
   };
   // 고점 대비 낙폭 지표(2026-11-22): 주가를 직접 보는 지표. 0 = 신고가, 내려갈수록 위험
   const isDD = (r) => /_dd$/.test(r.key);
@@ -37,7 +37,7 @@
   const batchim = (s) => { const ch = String(s).replace(/[\s)\]'"’”]+$/, "").slice(-1), c = ch.charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : /\d/.test(ch) ? "013678".includes(ch) : /[lmnr]/i.test(ch); };
   const hp = (r) => (TXT[r.key] || [])[1] || r.help;
   // 어느 쪽으로 움직이면 위험한지 — 카드 이름 옆에 꼬리표로 붙인다
-  const DIR = { high: "📈 오를수록 위험", low: "📉 줄어들수록 위험", both: "↕ 너무 좁거나 넓으면 위험", fng: "📉 낮을수록 공포" };
+  const DIR = { high: "📈 오를수록 위험", low: "📉 낮아질수록 위험", both: "↕ 지나치게 좁거나 넓으면 위험", fng: "📉 낮을수록 공포" };
 
   const num = (v, unit) => v == null ? "–" : unit === "x" ? v.toFixed(2)
     : Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : (+v.toFixed(1)).toLocaleString();
@@ -130,7 +130,7 @@
     if (r.key === "fng") refs.push(25, 75);
     if (isDD(r)) refs.push(-10, -20);
     const rf = refs.filter((v) => v > lo && v < hi).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mx2)" stroke-dasharray="2 3" opacity=".7"/>`).join("");
-    const span = isLong ? (LONG[sp][0] ? `최근 ${LONG[sp][0]}년 흐름(매주)` : `${ds[0].slice(0, 4)}년부터 흐름(매주)`) : sp && N === sp + 1 ? `최근 ${sp}거래일 흐름` : months >= 20 ? "최근 2년 흐름" : months >= 10 ? "최근 1년 흐름" : `최근 ${Math.max(1, Math.round(months))}개월 흐름`;
+    const span = isLong ? (LONG[sp][0] ? `최근 ${LONG[sp][0]}년 흐름(주간)` : `${ds[0].slice(0, 4)}년 이후 흐름(주간)`) : sp && N === sp + 1 ? `최근 ${sp}거래일 흐름` : months >= 20 ? "최근 2년 흐름" : months >= 10 ? "최근 1년 흐름" : `최근 ${Math.max(1, Math.round(months))}개월 흐름`;
     const fmtD = (d) => d.replace(/-/g, ".");   // 범위는 연도까지(2026-12-11)
     // 기간 처음 → 지금 변화(지표 단위 그대로)
     const dv = vs[vs.length - 1] - vs[0];
@@ -139,7 +139,7 @@
     const opts = SPANS.concat(lg ? Object.entries(LONG).map(([k, [, t]]) => [k, t]) : []);
     const mini = `<span class="mx-mini" role="group" aria-label="이 그래프 기간">${opts.map(([n, t]) => `<button type="button" data-cspan="${n}" data-key="${esc(r.key)}" aria-pressed="${sp === n}">${t}</button>`).join("")}</span>`;
     const ut = r.unit && r.unit !== "x" ? r.unit : "", ft = (v) => v == null ? "" : num(v, r.unit) + ut;
-    const tip = window.__ct ? __ct.attr({ x: s.map((_, i) => x(i)), d: ds, w: isLong ? "그 주 마지막 값" : "", s: [{ n: short(r), c: "var(--price)", t: vs.map(ft) }, { n: isLong ? "52주 평균" : "20일 평균", c: "var(--ma20)", t: m20.map(ft) }].concat(isLong ? [] : [{ n: "60일 평균", c: "var(--ma50)", t: m60.map(ft) }]) }) : "";
+    const tip = window.__ct ? __ct.attr({ x: s.map((_, i) => x(i)), d: ds, w: isLong ? "그 주 마지막 날 기준" : "", s: [{ n: short(r), c: "var(--price)", t: vs.map(ft) }, { n: isLong ? "52주 평균" : "20일 평균", c: "var(--ma20)", t: m20.map(ft) }].concat(isLong ? [] : [{ n: "60일 평균", c: "var(--ma50)", t: m60.map(ft) }]) }) : "";
     return `<div class="mx-chart">${mini}<div class="mx-chart-t">${span} <span>${fmtD(ds[0])} ~ ${fmtD(ds[ds.length - 1])} · 이 기간 ${num(vs[0], r.unit)} → ${num(vs[vs.length - 1], r.unit)} (${dTxt})</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nm(r))} 최근 추이"${tip}>${g}${rf}
       <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--muted)"/>${xt}
       <path d="${path(m60)}" fill="none" stroke="var(--ma50)" stroke-width="1.6" stroke-dasharray="5 3"/>
@@ -147,7 +147,7 @@
       <path d="${path(vs)}" fill="none" stroke="var(--price)" stroke-width="1.8" stroke-linejoin="round"/>
       ${s.length <= 80 ? vs.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="1.8" fill="var(--price)"/>`).join("") : ""}
       <circle cx="${x(s.length - 1)}" cy="${y(vs[vs.length - 1])}" r="4.5" fill="${col(r.level)}" stroke="var(--surface)" stroke-width="2"/></svg>
-      <div class="chart-legend">${isLong ? `<span><i style="background:var(--price)"></i>매주 값</span><span><i style="background:var(--ma20)"></i>52주 평균(약 1년)</span>` : `<span><i style="background:var(--price)"></i>매일 값</span><span><i style="background:var(--ma20)"></i>20일 평균(약 1개월)</span><span><i style="background:var(--ma50)"></i>60일 평균(약 3개월)</span>`}</div></div>`;
+      <div class="chart-legend">${isLong ? `<span><i style="background:var(--price)"></i>주간 수치</span><span><i style="background:var(--ma20)"></i>52주 평균(약 1년)</span>` : `<span><i style="background:var(--price)"></i>일간 수치</span><span><i style="background:var(--ma20)"></i>20일 평균(약 1개월)</span><span><i style="background:var(--ma50)"></i>60일 평균(약 3개월)</span>`}</div></div>`;
   }
   // 장단기 금리차 한눈에 (2026-12-11 사용자 요청): 미국 10년−2년·10년−3개월, 한국 10년−3년, 일본 10년−2년을 한 그래프에 겹치고
   // 미국 경기침체(NBER) 구간을 회색으로 칠한다. 2년 이하는 매일 값, 그보다 길면 매주 값. 한국·일본은 최근 2년만 있다.
@@ -192,13 +192,13 @@
       const w = wk[k]; if (w.length < 60) return "";
       const iv = lastInv(w), nm2 = CV.find((c) => c.k === k).t, now = Math.round(w.at(-1)[1]);
       if (!iv) return "";
-      return iv[1] ? `${nm2} 금리차는 ${ym(iv[0])}에 뒤집혔다가 ${ym(iv[1])}에 다시 플러스로 돌아왔고, 지금은 ${now}bp입니다.` : `${nm2} 금리차는 ${ym(iv[0])}부터 뒤집혀 있고, 지금은 ${now}bp입니다.`;
+      return iv[1] ? `${nm2} 금리차는 ${ym(iv[0])}에 역전됐다가 ${ym(iv[1])}에 다시 플러스로 돌아섰고, 지금은 ${now}bp입니다.` : `${nm2} 금리차는 ${ym(iv[0])}부터 지금까지 역전된 상태이고, 현재 ${now}bp입니다.`;
     }).filter(Boolean).join(" ");
-    const head = `<div class="mx-head"><div><div class="mx-name">장단기 금리차 한눈에</div><div class="mx-dir">↕ 금리차가 0 아래로 뒤집히거나, 뒤집혔다가 빠르게 다시 벌어지면 침체 신호로 봅니다</div></div></div>`;
-    const foot = `<div class="mx-why"><b>그래프 풀이</b> 회색 칸은 미국 경기침체 기간(NBER)입니다. 과거에는 금리차가 0 아래로 뒤집힌 뒤 1~2년 안에 침체가 왔고, 침체는 대개 금리차가 다시 벌어지기 시작한 뒤에 시작됐습니다. 연준은 10년−3개월을, 시장은 10년−2년을 더 많이 봅니다. 한국·일본 금리차는 최근 2년치만 있어서 5년 이상을 고르면 그래프 오른쪽 끝에만 나옵니다.</div>
-      <div class="mx-foot">자료: FRED(T10Y2Y·T10Y3M·USREC), 한국은행 ECOS, 일본 재무성 · 2년 이하는 매일 값, 그보다 길면 매주 값${ends.length ? ` · 마지막 자료 ${ends.at(-1)}` : ""}</div>`;
+    const head = `<div class="mx-head"><div><div class="mx-name">장단기 금리차 한눈에</div><div class="mx-dir">↕ 장단기 금리가 역전되거나, 역전됐다가 금리차가 빠르게 다시 벌어지면 침체 신호로 봅니다</div></div></div>`;
+    const foot = `<div class="mx-why"><b>그래프 보는 법</b> 회색으로 칠한 구간이 미국 경기 침체기(NBER 기준)입니다. 과거에는 금리가 역전되고 1~2년 안에 침체가 왔는데, 막상 침체가 시작된 시점은 대개 금리차가 다시 벌어지기 시작한 뒤였습니다. 연준은 10년−3개월을, 시장 참가자들은 10년−2년을 더 많이 봅니다. 한국과 일본은 최근 2년 자료만 있어서 기간을 5년 이상으로 고르면 그래프 오른쪽 끝에만 나옵니다.</div>
+      <div class="mx-foot">자료: FRED(T10Y2Y·T10Y3M·USREC), 한국은행 ECOS, 일본 재무성 · 2년 이하는 일간, 그보다 길면 주간 자료${ends.length ? ` · 최신 자료 ${ends.at(-1)}` : ""}</div>`;
     const wrap = (inner) => `<article class="card mx-card cv-card" data-cvcard="${mk}">${head}${story ? `<p class="cv-story">${story}</p>` : ""}${chips}<div class="mx-chart">${btns}${inner}</div>${foot}</article>`;
-    if (!shown.length) return wrap(`<div class="mx-empty">${CV.some((c) => cfg.on[c.k]) ? "자료를 불러오는 중입니다." : "고른 금리차가 없습니다. 위 단추에서 하나 이상 골라 주십시오."}</div>`);
+    if (!shown.length) return wrap(`<div class="mx-empty">${CV.some((c) => cfg.on[c.k]) ? "자료를 불러오는 중입니다." : "위 단추에서 보고 싶은 금리차를 하나 이상 골라 주십시오."}</div>`);
     const tEnd = Date.parse(ends.at(-1));
     let tFrom;
     if (sp[2]) { const e = new Date(tEnd); e.setUTCMonth(e.getUTCMonth() - Math.round(sp[2] * 12)); tFrom = +e; }
@@ -238,16 +238,16 @@
     // 날짜·값 띄우기: 모든 선의 날짜를 합쳐 한 줄로, 그 날짜에 값이 없는 선은 빈칸
     const allD = [...new Set(lines.flatMap((l) => l.p.map((p) => p[0])))].sort();
     const maps = lines.map((l) => new Map(l.p.map((p) => [p[0], p[1]])));
-    const cvTip = window.__ct ? __ct.attr({ x: allD.map((d) => x(Date.parse(d))), d: allD, w: daily ? "" : "그 주 마지막 값", s: lines.map((l, j) => { let lv = null, ld = 0; return { n: l.t, c: l.c, t: allD.map((d) => {
+    const cvTip = window.__ct ? __ct.attr({ x: allD.map((d) => x(Date.parse(d))), d: allD, w: daily ? "" : "그 주 마지막 날 기준", s: lines.map((l, j) => { let lv = null, ld = 0; return { n: l.t, c: l.c, t: allD.map((d) => {
       // 그날 값이 없으면(휴일·주 마지막 날 차이) 6일 안의 바로 앞 값을 쓴다
       const t = Date.parse(d); if (maps[j].has(d)) { lv = maps[j].get(d); ld = t; } else if (lv == null || t - ld > 6 * 864e5) return "";
       return `${Math.round(lv)}bp`; }) }; }) }) : "";
     const chg = lines.map((l) => { const a = l.p[0][1], b = l.p.at(-1)[1], dv = Math.round(b - a); return `${l.t} ${Math.round(a)} → ${Math.round(b)}bp(${dv > 0 ? "+" : dv < 0 ? "−" : ""}${Math.abs(dv)})`; }).join(" · ");
-    const span = sp[2] ? `최근 ${sp[1]} 흐름(${daily ? "매일" : "매주"})` : `${new Date(tFrom).getUTCFullYear()}년부터 흐름(매주)`;
+    const span = sp[2] ? `최근 ${sp[1]} 흐름(${daily ? "일간" : "주간"})` : `${new Date(tFrom).getUTCFullYear()}년 이후 흐름(주간)`;
     return wrap(`<div class="mx-chart-t">${span} <span>${chg}</span></div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="장단기 금리차 겹친 그래프"${cvTip}>${rec}${g}${zero}
       <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--muted)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--muted)"/>${xt}${paths}</svg>
-      <div class="chart-legend">${lines.map((l) => `<span><i style="background:${l.c}"></i>${l.t}</span>`).join("")}<span><i style="background:var(--muted);opacity:.35"></i>미국 경기침체</span><span><i style="background:var(--mx1)"></i>0bp(이 아래가 역전)</span></div>`);
+      <div class="chart-legend">${lines.map((l) => `<span><i style="background:${l.c}"></i>${l.t}</span>`).join("")}<span><i style="background:var(--muted);opacity:.35"></i>미국 경기 침체기</span><span><i style="background:var(--mx1)"></i>0bp(밑으로 내려가면 역전)</span></div>`);
   }
   // 국채 금리 한눈에 (2026-12-18 사용자 요청): 미국·한국·일본·중국 10년물(또는 2년물) 금리 수준을 한 그래프에 겹친다.
   // 자료는 data/yields.json(scripts/yields.py). 단추마다 지금 금리와 최근 1개월·3개월 변화(bp)를 붙인다.
@@ -360,15 +360,15 @@
 
   // 그래프 기간 버튼(모든 지표 그래프에 함께 적용)
   function spanBar() {
-    return `<div class="mx-span"><span>그래프 기간</span><div class="seg small" role="group" aria-label="그래프 기간">${SPANS.map(([n, t]) => `<button type="button" data-span="${n}" aria-pressed="${st.span === n}">${t}</button>`).join("")}</div><span class="sub">모든 그래프에 같이 적용 · 그래프마다 붙은 버튼은 그 그래프만 · 20·60·200일은 거래일</span></div>`;
+    return `<div class="mx-span"><span>그래프 기간</span><div class="seg small" role="group" aria-label="그래프 기간">${SPANS.map(([n, t]) => `<button type="button" data-span="${n}" aria-pressed="${st.span === n}">${t}</button>`).join("")}</div><span class="sub">모든 그래프에 한꺼번에 적용됩니다 · 하나만 바꾸려면 그래프 위 버튼을 누르면 됩니다 · 20·60·200일은 거래일 기준</span></div>`;
   }
 
   function chg(r) {
     if (r.change1m == null) return "";
     const worse = r.risk === "high" ? r.change1m > 0 : r.risk === "low" || r.risk === "fng" ? r.change1m < 0 : (r.speedZ ?? 0) > 0;
     const c = Math.abs(r.change1m) < 1e-9 ? "flat" : worse ? "worse" : "better";
-    const word = c === "flat" ? "변화 없음" : worse ? "▲ 나빠짐" : "▼ 좋아짐";
-    return `<span class="mx-chg ${c}"><small>한 달 전보다</small> ${esc(r.changeText)} <em>${word}</em></span>`;
+    const word = c === "flat" ? "변화 없음" : worse ? "▲ 악화" : "▼ 개선";
+    return `<span class="mx-chg ${c}"><small>한 달 전 대비</small> ${esc(r.changeText)} <em>${word}</em></span>`;
   }
 
   // 2026-10-25: 초록→빨강 그라데이션 대신 칸 5개(왼쪽 안전 → 오른쪽 위험). 지금 칸만 진하게, 나머지는 흐리게, 위에 '지금' 핀.
@@ -386,11 +386,11 @@
     const idx = RISK_ZONES.findIndex(([a, b]) => p >= a && p < b), [a, b] = RISK_ZONES[idx];
     const zones = RISK_ZONES.map(([lo, hi, lv]) => ({ c: col(lv), e: LV[lv][0], t: LV[lv][1], r: `${lo}~${Math.min(100, Math.round(hi))}%` }));
     const what = r.risk === "both"
-      ? `최근 5년 중 지금보다 평범했던(덜 치우친) 날이 <b>${p.toFixed(0)}%</b>입니다`
-      : `최근 5년 중 지금보다 안전했던 날이 <b>${p.toFixed(0)}%</b>입니다`;
+      ? (p >= 99.5 ? `최근 5년 동안 금리차가 지금만큼 <b>평소 수준에서 벗어난 날이 거의 없었습니다</b>` : `최근 5년 가운데 금리차가 지금보다 평소 수준에 가까웠던 날이 <b>${p.toFixed(0)}%</b>입니다`)
+      : p >= 99.5 ? `최근 5년 동안 <b>지금보다 위험했던 날이 거의 없었습니다</b>` : `최근 5년 가운데 지금보다 위험도가 낮았던 날이 <b>${p.toFixed(0)}%</b>입니다`;
     const base = LV[RISK_ZONES[idx][2]];
-    const floor = r.floor ? `<div class="mx-zb-note">📌 5년 중 위치만 보면 ${base[0]} ${base[1]} 단계지만, 값이 ${r.floor} 이상이면 위치와 상관없이 ${r.emoji} ${esc(r.label)}보다 안전한 단계로 매기지 않습니다. 공포지수가 오래 높게 머물면 높은 값이 5년 안에서 흔해져서, 위치만으로는 위험이 작게 나오기 때문입니다.</div>` : "";
-    const note = floor || !r.speedBump || base[1] === r.label ? floor : `<div class="mx-zb-note">⚡ 5년 중 위치만 보면 ${LV[RISK_ZONES[idx][2]][0]} ${LV[RISK_ZONES[idx][2]][1]} 단계지만, 최근 한 달 사이 이 지표가 평소보다 빠르게 나빠져서 ${r.speedBump}단계 올려 ${r.emoji} ${esc(r.label)} 단계로 매겼습니다.</div>`;
+    const floor = r.floor ? `<div class="mx-zb-note">📌 최근 5년과 비교하면 ${base[0]} ${base[1]} 단계지만, 지수가 ${r.floor} 이상이면 무조건 ${r.emoji} ${esc(r.label)} 단계 이상으로 매깁니다. 공포지수가 오랫동안 높으면 웬만큼 높은 수치도 5년 안에서는 흔해져서 실제보다 덜 위험하게 나오기 때문입니다.</div>` : "";
+    const note = floor || !r.speedBump || base[1] === r.label ? floor : `<div class="mx-zb-note">⚡ 최근 5년과 비교하면 ${LV[RISK_ZONES[idx][2]][0]} ${LV[RISK_ZONES[idx][2]][1]} 단계지만, 최근 한 달 동안 평소보다 빠르게 나빠져서 ${r.speedBump}단계 높은 ${r.emoji} ${esc(r.label)} 단계로 매겼습니다.</div>`;
     return `<div class="mx-pos"><div class="mx-pos-l"><span>${what}</span></div>${zoneBar(zones, idx, (p - a) / (Math.min(100, b) - a), "안전", "위험", `지금 ${p.toFixed(0)}%`)}${note}</div>`;
   }
 
@@ -402,10 +402,10 @@
     const zones = FZ.map(([lo, hi, lv, e, t, cc]) => ({ c: cc || col(lv), e: e || LV[lv][0], t: t || LV[lv][1], r: `${Math.min(100, Math.round(hi))}~${lo}` }));
     const idx = FZ.findIndex(([a, b]) => p >= a && p < b);
     const lo = FZ[idx][0], hi = Math.min(100, FZ[idx][1]);
-    return `<div class="mx-pos"><div class="mx-pos-l"><span>점수가 높으면 탐욕(과열) 쪽이고, 낮으면 공포 쪽입니다</span></div>${zoneBar(zones, idx, (hi - p) / (hi - lo), "탐욕(안심)", "공포(위험)", `지금 ${r.value}점`)}</div>
+    return `<div class="mx-pos"><div class="mx-pos-l"><span>점수가 높을수록 탐욕(과열), 낮을수록 공포입니다</span></div>${zoneBar(zones, idx, (hi - p) / (hi - lo), "탐욕(안심)", "공포(위험)", `지금 ${r.value}점`)}</div>
       <div class="mx-cmp"><div><b>${r.value}</b><span>오늘</span></div>${cell("prev", "어제")}${cell("week_ago", "1주 전")}${cell("month_ago", "한 달 전")}${cell("year_ago", "1년 전")}</div>
-      ${r.crossCheck != null ? `<div class="mx-foot">다른 사이트(finhacker.cz) 값은 ${r.crossCheck}점${r.crossCheck === r.value ? "으로 같습니다" : "인데, 갱신 시각 차이 때문에 조금 다릅니다"}.</div>` : ""}
-      ${(r.series || []).length >= 15 ? chart(r) : `<div class="mx-foot">출처가 과거 값을 주지 않아서 이 지표 값을 매일 쌓고 있습니다. 약 3주 치가 모이면 흐름 그래프가 나타납니다.</div>`}`;
+      ${r.crossCheck != null ? `<div class="mx-foot">다른 사이트(finhacker.cz)${r.crossCheck === r.value ? `에서도 똑같이 ${r.crossCheck}점으로 나옵니다` : `에서는 ${r.crossCheck}점인데, 갱신 시각이 달라 조금 차이가 납니다`}.</div>` : ""}
+      ${(r.series || []).length >= 15 ? chart(r) : `<div class="mx-foot">출처에서 과거 점수를 제공하지 않아 매일 직접 기록하고 있습니다. 3주 치쯤 모이면 그래프가 나옵니다.</div>`}`;
   }
 
   function card(r) {
@@ -413,17 +413,17 @@
     const dir = isDD(r) ? "📉 더 내려갈수록 위험" : DIR[r.risk];
     const head = `<div class="mx-head"><div><div class="mx-name">${esc(nm(r))}</div>${dir ? `<div class="mx-dir">${dir}</div>` : ""}</div><span class="mx-chip" style="--c:${c}">${r.emoji} ${esc(r.label)}${r.overheat ? " · ⚠️과열" : ""}</span></div>`;
     if (!r.level) return `<article class="card mx-card" style="--c:${c}">${head}<div class="mx-empty">오늘은 자료를 받지 못했습니다.</div><div class="mx-why">${esc(hp(r))}</div></article>`;
-    const unit = r.unit && !["bp", "x", "점"].includes(r.unit) ? `<span class="u">${esc(r.unit)}</span>` : "";
+    const unit = r.unit && !["bp", "x", "점"].includes(r.unit) ? `<span class="u">${esc(r.unit === "십억$" ? "십억 달러" : r.unit)}</span>` : "";
     const zone = r.zone ? `<span class="mx-chip" style="--c:${c}">${esc(r.zone)}</span>` : "";
     return `<article class="card mx-card" style="--c:${c}">${head}
       <div class="mx-val"><b>${esc(r.valueText)}</b>${unit}${zone}${chg(r)}</div>
       ${r.key === "fng" ? fng(r) : pos(r) + chart(r)}
-      <div class="mx-why"><b>지표 풀이</b> ${esc(hp(r))}</div>
-      <div class="mx-foot">자료 날짜 ${esc(r.date || "–")}${r.stale ? " · <b>오늘 새 자료를 못 받아 마지막 값을 보여 드립니다</b>" : ""}</div></article>`;
+      <div class="mx-why"><b>지표 설명</b> ${esc(hp(r))}</div>
+      <div class="mx-foot">자료 날짜 ${esc(r.date || "–")}${r.stale ? " · <b>오늘 새 자료를 받지 못해 마지막으로 받은 수치를 표시했습니다</b>" : ""}</div></article>`;
   }
 
   // 2026-10-25 추가: VIX와 공포탐욕지수를 같은 '겁먹은 정도' 5칸에 나란히 놓고, 어긋나면 이유와 확인할 곳을 알려 준다.
-  const TEMP = [["😌", "안심"], ["🙂", "평온"], ["😐", "조금 불안"], ["😟", "불안"], ["😱", "겁먹음"]];
+  const TEMP = [["😌", "안심"], ["🙂", "평온"], ["😐", "조금 불안"], ["😟", "불안"], ["😱", "공포"]];
   const TCOL = [5, 4, 3, 2, 1];
   const vixTemp = (v) => v < 15 ? 0 : v < 20 ? 1 : v < 25 ? 2 : v < 30 ? 3 : 4;
   const fngTemp = (v) => v >= 55 ? 0 : v >= 45 ? 1 : v >= 35 ? 2 : v >= 25 ? 3 : 4;
@@ -446,80 +446,80 @@
     const { vx, fg, a, b, kind, avg50, ratio } = o;
     const row = (title, val, t, ranges) => `<div class="mx-duo-row"><div class="mx-duo-l"><b>${title}</b><span>${val}</span></div>
       <div class="mx-duo-cells">${TEMP.map(([e, w], i) => `<div class="mx-duo-cell${i === t ? " on" : ""}" style="--c:${col(TCOL[i])}"><b>${e} ${w}</b><small>${ranges[i]}</small></div>`).join("")}</div></div>`;
-    const head = { same: ["✅ 두 지표가 같은 방향입니다", "var(--mx5)"], fngMore: ["⚠️ 엇갈립니다: 공포탐욕지수가 공포 쪽으로 더 치우쳤습니다", "var(--mx2)"], vixMore: ["⚠️ 엇갈립니다: VIX가 공포 쪽으로 더 치우쳤습니다", "var(--mx2)"] }[kind];
+    const head = { same: ["✅ 두 지표가 같은 방향입니다", "var(--mx5)"], fngMore: ["⚠️ 두 지표가 엇갈립니다: 공포탐욕지수의 공포가 훨씬 큽니다", "var(--mx2)"], vixMore: ["⚠️ 두 지표가 엇갈립니다: VIX의 공포가 훨씬 큽니다", "var(--mx2)"] }[kind];
     let body = "";
     if (kind === "same") {
-      body = a >= 3 ? "둘 다 공포 쪽이라 신호가 겹치는데, 두 지표가 같은 쪽을 가리킬 때 신호가 가장 강합니다."
-        : a <= 1 ? "두 지표 모두 평온해서 시장이 안정돼 있습니다."
-        : "둘 다 중간쯤이라 어느 한쪽으로 뚜렷한 신호는 없습니다.";
+      body = a >= 3 ? "두 지표 모두 투자자들이 크게 불안해하는 수준입니다. 이렇게 두 지표가 일치할 때 신호가 가장 믿을 만합니다."
+        : a <= 1 ? "두 지표 모두 평온한 수준이라 시장이 안정돼 있다고 봅니다."
+        : "두 지표 모두 중간 수준이라 뚜렷한 신호는 없습니다.";
     } else if (kind === "fngMore") {
-      body = `VIX(${vx.valueText})만 보면 크게 불안하지 않은데, 공포탐욕지수(${fg.value}점)는 공포 쪽에 있습니다. 대개 <b>지수는 버티는데 종목 대부분이 약할 때</b> 이렇게 엇갈리고, 125일 평균처럼 <b>느리게 움직이는 재료에 지난 하락이 아직 남아 있을 때</b>도 그렇습니다.`;
+      body = `VIX(${vx.valueText})만 보면 크게 불안한 장이 아닌데, 공포탐욕지수(${fg.value}점)는 공포에 가깝습니다. 대개 <b>지수는 버티는데 종목 대부분이 약할 때</b> 이렇게 엇갈립니다. 125일 평균처럼 <b>느리게 움직이는 항목에 지난 하락이 아직 반영돼 있을 때</b>도 그렇습니다.`;
     } else {
-      body = `공포탐욕지수(${fg.value}점)는 공포 쪽이 아닌데 VIX(${vx.valueText})는 높습니다. 대개 실적 발표, 연준 회의, 선거 같은 <b>큰 일정을 앞두고 투자자들이 헤지용 옵션을 미리 사 둘 때</b> 이렇게 엇갈리고, <b>급락이 막 시작돼</b> 느린 재료들이 아직 따라오지 못했을 때도 그렇습니다.`;
+      body = `공포탐욕지수(${fg.value}점)는 공포 구간이 아닌데 VIX(${vx.valueText})는 높습니다. 대개 실적 발표, 연준 회의, 선거 같은 <b>큰 일정을 앞두고 투자자들이 헤지용 옵션을 미리 사 둘 때</b> 이렇게 엇갈립니다. <b>급락이 막 시작돼서</b> 느리게 움직이는 항목에는 아직 반영되지 않았을 때도 그렇습니다.`;
       if (ratio) body += ratio.value >= 1
-        ? ` 지금 VIX÷VIX3M(${ratio.valueText})이 1을 넘어서 시장이 앞날보다 당장의 출렁임을 더 크게 예상하고 있으니, 급락 초기일 가능성이 큽니다.`
+        ? ` 지금 VIX÷VIX3M(${ratio.valueText})이 1을 넘었습니다. 투자자들이 먼 앞날보다 당장의 급등락을 더 걱정하고 있어서 급락 초기일 가능성이 큽니다.`
         : ` 지금 VIX÷VIX3M(${ratio.valueText})은 1 아래라서, 투자자들이 당장의 충격보다 앞으로 있을 일정에 대비하고 있을 가능성이 큽니다.`;
     }
     const inside = avg50 == null ? "" : (() => {
       const pct = (vx.value / avg50 - 1) * 100, up = pct >= 0;
-      return `<li>공포탐욕지수는 VIX를 그대로 쓰지 않고 <b>최근 50일 평균과 비교</b>합니다. 지금 VIX(${vx.valueText})는 50일 평균 ${avg50.toFixed(1)}보다 <b>${Math.abs(pct).toFixed(0)}% ${up ? "높아서" : "낮아서"}</b>, 공포탐욕지수의 변동성 점수가 ${Math.abs(pct) < 5 ? "중립에 가깝게" : up ? "‘공포’ 쪽으로" : "‘안심’ 쪽으로"} 나옵니다.${up && a <= 1 ? " VIX 값 자체는 낮아도 평소보다는 올라 있습니다." : ""}</li>`;
+      return `<li>공포탐욕지수는 VIX 수치를 그대로 쓰지 않고 <b>최근 50일 평균과 비교</b>합니다. 지금 VIX(${vx.valueText})는 50일 평균 ${avg50.toFixed(1)}보다 <b>${Math.abs(pct).toFixed(0)}% ${up ? "높아서" : "낮아서"}</b>, 공포탐욕지수의 변동성 점수가 ${Math.abs(pct) < 5 ? "중립에 가깝게" : up ? "‘공포’로" : "‘안심’으로"} 나옵니다.${up && a <= 1 ? " VIX 수치 자체는 낮아도 평소보다는 높은 상태입니다." : ""}</li>`;
     })();
     const check = kind === "fngMore"
-      ? `<li><button class="mx-link" data-goview="highs">52주 신고가 탭</button>에서 미국 신고가 종목 수가 줄었는지, 몇몇 대형주만 버티고 있는지 확인합니다. 신고가 종목이 적은데 지수만 높다면 종목 대부분이 약하다고 보면 됩니다.</li>`
-      : kind === "vixMore" ? `<li>이번 달에 큰 일정(실적 발표, 연준 회의, 선거)이 있는지, 위 카드의 VIX÷VIX3M 값이 1을 넘는지 함께 확인합니다.</li>` : "";
+      ? `<li><button class="mx-link" data-goview="highs">52주 신고가 탭</button>에서 미국 신고가 종목 수가 줄었는지, 일부 대형주만 버티고 있는지 확인합니다. 신고가 종목은 적은데 지수만 높다면 종목 대부분이 약하다고 보면 됩니다.</li>`
+      : kind === "vixMore" ? `<li>이번 달에 실적 발표나 연준 회의, 선거 같은 큰 일정이 있는지, 위 카드의 VIX÷VIX3M이 1을 넘었는지 함께 확인합니다.</li>` : "";
     return `<article class="card mx-duo" style="--c:${head[1]}">
-      <div class="mx-head"><div><div class="mx-name">VIX와 공포탐욕지수 함께 읽기</div><div class="mx-dir">두 지표를 같은 ‘공포 정도’ 칸에 나란히 놓았고, 오른쪽으로 갈수록 공포가 큽니다</div></div></div>
+      <div class="mx-head"><div><div class="mx-name">VIX와 공포탐욕지수 함께 보기</div><div class="mx-dir">두 지표를 똑같이 5단계로 나눠 나란히 놓았습니다. 오른쪽으로 갈수록 공포가 큽니다</div></div></div>
       <div class="mx-duo-v" style="color:${head[1]}">${head[0]}</div>
       ${row("VIX", vx.valueText, a, VIX_R)}${row("공포탐욕지수", `${fg.value}점`, b, FNG_R)}
       <p class="mx-duo-p">${body}</p>
       <ul class="mx-duo-ul">${inside}${check}</ul>
-      <details class="mx-duo-more"><summary>두 지표가 자주 어긋나는 이유 5가지</summary>
+      <details class="mx-duo-more"><summary>두 지표가 자주 엇갈리는 이유 5가지</summary>
         <ol>
-          <li><b>VIX는 공포탐욕지수의 재료 7개 중 하나입니다.</b> 공포탐욕지수에서 VIX 비중이 약 14%라서 VIX가 크게 움직여도 나머지 6개가 조용하면 공포탐욕지수는 별로 움직이지 않습니다.</li>
-          <li><b>재는 방식이 다릅니다.</b> VIX는 숫자 자체(절대 수준)로 높고 낮음이 갈리지만, 공포탐욕지수는 VIX를 최근 50일 평균과 비교해 점수를 매깁니다. 그래서 같은 VIX 20이라도 14에서 올라온 20은 ‘공포’로, 30에서 내려온 20은 ‘안심’으로 계산됩니다.</li>
-          <li><b>반응 속도도 다릅니다.</b> VIX는 옵션 가격에서 바로 나와 분 단위로 반응합니다. 공포탐욕지수에는 125일 평균, 52주 신고가처럼 느린 재료가 섞여 있어서, 급락 뒤 반등할 때는 VIX가 먼저 내려오고 공포탐욕지수는 한동안 ‘공포’에 머뭅니다. 급락 초기에는 거꾸로 VIX가 먼저 튑니다.</li>
-          <li><b>지수는 오르는데 속이 약한 장에서는 두 지표가 크게 갈립니다.</b> 몇몇 대형주가 S&amp;P500을 끌어올리면 지수가 안정적이라 VIX는 낮은데, 종목 대부분이 약하면 신고가 강도와 시장 폭 재료가 공포탐욕지수를 끌어내립니다.</li>
-          <li><b>VIX에는 일정 프리미엄이 붙습니다.</b> VIX는 앞으로 30일 동안 얼마나 출렁일지 예상한 값이라서, 분위기가 좋아도 실적 시즌이나 선거, 연준 회의를 앞두면 오를 수 있습니다. 공포탐욕지수에는 이런 일정 프리미엄이 거의 들어 있지 않습니다.</li>
+          <li><b>VIX는 공포탐욕지수를 구성하는 7개 항목 중 하나일 뿐입니다.</b> 비중이 약 14%라서, VIX가 크게 움직여도 나머지 6개가 잠잠하면 공포탐욕지수는 별로 움직이지 않습니다.</li>
+          <li><b>비교 기준이 다릅니다.</b> VIX는 수치 자체가 높은지 낮은지를 보지만, 공포탐욕지수는 VIX를 최근 50일 평균과 비교해 점수를 매깁니다. 그래서 VIX가 똑같이 20이어도 14에서 올라왔으면 ‘공포’로, 30에서 내려왔으면 ‘안심’으로 계산됩니다.</li>
+          <li><b>반응 속도도 다릅니다.</b> VIX는 옵션 가격으로 바로 계산해서 분 단위로 움직입니다. 공포탐욕지수에는 125일 평균, 52주 신고가처럼 느린 항목이 섞여 있어서, 급락 뒤 반등할 때 VIX가 먼저 내려오고 공포탐욕지수는 한동안 ‘공포’에 머뭅니다. 급락 초기에도 VIX가 먼저 튑니다.</li>
+          <li><b>지수만 오르고 종목 대부분이 약한 장에서는 두 지표가 크게 벌어집니다.</b> 일부 대형주가 S&amp;P500을 끌어올리는 동안에는 투자자들이 지수 하락을 별로 걱정하지 않아 VIX가 내려갑니다. 하지만 나머지 종목이 약해서 신고가 종목이 줄고 하락 종목 거래량이 늘면 공포탐욕지수는 떨어집니다.</li>
+          <li><b>VIX는 큰 일정을 앞두고 오르기도 합니다.</b> 앞으로 30일의 예상 변동성이라서, 분위기가 좋아도 실적 시즌이나 선거, 연준 회의를 앞두면 오를 수 있습니다. 공포탐욕지수에는 이런 일정이 거의 반영되지 않습니다.</li>
         </ol>
-        <div class="mx-duo-t"><b>공포탐욕지수의 재료 7개</b> (각각 0~100점으로 바꾼 뒤 똑같은 비중으로 평균)
+        <div class="mx-duo-t"><b>공포탐욕지수를 구성하는 7개 항목</b> (각각 0~100점으로 매긴 뒤 같은 비중으로 평균)
           <table><tbody>
-            <tr><td>주가 모멘텀</td><td>S&amp;P500이 125일 평균보다 얼마나 위에 있는지</td></tr>
+            <tr><td>주가 모멘텀</td><td>S&amp;P500이 125일 평균보다 얼마나 높은지</td></tr>
             <tr><td>신고가 강도</td><td>52주 신고가 종목 수와 신저가 종목 수 비교</td></tr>
-            <tr><td>시장 폭</td><td>오르는 종목 거래량과 내리는 종목 거래량 비교</td></tr>
-            <tr><td>풋콜 비율</td><td>하락에 거는 옵션과 상승에 거는 옵션의 비율</td></tr>
-            <tr><td>정크본드 수요</td><td>위험한 회사채와 안전한 국채의 금리 차이</td></tr>
+            <tr><td>상승·하락 거래량</td><td>오른 종목 거래량과 내린 종목 거래량 비교</td></tr>
+            <tr><td>풋콜레이시오</td><td>풋옵션(하락 베팅)과 콜옵션(상승 베팅)의 거래 비율</td></tr>
+            <tr><td>정크본드 수요</td><td>신용등급이 낮은 회사채와 우량 회사채의 금리 차이</td></tr>
             <tr><td>안전자산 수요</td><td>최근 20일 주식 수익률과 채권 수익률 비교</td></tr>
             <tr><td>변동성</td><td>VIX를 50일 평균과 비교</td></tr>
           </tbody></table></div>
-        <p class="mx-foot">두 지표가 같은 방향이면 신호가 강하고, 어긋날 때도 그 조합으로 장의 성격을 알 수 있습니다. VIX만 높으면 다가오는 일정에 대비해 헤지 수요가 몰렸을 수 있고, 공포탐욕지수만 낮으면 지수 겉모습과 달리 종목 대부분이 약할 가능성이 큽니다.</p>
+        <p class="mx-foot">두 지표가 같은 방향을 가리키면 그 신호는 더 믿을 만합니다. 엇갈릴 때는 둘 중 무엇이 더 나쁜지를 보면 지금 어떤 장인지 짐작할 수 있습니다. VIX만 높으면 투자자들이 큰 일정을 앞두고 헤지를 늘렸을 수 있고, 공포탐욕지수만 낮으면 지수는 멀쩡해 보여도 종목 대부분이 빠지고 있을 가능성이 큽니다.</p>
       </details></article>`;
   }
 
   // 2026-11-22: 종합을 한데 평균하지 않고 나라별 두 줄(주식시장 충격 / 신용·자금 스트레스)로 낸다.
   // 11/20 급락 때 채권 지표가 조용하다는 이유로 종합이 '경계'에 머문 것을 고쳤다. 옛 자료(markets 없음)는 예전 한 줄 그대로 그린다.
   const market = (r) => /^(jp_|usjp_|usdjpy)/.test(r.key) ? "JP" : r.key === "vkospi" || r.key === "ks_dd" || /^kr_/.test(r.key) || /^한국/.test(r.group) ? "KR" : "US";
-  const axisName = (ax, mk) => ax === "stock" ? "주식시장 충격" : mk === "JP" ? "금리·환율 스트레스" : "신용·자금 스트레스";
+  const axisName = (ax, mk) => ax === "stock" ? "주식시장" : mk === "JP" ? "금리·환율" : "신용·자금 시장";
   function axisSentence(m, mk) {
     const s = m.stock && m.stock.level, c = m.credit && m.credit.level;
     if (!s || !c) return "";
-    const other = mk === "JP" ? "금리·환율" : "신용·자금 시장", spread = mk === "JP" ? "금리·환율 쪽" : "회사채·자금 시장";
-    if (s <= 2 && c <= 2) return `주식과 ${other}이 함께 나빠졌는데, 두 쪽이 같이 나빠질 때가 가장 위험합니다.`;
-    if (s <= 2) return `주식시장은 ${LV[s][0]}${LV[s][1]}까지 흔들렸는데 ${other}은 ${LV[c][0]}${LV[c][1]}에 머물러 있습니다. 하락은 주식에서 시작됐고, 아직 ${spread}으로는 번지지 않았습니다.`;
-    if (c <= 2) return `주식은 아직 ${LV[s][0]}${LV[s][1]} 단계인데 ${other}이 먼저 ${LV[c][0]}${LV[c][1]}까지 나빠졌습니다. 이 지표들은 주가보다 먼저 움직일 때가 많아서 눈여겨봐야 합니다.`;
-    return `주식시장과 ${other} 모두 🟠경계보다 아래입니다.`;
+    const other = mk === "JP" ? "금리·환율" : "신용·자금 시장", spread = mk === "JP" ? "금리나 환율로는" : "회사채와 자금 시장으로는";
+    if (s <= 2 && c <= 2) return `주식시장과 ${other}이 함께 나빠졌습니다. 이렇게 한꺼번에 나빠질 때가 가장 위험합니다.`;
+    if (s <= 2) return `주식시장은 ${LV[s][0]}${LV[s][1]} 단계인데 ${other}은 ${LV[c][0]}${LV[c][1]} 단계입니다. 주가가 먼저 크게 흔들렸고, ${spread} 아직 불안이 번지지 않았습니다.`;
+    if (c <= 2) return `주식시장은 아직 ${LV[s][0]}${LV[s][1]} 단계인데 ${other}이 먼저 ${LV[c][0]}${LV[c][1]} 단계까지 나빠졌습니다. 이 지표들은 주가보다 먼저 움직일 때가 많아서 주의 깊게 봐야 합니다.`;
+    return `주식시장과 ${other} 모두 🟠경계보다 낮은 단계입니다.`;
   }
 
   function sentence(d, mk) {
     const m = d.markets && d.markets[mk];
     const rows = d.indicators.filter((r) => r.level && (!m || market(r) === mk));
     const bad = rows.filter((r) => r.level <= 2), fast = rows.filter((r) => r.speedBump > 0);
-    const out = [bad.length ? `지표 ${rows.length}개 중 ${bad.length}개가 🟠경계 이상입니다.` : `지표 ${rows.length}개 모두 🟠경계보다 아래입니다.`];
+    const out = [bad.length ? `지표 ${rows.length}개 가운데 ${bad.length}개가 🟠경계 이상으로 올라왔습니다.` : `지표 ${rows.length}개 가운데 🟠경계 이상으로 올라온 지표는 없습니다.`];
     if (m) { const a = axisSentence(m, mk); if (a) out.unshift(a); }
-    if (fast.length) out.push(`최근 한 달 사이 빠르게 나빠진 지표는 ${fast.map(short).join(", ")}입니다.`);
+    if (fast.length) out.push(`특히 ${fast.map(short).join(", ")}${batchim(short(fast.at(-1))) ? "이" : "가"} 최근 한 달 사이 빠르게 나빠졌습니다.`);
     const f = rows.find((r) => r.key === "fng");
-    if (f) out.push(`투자자 분위기는 '${f.zone}'(${f.value}점)입니다.`);
+    if (f) out.push(`공포탐욕지수는 ${f.value}점으로 '${f.zone}' 구간입니다.`);
     const o = !m || mk === "US" ? duoInfo(d) : null;
-    if (o && o.kind !== "same") out.push(o.kind === "fngMore" ? "VIX는 비교적 낮은데 공포탐욕지수가 공포 쪽으로 더 치우쳐서 두 지표가 엇갈립니다(아래 ‘함께 읽기’ 카드 참고)." : "공포탐욕지수는 공포 쪽이 아닌데 VIX가 높아서 두 지표가 엇갈립니다(아래 ‘함께 읽기’ 카드 참고).");
+    if (o && o.kind !== "same") out.push(o.kind === "fngMore" ? "VIX는 비교적 낮은데 공포탐욕지수는 공포에 가까워서 두 지표가 엇갈립니다(아래 ‘함께 보기’ 카드 참고)." : "공포탐욕지수는 공포 구간이 아닌데 VIX가 높아서 두 지표가 엇갈립니다(아래 ‘함께 보기’ 카드 참고).");
     return out.join(" ");
   }
 
@@ -527,7 +527,7 @@
     const JP = isJP();
     if (JP && !st.jp) { load(false); return; }
     const d = JP ? st.jp : st.data, c = d.composite, t = new Date(d.asOf);
-    $("#mxMeta").textContent = `마지막 갱신 ${t.getMonth() + 1}월 ${t.getDate()}일 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} · 지표 ${c.total}개 중 ${c.available}개 받음 · ${JP ? "평일 장 마감 뒤(한국 15:52)와 미국장 뒤에 갱신됩니다 · 재무성 국채 금리·야후·FRED" : "매일 아침 7시쯤 자동으로 갱신됩니다"}`;
+    $("#mxMeta").textContent = `마지막 갱신 ${t.getMonth() + 1}월 ${t.getDate()}일 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} · 지표 ${c.total}개 중 ${c.available}개 받음 · ${JP ? "평일 일본장 마감 뒤(한국 시간 15:52)와 미국장 마감 뒤에 갱신됩니다 · 자료: 일본 재무성, 야후, FRED" : "매일 아침 7시쯤 자동으로 갱신됩니다"}`;
     // 왼쪽 안전 → 오른쪽 위험 (지표 카드의 칸 막대와 같은 방향)
     const cur = (window.__isMarket && window.__isMarket()) || "KR";
     const mv = d.markets && d.markets[cur];   // 고른 나라의 두 줄 판정(없으면 예전 한 줄)
@@ -539,14 +539,14 @@
     const MK = { US: "미국", KR: "한국", JP: "일본" };
     const axRow = (ax) => { const v = mv[ax]; return v && v.level ? `<div class="mx-ax" style="--c:${col(v.level)}"><span>${axisName(ax, cur)} <small>지표 ${v.available}개</small></span><b>${v.emoji} ${esc(v.label)}</b></div>` : ""; };
     const verdict = mv
-      ? `<div class="card mx-verdict" style="--c:${col(top)}"><div class="k">오늘 ${MK[cur]} 시장 위험도 (지표 ${mine.length}개, 두 묶음으로 나눠 봅니다)</div>
+      ? `<div class="card mx-verdict" style="--c:${col(top)}"><div class="k">오늘 ${MK[cur]} 시장 위험도 (지표 ${mine.length}개를 두 묶음으로 나눠 판정합니다)</div>
         <div class="mx-axes">${axRow("stock")}${axRow("credit")}</div><p>${esc(sentence(d, cur))}</p></div>`
       : `<div class="card mx-verdict" style="--c:${col(c.level)}"><div class="k">오늘 시장 위험도 (${JP ? "일본" : "한국·미국"} 지표 ${c.available}개 종합)</div>
         <div class="big"><b>${c.emoji} ${esc(c.label)}</b><span>5단계 중 ${c.level ?? "–"}단계 · 1단계가 가장 위험</span></div><p>${esc(sentence(d, cur))}</p></div>`;
     let h = `<section class="mx-hero">
       ${verdict}
       <div class="card"><div class="mx-ladder">${steps}</div>${alarms ? `<div class="mx-alarms">${alarms}</div>` : ""}
-        <p class="foot-note">칸 안 숫자는 그 단계에 든 지표 개수이고, <b>오른쪽(🔴 위기)으로 갈수록 위험</b>합니다. 아래 칩은 지금 🟠경계 이상인 지표들입니다. 단계는 지표마다 '최근 5년과 비교한 위치'와 '최근 한 달 동안 얼마나 빨리 변했는지'를 함께 보고 정합니다.</p></div></section>`;
+        <p class="foot-note">칸 안의 숫자는 단계별 지표 개수이고, <b>오른쪽(🔴 위기)으로 갈수록 위험</b>합니다. 🟠경계 이상인 지표가 있으면 칸 바로 밑에 따로 표시합니다. 각 지표의 단계는 최근 5년과 비교해 얼마나 높은지, 최근 한 달 동안 얼마나 빨리 변했는지를 함께 보고 정합니다.</p></div></section>`;
     // 2026-10-25 재배치: 미국 지표를 먼저, 굵은 구분선 뒤에 한국 지표.
     // VKOSPI는 한국 변동성, CNN 공포탐욕지수는 미국 투자 심리로 각 나라 안에 넣는다(원본 group 값은 '변동성'·'심리'라 key로 나눈다).
     const sub = (r) => r.group === "변동성" ? "변동성" : r.group === "심리" ? "투자 심리" : r.group === "주가" ? "주가" : "신용·금리·유동성";
@@ -559,15 +559,15 @@
       if (!rows.length) return;
       const w = worstOf(rows);
       h += `<section class="mx-market mx-${mk.toLowerCase()}${i ? " mx-after" : ""}" aria-label="${title} 시장 지표">
-        <div class="mx-market-h"><h2>${flag} ${title} 시장 지표</h2><span class="sub">지표 ${rows.length}개${w <= 5 ? ` · 가장 위험한 지표: ${LV[w][0]} ${LV[w][1]}` : ""}</span></div>`;
+        <div class="mx-market-h"><h2>${flag} ${title} 시장 지표</h2><span class="sub">지표 ${rows.length}개${w <= 5 ? ` · 가장 높은 위험 단계 ${LV[w][0]} ${LV[w][1]}` : ""}</span></div>`;
       // 한국 공포탐욕지수(krfng.js): 한국 지표 맨 위 따로 묶음 — 바로가기 칩에 이름이 뜬다 (2026-11-04)
-      if (mk === "KR" && window.__krfng) { const kf = window.__krfng.card(); if (kf) h += `<div class="mx-group-h"><h3>한국 공포탐욕지수</h3><span class="sub">CNN 방식 한국판 · 재료 8가지 · 매일 장 마감 뒤</span></div>${kf}`; }
+      if (mk === "KR" && window.__krfng) { const kf = window.__krfng.card(); if (kf) h += `<div class="mx-group-h"><h3>한국 공포탐욕지수</h3><span class="sub">CNN 방식으로 만든 한국판 · 8개 항목 평균 · 매일 장 마감 뒤 갱신</span></div>${kf}`; }
       SUBS.forEach((s) => {
         const sr = rows.filter((r) => sub(r) === s);
         if (!sr.length) return;
         const sw = worstOf(sr);
         const label = mk === "KR" && s === "신용·금리·유동성" ? "신용·금리" : mk === "JP" && s === "신용·금리·유동성" ? "금리·환율" : s;
-        h += `<div class="mx-group-h"><h3>${label}</h3><span class="sub">${sr.length}개 지표${sw <= 5 ? ` · 가장 위험한 지표: ${LV[sw][0]} ${LV[sw][1]}` : ""}</span></div>${s === "신용·금리·유동성" ? yieldCard(mk) + curveCard(mk) : ""}<div class="mx-grid">${sr.map(card).join("")}${mk === "US" && s === "투자 심리" && window.__pc ? window.__pc.card() : ""}${mk === "US" && s === "주가" && window.__ud ? window.__ud.card() : ""}</div>`;   // 풋콜레이시오(putcall.js) · 상승·하락 거래량 10:1(updownvol.js)
+        h += `<div class="mx-group-h"><h3>${label}</h3><span class="sub">지표 ${sr.length}개${sw <= 5 ? ` · 가장 높은 위험 단계 ${LV[sw][0]} ${LV[sw][1]}` : ""}</span></div>${mk === "US" && s === "신용·금리·유동성" && window.__fw ? window.__fw.card() : ""}${s === "신용·금리·유동성" ? yieldCard(mk) + curveCard(mk) : ""}<div class="mx-grid">${sr.map(card).join("")}${mk === "US" && s === "투자 심리" && window.__pc ? window.__pc.card() : ""}${mk === "US" && s === "주가" && window.__ud ? window.__ud.card() : ""}</div>`;   // FOMC 금리 확률(fedwatch.js) · 국채 금리 한눈에(yieldCard) · 풋콜레이시오(putcall.js) · 상승·하락 거래량 10:1(updownvol.js)
         if (mk === "US" && s === "투자 심리") h += duo(d);
       });
       if (mk === "US" && window.__sb) h += window.__sb.cards();   // 밸류에이션(참고): 버핏 지수 · 세계 주식÷채권 (stockbond.js, 2026-12-15)
@@ -629,7 +629,7 @@
     if (st.data && !force) return render();
     if (!st.loading) st.loading = fetch(SRC + "?v=" + Date.now(), { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     try { st.data = await st.loading; render(); }
-    catch (e) { $("#mxBody").innerHTML = `<div class="mx-empty">매크로 지수 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.</div>`; }
+    catch (e) { $("#mxBody").innerHTML = `<div class="mx-empty">매크로 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.</div>`; }
     finally { st.loading = null; }
   }
 

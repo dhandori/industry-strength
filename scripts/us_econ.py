@@ -1,6 +1,6 @@
 """미국 물가·고용(고통지수) → docs/data/us_econ.json
 
-자료: 세인트루이스 연준 FRED의 공개 CSV(fredgraph.csv, API 키 필요 없음).
+자료: 세인트루이스 연준 FRED 값(2026-12-19부터 ALFRED 공개 CSV로 받음, API 키 필요 없음).
 발표 주기: CPI(매월 중순), 고용보고서·실업률(매월 첫 금요일), PCE(매월 말), 구인건수(JOLTS, 매월 초),
 신규·계속 실업수당 청구(매주 목요일). 모두 미국 동부 08:30(한국 21:30~22:30) 발표.
 → .github/workflows/us-econ.yml 이 매일 밤·아침에 돌린다.
@@ -28,7 +28,8 @@ TREASURY_FROM = "2014-01-01"   # 국채 금리(매일)는 파일이 너무 커�
 def fred(series_id):
     # 2026-11-11: GitHub 서버 쪽 캐시가 10월 CPI 발표(11/10) 뒤 15시간 넘게 9월 파일을 돌려줬다.
     # 주소에 매번 다른 값(_=시각)을 붙이고 no-cache를 요청해 늘 원본을 받는다(FRED는 모르는 값은 무시한다).
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&_={int(time.time())}"
+    # 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
+    url = f"https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={series_id}&_={int(time.time())}"
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, "Cache-Control": "no-cache", "Pragma": "no-cache"}), timeout=60) as r:
@@ -122,20 +123,20 @@ def guard(raw, data, today):
         newest = min((raw[k][-1][0] for k in src if raw.get(k)), default=None)
         if newest and i["date"] < newest:
             gaps.append(i["key"])
-            warn.append({"kind": "gap", "key": i["key"], "msg": f"{i['key']}: 원자료에는 {newest} 값이 있는데 화면 지표는 {i['date']}에 멈춰 있어 계산에서 빠졌습니다."})
+            warn.append({"kind": "gap", "key": i["key"], "msg": f"{i['key']}: 원자료는 {newest}까지 나왔는데, 계산에서 빠져 화면에는 {i['date']} 수치가 그대로 있습니다."})
         age = (today - datetime.strptime(i["date"], "%Y-%m-%d").date()).days
         if age > MAX_AGE.get(i["key"], 120):
-            warn.append({"kind": "stale", "key": i["key"], "msg": f"{i['key']}: 마지막 값이 {i['date']}({age}일 전)입니다. 발표가 늦어졌는지, 수집이 멈췄는지 확인해야 합니다."})
+            warn.append({"kind": "stale", "key": i["key"], "msg": f"{i['key']}: 마지막 자료가 {i['date']}({age}일 전) 것입니다. 발표가 늦어졌는지, 수집이 멈췄는지 확인해야 합니다."})
     m = data["misery"]
     if m["date"] < min(raw["CPIAUCSL"][-1][0], raw["UNRATE"][-1][0]):
         gaps.append("misery")
-        warn.append({"kind": "gap", "key": "misery", "msg": f"고통지수: 원자료는 {min(raw['CPIAUCSL'][-1][0], raw['UNRATE'][-1][0])}까지 있는데 {m['date']}에 멈춰 있습니다."})
+        warn.append({"kind": "gap", "key": "misery", "msg": f"고통지수: 원자료는 {min(raw['CPIAUCSL'][-1][0], raw['UNRATE'][-1][0])}까지 나왔는데, 화면에는 {m['date']} 수치가 그대로 있습니다."})
     cc = data.get("cpi_core")
     if not cc:
         warn.append({"kind": "gap", "key": "cpi_core", "msg": "근원 CPI 분석을 만들지 못했습니다."})
         gaps.append("cpi_core")
     elif cc["date"] < raw["CPILFESL"][-1][0]:
-        warn.append({"kind": "gap", "key": "cpi_core", "msg": f"원자료는 {raw['CPILFESL'][-1][0]}까지 있는데 근원 CPI 분석은 {cc['date']}에 멈춰 있습니다."})
+        warn.append({"kind": "gap", "key": "cpi_core", "msg": f"근원 CPI 원자료는 {raw['CPILFESL'][-1][0]}까지 나왔는데, 화면의 분석은 {cc['date']} 것이 그대로 있습니다."})
         gaps.append("cpi_core")
     return warn, gaps
 

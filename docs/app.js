@@ -119,7 +119,7 @@
     const filter = () => { state.sector = null; state.group = g; $("#groupSel").value = g; renderSectors(d); renderTable(); toRank(); };
     if (!window.__grpPop) return filter();
     const items = d.items.filter((i) => i.group === g);
-    window.__grpPop.open({ title: g, sub: `큰 분류 · 세부 산업 ${items.length}개`, items, market: state.market, onFilter: filter });
+    window.__grpPop.open({ title: g, sub: `대분류 · 세부 산업 ${items.length}개`, items, market: state.market, onFilter: filter });
   }
   window.__isSectorPick = (ticker, name, items) => popSector(ticker, name, items, { name });
   window.__isGroupPick = popGroup;
@@ -237,10 +237,10 @@
     const card = $("#sectorCard"), all = d && d.sectors;
     window.__secflow && window.__secflow.show(state.market);
     $("#secNote").textContent = state.market === "KR"
-      ? "한국 업종 20개를 대표 업종 ETF(KODEX 반도체, PLUS K방산 등) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 그 업종에 묶인 세부 산업과 강한 종목이 팝업으로 뜹니다. 원전, 전자부품, 통신, 리츠는 아직 칸이 없습니다."
+      ? "한국 업종 20개의 등락을 대표 ETF(KODEX 반도체, PLUS K방산 등) 종가로 확인합니다. 위 단추를 누르면 당일, 5일, 20일, 60일, 200일 등락률로 바뀝니다. 칸을 누르면 그 업종에 속한 세부 산업과 강한 종목이 팝업으로 뜹니다. 원전, 전자부품, 통신, 리츠는 아직 다루지 않습니다."
       : state.market === "JP"
-      ? "도쿄 증시 TOPIX-17 업종을 노무라 NEXT FUNDS 업종 ETF(1617~1633) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 그 업종에 묶인 세부 산업과 강한 종목이 팝업으로 뜹니다. 업종 ETF는 거래가 적어서 하루 등락이 지수와 조금 다를 수 있습니다."
-      : "S&P 500 큰 업종 11개를 섹터 ETF(XLK, XLE 등) 종가로 봅니다. 위 단추로 당일·5일·20일·60일·200일 등락을 골라 볼 수 있습니다. 칸을 누르면 그 업종에 속한 세부 산업과 강한 종목이 팝업으로 뜹니다. 세부 산업은 저마다 가장 가까운 큰 업종 하나에 넣어 묶었습니다.";
+      ? "도쿄 증시 TOPIX-17 업종의 등락을 노무라 NEXT FUNDS 업종 ETF(1617~1633) 종가로 확인합니다. 위 단추를 누르면 당일, 5일, 20일, 60일, 200일 등락률로 바뀝니다. 칸을 누르면 그 업종에 속한 세부 산업과 강한 종목이 팝업으로 뜹니다. 업종 ETF는 거래가 많지 않아 하루 등락률이 지수와 조금 다를 수 있습니다."
+      : "S&P 500 11개 섹터의 등락을 섹터 ETF(XLK, XLE 등) 종가로 확인합니다. 위 단추를 누르면 당일, 5일, 20일, 60일, 200일 등락률로 바뀝니다. 칸을 누르면 그 섹터에 속한 세부 산업과 강한 종목이 팝업으로 뜹니다. 세부 산업은 가장 가까운 섹터 한 곳에만 넣었습니다.";
     $("#sectors").hidden = !(all && all.length);
     $("#secPer").hidden = !(all && all.length);
     card.hidden = !(all && all.length) && !(window.__secflow && window.__secflow.has(state.market));
@@ -254,7 +254,7 @@
     const max = Math.max(...list.map((x) => Math.abs(x[k] || 0)), k === "chg1" ? 0.5 : 2);
     const up = list.filter((x) => (x[k] || 0) > 0).length, down = list.filter((x) => (x[k] || 0) < 0).length;
     const stale = list.some((x) => x.stale);
-    $("#secSub").textContent = `${list[0].date.slice(5).replace("-", "/")} 종가 · ${k === "chg1" ? "" : P.l + " 동안 "}오른 업종 ${up}개, 내린 업종 ${down}개${stale ? " · 일부 최신 아님" : ""}`;
+    $("#secSub").textContent = `${list[0].date.slice(5).replace("-", "/")} 종가 · ${k === "chg1" ? "" : P.l + " 동안 "}오른 업종 ${up}개, 내린 업종 ${down}개${stale ? " · 일부는 이전 자료" : ""}`;
     const sk = k === "chg1" ? "ret20" : "chg1", SL = k === "chg1" ? "20일" : "당일";   // 아래 줄은 비교용 다른 기간 하나
     $("#sectors").innerHTML = list.map((x) => {
       const v = x[k], w = Math.max(3, Math.abs(v || 0) / max * 50);
@@ -294,7 +294,7 @@
     const tone = s2 / Math.max(1, d.items.length) >= 0.3 ? "up" : s2 / Math.max(1, d.items.length) <= 0.1 ? "down" : "";
     // 카드 4장은 같은 틀(이름표 → 큰 숫자 → 비교 한 줄)로 맞춘다. 긴 설명은 ? 도움말로 뺐다(2026-11-16 배치 정리).
     const n = Math.max(1, d.items.length);
-    const regHelp = "시장 국면은 지수가 50일선과 200일선 위에 있는지만 보고 매깁니다. ‘이격’ 칸에는 종가가 200일선보다 몇 % 위나 아래에 있는지를 참고로만 적었고, 판정에는 넣지 않았습니다. 지수마다 200일선에서 평소 벌어지는 폭이 달라서 지난 1년 범위를 함께 보여 드립니다." + (state.market === "JP" ? "" : " 분산일, 거래량, 신고가 수까지 합친 판정은 레이더 ‘시장 날씨’에 따로 있는데, 여기 판정과 다를 수 있습니다.");
+    const regHelp = "시장 국면은 지수가 50일선과 200일선 위에 있는지만 보고 판정합니다. ‘이격’은 종가가 200일선보다 몇 % 위나 아래에 있는지 참고로 적은 숫자이고, 판정에는 쓰지 않습니다. 지수마다 평소 200일선과 벌어지는 정도가 달라서 지난 1년 범위도 함께 적었습니다." + (state.market === "JP" ? "" : " 분산일, 거래량, 신고가 수까지 함께 본 판정은 레이더 ‘시장 날씨’에 따로 있으며, 여기 판정과 다를 수 있습니다.");
     const help = (t, label) => `<button class="help" type="button" aria-label="${label} 뜻" data-help="${esc(t)}">?</button>`;
     $("#tiles").innerHTML = `
       <div class="tile tile-main"><div class="k">상승 추세 산업</div>
@@ -319,7 +319,7 @@
   function rshLine(d) {
     const n = (d.breadth.rs_high_n || []).at(-1), w = (d.breadth.rs_high_weak || []).at(-1);
     if (n == null) return "";
-    const t = "RS선이 1년 신고가를 낸 산업 수입니다. 괄호 안 숫자는 그 가운데 비교 지수가 150일선 아래(약세)인데도 RS 신고가를 낸 산업 수입니다. 시장이 약할 때 버틴 산업이라 다음 주도 산업 후보로 봅니다. 아래 ‘산업 폭’ 차트의 주황 선에서 RS 신고가 산업 비율이 어떻게 움직였는지 볼 수 있습니다.";
+    const t = "RS선이 1년 신고가를 낸 산업의 수입니다. 괄호 안은 그중 비교 지수가 150일선을 밑도는 약세인데도 RS 신고가를 낸 산업의 수입니다. 시장이 약할 때도 버틴 산업이라 다음 주도 산업 후보로 봅니다. RS 신고가 산업 비율이 그동안 어떻게 변했는지는 아래 ‘강세 산업 비율’ 차트의 주황 선에 나옵니다.";
     return `<div class="d">RS 신고가 산업 <b>${n}</b>개${w ? ` (지수 약세 속 <b>${w}</b>개)` : ""}<button class="help" type="button" aria-label="RS 신고가 산업 뜻" data-help="${esc(t)}">?</button></div>`;
   }
 
@@ -328,10 +328,10 @@
   const MB_SRC = "/wamo-choochoo-dashboard/wamo_trend.json";
   let mbLoad = null;
   const MB_HELP = {
-    nh: "52주 신고가 비율: 전체 종목 가운데 오늘 1년 최고가를 새로 쓴 종목의 비중입니다. 이 비율이 높을수록 주도주가 많습니다.",
-    adl: "ADL(등락주선): 날마다 오른 종목 수에서 내린 종목 수를 빼서 계속 더한 선입니다. 지수는 큰 종목 몇 개에 끌려가지만 ADL은 종목마다 한 표라 시장 전체 분위기를 보여 줍니다. 숫자는 ADL이 최근 20거래일 동안 움직인 폭입니다.",
-    a200: "200일선 위 종목 비율: 장기 상승 추세(200일선 위)에 있는 종목의 비중입니다. 이 비율이 50%보다 낮으면 시장이 약합니다.",
-    all: "지수가 올라도 시장이 건강하지 않을 수 있습니다. 소수 대형주가 지수를 끌어올리는 동안 나머지 종목은 빠질 수 있어서, 52주 신고가 비율, ADL, 200일선 위 종목 비율을 같이 봐야 합니다. 지수는 오르는데 셋 가운데 둘 이상이 나빠지면 '속이 빈 상승'으로 봅니다. 값은 와모 레이더 '시장 날씨'와 같습니다."
+    nh: "52주 신고가 비율: 전체 종목 가운데 오늘 1년 최고가를 새로 쓴 종목의 비중입니다. 이 비율이 높을수록 시장을 이끄는 종목이 많습니다.",
+    adl: "ADL(등락주선): 매일 상승 종목 수에서 하락 종목 수를 빼고, 그 결과를 계속 더해 그린 선입니다. 지수는 대형주 몇 개에 끌려가기 쉽지만, ADL은 대형주든 소형주든 똑같이 한 종목으로 세기 때문에 시장 전체 분위기를 알 수 있습니다. 숫자는 최근 20거래일 동안 ADL이 오르내린 폭입니다.",
+    a200: "200일선 위 종목 비율: 장기 상승 추세(200일선 위)에 있는 종목의 비중입니다. 50%를 밑돌면 절반 넘는 종목이 200일선 아래로 밀린 것이라 시장이 약하다고 봅니다.",
+    all: "지수가 오른다고 해서 시장이 늘 건강한 것은 아닙니다. 대형주 몇 개가 지수를 끌어올리는 동안 나머지 종목은 빠질 수 있어서, 52주 신고가 비율과 ADL, 200일선 위 종목 비율을 같이 봐야 합니다. 지수는 오르는데 셋 가운데 둘 이상이 나빠지면 '속이 빈 상승'으로 판정합니다. 수치는 와모 레이더 '시장 날씨'와 같습니다."
   };
   function renderBreadthStrip() {
     let box = $("#mbStrip");
@@ -358,7 +358,7 @@
         <div class="mb-items">${item("52주 신고가 비율", num(mb.newHighPct, 1) + "%", mb.newHighDir, MB_HELP.nh)}
           ${item("ADL 20일", (a.change > 0 ? "+" : "") + (a.change == null ? "–" : a.change), a.dir, MB_HELP.adl)}
           ${item("200일선 위 종목", num(mb.above200Pct, 0) + "%", mb.above200Dir, MB_HELP.a200)}</div>
-        <div class="mb-means"><span>신고가 비율: 1년 최고가를 새로 쓴 종목 비중</span><span>ADL: 오른 종목 수 − 내린 종목 수의 누적(오르면 많은 종목이 함께 오름)</span><span>200일선 위: 장기 상승 추세 종목 비중</span></div>
+        <div class="mb-means"><span>신고가 비율: 1년 최고가를 새로 쓴 종목 비중</span><span>ADL: 상승 종목 수 − 하락 종목 수의 누적(선이 오르면 여러 종목이 함께 오르는 장)</span><span>200일선 위: 장기 상승 추세 종목 비중</span></div>
         <div class="mb-text">${esc(v.text || "")}</div>`;
       $$(".help, .mb-k", box).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); showHelp(b, b.dataset.help); }));
       $$(".mb-k", box).forEach((b) => b.addEventListener("mouseenter", () => { if (matchMedia("(hover: hover)").matches) showHelp(b, b.dataset.help); }));
@@ -368,21 +368,21 @@
 
   // ---------- signals
   const SHOW = 5, SHOW_WIDE = 10;   // 5개가 넘는 신호는 두 칸 너비(벤토)로 키우고 10개까지 바로 보인다
-  const weakHelp = "순위는 올랐지만 가격은 아직 내리고 있거나 힘이 빠진 산업입니다. 다른 산업보다 덜 빠져서 순위만 올랐을 수 있으니 추세를 먼저 확인하는 편이 낫습니다.";
+  const weakHelp = "순위는 올랐지만 가격은 아직 내리고 있거나 상승세가 약해진 산업입니다. 다른 산업보다 덜 빠진 덕에 순위만 올랐을 수 있으니 추세부터 확인하는 편이 낫습니다.";
   function renderSignals(d) {
     // 강세 신호 3종은 한 줄, 주의 신호 2종은 그 아래 한 줄. 0개인 카드는 한 줄로 접는다.
     const rows = [
       { title: "강세 신호", groups: [
-        { t: "순위 급상승", c: "var(--up)", help: "5거래일 전보다 종합 순위가 크게 오른 산업" },
-        { t: "신규 상위권", c: "var(--accent)", help: "오늘 처음 상위 25% 안에 들어온 산업" },
-        { t: "종목 확산", c: "var(--good)", help: "구성 종목의 70% 이상이 50일선 위인 산업" },
-        { t: "52주 신고가", c: "var(--good)", help: "바구니 지수가 52주 고점을 넘긴 산업" },
-        { t: "RS 신고가", c: "var(--good)", help: "시장 대비 강도(RS선)가 1년 중 최고인 산업" },
-        { t: "지수 약세 속 RS 신고가", c: "var(--accent)", help: "비교 지수가 150일선 아래로 약한데도 RS선이 1년 최고인 산업입니다. 시장이 돌아서면 먼저 오를 수 있어 주도 산업 후보로 봅니다" },
+        { t: "순위 급상승", c: "var(--up)", help: "종합 순위가 5거래일 전보다 크게 오른 산업입니다." },
+        { t: "신규 상위권", c: "var(--accent)", help: "오늘 처음 상위 25% 안에 들어온 산업입니다." },
+        { t: "종목 확산", c: "var(--good)", help: "구성 종목의 70% 이상이 50일선 위에 있는 산업입니다." },
+        { t: "52주 신고가", c: "var(--good)", help: "산업 지수가 52주 고점을 넘어선 산업입니다." },
+        { t: "RS 신고가", c: "var(--good)", help: "시장 대비 강도(RS선)가 1년 중 가장 높은 산업입니다." },
+        { t: "지수 약세 속 RS 신고가", c: "var(--accent)", help: "비교 지수가 150일선을 밑돌 만큼 약한데도 RS선은 1년 최고치를 기록한 산업입니다. 시장이 반등하면 먼저 오를 수 있어 주도 산업 후보로 봅니다." },
       ] },
       { title: "주의 신호", groups: [
-        { t: "50일선 돌파", c: "var(--accent)", help: "바구니 지수가 오늘 50일선 위로 올라온 산업입니다. 추세가 막 바뀌기 시작했을 수 있습니다" },
-        { t: "약화 경고", c: "var(--down)", any: ["상위권 이탈", "50일선 이탈"], help: "상위 25%에서 밀려났거나 50일선 아래로 내려간 산업" },
+        { t: "50일선 돌파", c: "var(--accent)", help: "산업 지수가 오늘 50일선 위로 올라선 산업입니다. 추세가 이제 막 바뀌기 시작했을 수 있습니다." },
+        { t: "약화 경고", c: "var(--down)", any: ["상위권 이탈", "50일선 이탈"], help: "상위 25%에서 밀려났거나 50일선 아래로 내려간 산업입니다." },
       ] },
     ];
     if (d._sup && window.__supply) rows.push(window.__supply.signalRow());   // 한국만: 외국인·기관 수급과 가격을 합친 신호
@@ -499,22 +499,22 @@
       const nv = await loadNaver();
       if (state.market !== mk || state.exSrc !== "naver") return;
       if (!nv || !nv.industries) {
-        el.innerHTML = `<p class="empty">네이버 업종 자료가 아직 없습니다. 한국장 마감 뒤 자동 수집이 한 번 돌고 나면 채워집니다.</p>`;
+        el.innerHTML = `<p class="empty">네이버 업종 자료가 아직 없습니다. 한국장 마감 뒤 자동 수집이 끝나면 채워집니다.</p>`;
         $("#exSub").textContent = "네이버 업종"; return;
       }
       if (!nv.periods_available.includes(k)) {
-        el.innerHTML = `<p class="empty">네이버 업종의 ${PLABEL[k]} 등락률은 매일 쌓은 기록을 이어 붙여 계산합니다. 기록이 ${k.replace("ret", "")}거래일 쌓이면 보여 드리겠습니다(지금 ${nv.days_recorded}일치).<br>1일 등락률은 지금도 볼 수 있습니다.</p>`;
+        el.innerHTML = `<p class="empty">네이버 업종의 ${PLABEL[k]} 등락률은 매일 쌓은 기록을 이어 붙여 계산합니다. 기록이 ${k.replace("ret", "")}거래일 치 쌓이면 보여 드립니다(지금 ${nv.days_recorded}일 치).<br>1일 등락률은 지금도 볼 수 있습니다.</p>`;
         $("#exSub").textContent = `네이버 업종 · ${nv.basis_date} 종가 기준`; return;
       }
       tree = naverTree(nv, k);
       $("#exSub").innerHTML = `네이버 업종 ${nv.n_industries}개 · ${nv.basis_date} 종가 · ${PLABEL[k]} <a class="xl-inline" href="${nv.source_url}" target="_blank" rel="noopener">네이버 업종별 시세 ↗</a>`;
-      note = (k === "chg1" ? "업종 등락률은 네이버가 발표한 값을 그대로 씁니다." : "여러 날 등락률은 네이버 업종의 하루 등락률을 이어 곱해 계산했습니다.") + " 섹터 등락률은 소속 업종 등락률을 종목 수로 가중 평균했습니다. 업종 안 종목은 '네이버' 버튼을 누르면 네이버 화면에서 볼 수 있습니다.";
+      note = (k === "chg1" ? "업종 등락률은 네이버가 발표한 수치를 그대로 씁니다." : "여러 날 등락률은 네이버 업종의 하루 등락률을 이어 곱해 계산했습니다.") + " 섹터 등락률은 소속 업종 등락률을 종목 수로 가중 평균했습니다. 업종에 속한 종목은 '네이버' 버튼을 누르면 네이버 화면에서 확인할 수 있습니다.";
     } else {
       tree = boardTree(d, k);
-      $("#exSub").textContent = `강도판 분류 · ${d.basis_date} 종가 · ${PLABEL[k]} 등락률`;
-      note = "분류와 세부 산업 등락률은 구성 종목 등락률을 단순 평균한 값입니다(종목마다 같은 비중).";
+      $("#exSub").textContent = `산업 강도 분류 · ${d.basis_date} 종가 · ${PLABEL[k]} 등락률`;
+      note = "분류와 세부 산업 등락률은 구성 종목 등락률을 단순 평균했습니다(종목마다 같은 비중).";
     }
-    $("#exNote").textContent = `큰 분류를 누르면 세부 업종이 펼쳐지고, 강도판 분류에서는 세부 업종을 누르면 종목까지 나옵니다. ${note} 빨강은 상승, 파랑은 하락입니다. 네이버, TV, Finviz 버튼은 새 창으로 열립니다.`;
+    $("#exNote").textContent = `대분류를 누르면 세부 업종이 펼쳐지고, 산업 강도 분류에서는 세부 업종을 누르면 종목까지 나옵니다. ${note} 빨강은 상승, 파랑은 하락입니다. 네이버, TV, Finviz 버튼은 새 창으로 열립니다.`;
     const sorted = (arr) => arr.slice().sort((a, b) => (b.v ?? -1e9) - (a.v ?? -1e9));
     const scale = (arr) => Math.max(1e-9, ...arr.map((x) => Math.abs(x.v ?? 0)));
     const bar = (v, mx) => v == null ? `<span class="ex-bar"></span>`
@@ -580,14 +580,14 @@
     const allRows = rows, RLIM = innerWidth < 640 ? 12 : 25;
     if (!state.rankAll && rows.length > RLIM + 3) rows = rows.slice(0, RLIM);
     const rmore = $("#rankMore");
-    if (rmore) { rmore.hidden = allRows.length <= RLIM + 3; rmore.textContent = state.rankAll ? `위쪽 ${RLIM}개만 보기 ‹` : `나머지 ${allRows.length - RLIM}개 더 보기 ›`; }
+    if (rmore) { rmore.hidden = allRows.length <= RLIM + 3; rmore.textContent = state.rankAll ? `${RLIM}개만 보기 ‹` : `나머지 ${allRows.length - RLIM}개 더 보기 ›`; }
     const stageCls = { "상승 추세": "s2", "상승 전환 시도": "s2t", "하락 추세": "s4" };
     const ret = (v, rk) => `<span class="ret ${cls(v)}">${fmtPct(v)}</span><span class="rsub">${rk == null ? "–" : rk + "위"}</span>`;
     // 막대 길이는 시장 안 순위 백분위(1위=100%, 꼴찌=0%): 점수가 55~90에 몰려도 차이가 보이게.
     const nAll = d.items.filter((x) => x.rank != null).length;
     const pctile = (i) => i.rank == null || nAll < 2 ? 0 : Math.round((1 - (i.rank - 1) / (nAll - 1)) * 100);
     const CHECK_LABELS = ["50", "50>150", "150>200", "200↑", "고점"];
-    const checksOf = (i, labels) => i.checks ? `<span class="checks${labels ? " labeled" : ""}" aria-label="추세 조건 ${i.checks.filter(Boolean).length}/5" title="${i.checks.map((c, k) => (c ? "●" : "○") + " " + ["가격>50일선", "50일>150일선", "150일>200일선", "200일선 상승", "고점 -15% 안"][k]).join("  ")}">${i.checks.map((c, k) => `<span class="ck"><i class="${c ? "on" : ""}"></i>${labels ? `<em>${CHECK_LABELS[k]}</em>` : ""}</span>`).join("")}</span>` : `<span class="rsub">데이터 부족</span>`;
+    const checksOf = (i, labels) => i.checks ? `<span class="checks${labels ? " labeled" : ""}" aria-label="추세 조건 ${i.checks.filter(Boolean).length}/5" title="${i.checks.map((c, k) => (c ? "●" : "○") + " " + ["가격>50일선", "50일>150일선", "150일>200일선", "200일선 상승", "고점 대비 -15% 이내"][k]).join("  ")}">${i.checks.map((c, k) => `<span class="ck"><i class="${c ? "on" : ""}"></i>${labels ? `<em>${CHECK_LABELS[k]}</em>` : ""}</span>`).join("")}</span>` : `<span class="rsub">데이터 부족</span>`;
     const chgOf = (i) => { const ch = i.rank_chg5; return ch == null ? "" : ch > 0 ? `<span class="chg up">▲${ch}</span>` : ch < 0 ? `<span class="chg down">▼${-ch}</span>` : `<span class="chg flat">–</span>`; };
     // RS 표시: 시장 지수 대비 강도. 신고가(1년 최고 -0.5% 이내) / 강함(50일 평균 위) / 약함(아래)
     const rsState = (i) => i.rs_hi_dist != null && i.rs_hi_dist >= -0.5 ? ["RS 신고가", "rs-hi"]
@@ -635,7 +635,7 @@
       $("#rankCards").innerHTML = `<p class="none" style="padding:16px 0">${msg}</p>`;
     }
     $$("#rankTable tbody tr[data-id], #rankCards .rcard").forEach((tr) => tr.addEventListener("click", () => openDetail(tr.dataset.id)));
-    $("#tableNote").innerHTML = `파란 띠는 종합 순위 상위 25%(${d.top_cut}위 이내) 산업에 붙습니다. 막대 길이는 그 산업이 전체 산업 가운데 몇 % 자리에 있는지를 나타내고, 막대 옆 숫자는 종합 강도 점수입니다. 수익률 아래 작은 숫자는 그 기간 수익률 순위입니다.` + (sup ? sup.tableNote(d) : "");
+    $("#tableNote").innerHTML = `파란 띠는 종합 순위 상위 25%(${d.top_cut}위 이내) 산업에 붙습니다. 막대가 길수록 전체 산업 가운데 순위가 높고, 막대 옆 숫자는 종합 강도 점수입니다. 수익률 아래 작은 숫자는 그 기간의 수익률 순위입니다.` + (sup ? sup.tableNote(d) : "");
   }
 
   // ---------- RS 강한 종목: 시장 안 전체 종목을 한 줄로 세운다 (같은 종목이 여러 산업에 있으면 한 번만).
@@ -701,8 +701,8 @@
     more.textContent = state.rsstAll ? `상위 ${LIMIT}개만 보기 ‹` : `전체 ${total}개 보기 ›`;
     $$("#rsstTable .ind-link, #rsstCards .ind-link").forEach((b) => b.addEventListener("click", () => openDetail(b.dataset.id)));
     $("#rsstSub").textContent = `${d.basis_date} 종가 · ${RSST_LABEL[k]} 높은 순 · ${total}종목`;
-    const pending = (!hasRs && k === "rs_rating") || (!has200 && k === "ret200") ? " 지금 데이터에는 이 값이 아직 없어서 20일 수익률 순으로 보여 드립니다. 다음 자동 갱신부터 채워집니다." : "";
-    $("#rsstNote").textContent = `시장 안 전체 종목을 한 줄로 세웠습니다. 여러 산업에 함께 속한 종목은 한 번만 나오고, 소속 산업을 누르면 그 산업의 차트와 상세가 열립니다. RS 지수는 산업 순위에 쓰는 RS 지수와 같은 방식(최근 3개월 40%, 6·9·12개월 각 20%)으로 종목끼리 비교한 1~99 백분위입니다. '시장보다 강함'이 붙은 종목은 RS선(주가÷시장 지수)이 50일 평균 위에 있습니다.${pending}`;
+    const pending = (!hasRs && k === "rs_rating") || (!has200 && k === "ret200") ? " 아직 이 수치가 들어오지 않아 지금은 20일 수익률 순으로 보여 드립니다. 다음 자동 갱신 때 채워집니다." : "";
+    $("#rsstNote").textContent = `산업을 가리지 않고 시장 안 전체 종목의 순위를 매겼습니다. 여러 산업에 함께 속한 종목은 한 번만 나오고, 소속 산업을 누르면 그 산업의 차트와 상세 화면이 열립니다. RS 지수는 산업 순위와 같은 방식(최근 3개월 40%, 6·9·12개월 각 20%)으로 수익률을 종목끼리 비교한 1~99 백분위입니다. '시장보다 강함'은 RS선(주가÷시장 지수)이 50일 평균 위에 있는 종목에 붙습니다.${pending}`;
   }
 
   // ---------- heatmap
@@ -799,7 +799,7 @@
     const tip = (r) => `${r.name}: ` + SM_ORDER.map(([k]) => `${k} ${r.c[k]}`).join(" · ") + ` (${r.n}종목)`;
     const legend = `<div class="sm-legend">${SM_ORDER.map(([k, c]) => `<span><i class="${c}"></i>${k} <b>${pct(all.n ? all.c[k] / all.n * 100 : null)}</b></span>`).join("")}</div>`;
     const s4all = all.n ? all.c["하락 추세"] / all.n * 100 : null;
-    const head = `<p class="sm-all">바구니 전체 <b>${all.n.toLocaleString()}종목</b> 가운데 상승 추세 종목은 <b class="sm-good">${pct(all.s2)}</b>, 하락 추세 종목은 <b class="sm-bad">${pct(s4all)}</b>입니다.</p>`;
+    const head = `<p class="sm-all">전체 <b>${all.n.toLocaleString()}종목</b> 가운데 상승 추세 종목은 <b class="sm-good">${pct(all.s2)}</b>, 하락 추세 종목은 <b class="sm-bad">${pct(s4all)}</b>입니다.</p>`;
     // 한 줄 결론: 가장 강한 묶음 2곳과 상승 추세가 하나도 없는 묶음.
     const strong = rows.filter((r) => r.s2 > 0).slice(0, 2), none = rows.filter((r) => r.s2 === 0);
     const unit = mode === "group" ? "분류" : "산업";
@@ -808,7 +808,7 @@
       ? `상승 추세 종목 비중이 가장 높은 ${unitTopic} ${strong.map((r) => `<b>${esc(r.name)}</b>(${pct(r.s2)})`).join(", ")}입니다.`
       : `상승 추세 종목이 있는 ${unitSubj} 없습니다.`)
       + (none.length && strong.length ? ` ${none.length >= 4 ? `${none.length}개 ${unit}` : none.map((r) => esc(r.name)).join(", ")}에는 상승 추세 종목이 하나도 없습니다.` : "");
-    const cols = `<div class="sm-cols" aria-hidden="true"><span></span><span>${mode === "group" ? "큰 분류" : "세부 산업"}</span><span>단계 분포</span><span>상승 추세</span><span>종목</span></div>`;
+    const cols = `<div class="sm-cols" aria-hidden="true"><span></span><span>${mode === "group" ? "대분류" : "세부 산업"}</span><span>단계 분포</span><span>상승 추세</span><span>종목</span></div>`;
     el.innerHTML = (verdict ? `<p class="sm-verdict">${verdict}</p>` : "") + head + `<div class="sm-all-bar">${bar({ ...all, name: "전체" })}</div>` + legend
       + cols + `<div class="sm-rows">${shown.map((r, k) => `<button type="button" class="sm-row" data-k="${esc(r.key)}" title="${esc(tip(r))}">
           <span class="sm-rk">${k + 1}</span><span class="sm-name"><b>${esc(r.name)}</b>${r.sub ? `<em>${esc(r.sub)}</em>` : ""}</span>
@@ -829,7 +829,7 @@
   function chartFallback(el, dates, series) {
     const last = (a) => { for (let k = a.length - 1; k >= 0; k--) if (a[k] != null) return a[k]; return null; };
     const prev = (a, n) => { const idx = a.length - 1 - n; return idx >= 0 ? a[idx] : null; };
-    el.innerHTML = `<div class="chart-fallback"><p>차트 라이브러리를 불러오지 못해서 최근 값을 숫자로 보여 드립니다.</p>
+    el.innerHTML = `<div class="chart-fallback"><p>차트를 불러오지 못해 최근 수치를 표로 보여 드립니다.</p>
       <table class="mem-table"><thead><tr><th>항목</th><th class="num">최근</th><th class="num">5일 전</th><th class="num">20일 전</th></tr></thead><tbody>
       ${series.map(([n, a, f]) => `<tr><td><b>${n}</b></td><td class="num">${last(a) == null ? "–" : f(last(a))}</td><td class="num">${prev(a, 5) == null ? "–" : f(prev(a, 5))}</td><td class="num">${prev(a, 20) == null ? "–" : f(prev(a, 20))}</td></tr>`).join("")}
       </tbody></table></div>`;
@@ -975,8 +975,8 @@
   // 바구니마다 평소 벌어지는 크기가 달라, 지난 1년(시리즈 260거래일) 범위 안에서 지금 자리를 함께 적는다.
   function gapRangeText(lo, hi, p, days) {
     const r1 = (v) => Math.round(v * 10) / 10 || 0;
-    const where = p >= 90 ? " 지금 이격은 과거와 견줘 꽤 높은 편입니다." : p <= 10 ? " 지금 이격은 과거와 견줘 꽤 낮은 편입니다." : "";
-    return `${days >= 250 ? "지난 1년" : `최근 ${days}거래일`} 이격은 ${fmtPct(r1(lo))} ~ ${fmtPct(r1(hi))} 사이였고, 이 기간 거래일 가운데 이격이 지금보다 낮았던 날이 ${Math.round(p)}%입니다.${where}`;
+    const where = p >= 90 ? " 과거와 비교하면 꽤 높은 편입니다." : p <= 10 ? " 과거와 비교하면 꽤 낮은 편입니다." : "";
+    return `${days >= 250 ? "지난 1년" : `최근 ${days}거래일`} 이격은 ${fmtPct(r1(lo))}에서 ${fmtPct(r1(hi))} 사이를 오갔고, 이격이 지금보다 낮았던 날은 전체 거래일의 ${Math.round(p)}%였습니다.${where}`;
   }
   function gap200Of(S, id) {
     const s = S && S.items && S.items[id];
@@ -1012,11 +1012,11 @@
       if (k0 >= 0 && k1 > k0) {
         const rt = r(s.close), rb = r(bc), ex = rt - rb;
         $("#capBench").innerHTML = `${esc(bn)} · 같은 기간, 대상 ${sg(rt)} · ${esc(bn)} ${sg(rb)} → 지수 대비 <b class="ret ${cls(ex)}">${ex > 0 ? "+" : ""}${ex.toFixed(1)}%p</b>`;
-      } else $("#capBench").textContent = `${bn} · 같은 기간 비교할 값이 부족합니다.`;
+      } else $("#capBench").textContent = `${bn} · 같은 기간을 비교할 자료가 부족합니다.`;
     }
     if (!hasLW()) {
       $("#lgPrice").innerHTML = ""; $("#lgRs").innerHTML = "";
-      chartFallback($("#cPrice"), dates, [["바구니 지수", s.close, pf], ["20일선", s.ma20, pf], ["50일선", s.ma50, pf], ["200일선", s.ma200, pf]]);
+      chartFallback($("#cPrice"), dates, [["산업 지수", s.close, pf], ["20일선", s.ma20, pf], ["50일선", s.ma50, pf], ["200일선", s.ma200, pf]]);
       if (hasBench) chartFallback($("#cBench"), dates, [[esc(bn), bc, (v) => v.toFixed(v >= 1000 ? 0 : 2)]]);
       chartFallback($("#cRs"), dates, [["RS선", s.rs, pf], ["RS 50일 평균", s.rs_ma50, pf]]);
       chartFallback($("#cRank"), d.history.dates, [["종합 순위", d.history.rank[it.id], (v) => Math.round(v) + "위"]]);
@@ -1031,7 +1031,7 @@
     c1.timeScale().fitContent();
     const lastOf = (a) => { for (let k = a.length - 1; k >= 0; k--) if (a[k] != null) return a[k]; return null; };
     legend($("#lgPrice"), [
-      { n: "지수", c: css("--price"), s: sp, f: pf, last: lastOf(s.close) },
+      { n: "산업 지수", c: css("--price"), s: sp, f: pf, last: lastOf(s.close) },
       { n: "20일선", c: css("--ma20"), s: m20, f: pf, last: lastOf(s.ma20) },
       { n: "50일선", c: css("--ma50"), s: m50, f: pf, last: lastOf(s.ma50) },
       { n: "200일선", c: css("--ma200"), s: m200, f: pf, last: lastOf(s.ma200) },

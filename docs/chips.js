@@ -3,6 +3,7 @@
    메모리 현물가 = DRAMeXchange 첫 화면 공개 표를 하루 한 줄씩 쌓은 것(2026-11-02부터). 계약가 전망·CPU 인상 = 뉴스 자동 판독 + 수동 확인분.
    ai.js와 코드를 섞지 않는다. ai.js의 window.__ai(show·rerender·reload)에 얹어서 함께 움직인다. */
 (() => {
+  const V = window.__aiviz;   // 공통 그래프(aiviz.js)
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const tipAttr = (t) => `data-tip="${esc(t)}"`;
@@ -37,7 +38,7 @@
   const GROUP = { dram: "D램 칩", module: "메모리 모듈", wafer: "낸드", gddr: "그래픽 D램", flash: "구형 낸드 칩" };
   const CO = { Intel: "var(--cp-intel)", AMD: "var(--cp-amd)", Qualcomm: "var(--cp-qc)", Arm: "var(--cp-arm)", "Intel·AMD": "var(--cp-both)" };
   // 수동 입력 값 표시(config/chip_events_manual.json 의 memory_spot)
-  const manTag = (r) => r && (r.src === "manual" || r.src === "chart") ? ` <span class="ai-ntag target" ${tipAttr(`${r.src === "chart" ? "그림 차트 판독(근사값)" : "수동 입력"} · ${r.outlet || ""}${r.note ? " · " + r.note : ""}`)}>${r.src === "chart" ? "판독" : "수동"}</span>` : "";
+  const manTag = (r) => r && (r.src === "manual" || r.src === "chart") ? ` <span class="ai-ntag target" ${tipAttr(`${r.src === "chart" ? "차트 이미지에서 읽은 근사값" : "수동 입력"} · ${r.outlet || ""}${r.note ? " · " + r.note : ""}`)}>${r.src === "chart" ? "판독" : "수동"}</span>` : "";
   const SEG = { server: "서버", pc: "PC", all: "전체" };
 
   function bindTip(el) {
@@ -62,7 +63,7 @@
   function memChart(series, w) {
     const mobile = w < 520, H = Math.round(Math.max(260, Math.min(400, w * 0.48))), P = { l: 10, r: mobile ? 66 : 78, t: 12, b: 40 };
     const on = series.filter((s) => s.on && s.rows.length);
-    if (!on.length) return "<p class='none'>보여 줄 품목을 하나 이상 골라 주십시오.</p>";
+    if (!on.length) return "<p class='none'>그래프에 표시할 품목을 하나 이상 골라 주십시오.</p>";
     const tEnd = Math.max(...on.map((s) => Date.parse(s.rows.at(-1).d))), tMin = Math.min(...on.map((s) => Date.parse(s.rows[0].d)));
     let t0 = Math.max(tMin, tEnd - st.range * 864e5), t1 = tEnd + Math.max(3, (tEnd - t0) / 864e5 * 0.02) * 864e5;
     if (t1 - t0 < 20 * 864e5) t0 = t1 - 20 * 864e5;
@@ -192,7 +193,7 @@
     const tile = (k) => {
       const r = (hist[k] || []).at(-1); if (!r) return "";
       const first = hist[k][0], since = hist[k].length > 1 ? (r.avg / first.avg - 1) * 100 : null;
-      return `<button class="tile ai-tile cp-tile${k === st.pick ? " on" : ""}" data-pick="${esc(k)}"><div class="k">${esc(nm(k, items[k]))}</div><div class="v">${usd(r.avg)}</div><div class="d">${ymd(r.d)}${manTag(r)} · 직전 대비 <b class="${r.chg > 0 ? "up" : r.chg < 0 ? "down" : ""}">${sgn(r.chg, 2)}%</b>${since != null ? ` · 기록 시작 대비 <b class="${since >= 0 ? "up" : "down"}">${sgn(since)}%</b>` : ""}</div></button>`;
+      return `<button class="tile ai-tile cp-tile${k === st.pick ? " on" : ""}" data-pick="${esc(k)}"><div class="k">${esc(nm(k, items[k]))}</div><div class="v">${usd(r.avg)}</div><div class="d">${ymd(r.d)}${manTag(r)} · 직전 대비 <b class="${r.chg > 0 ? "up" : r.chg < 0 ? "down" : ""}">${sgn(r.chg, 2)}%</b>${since != null ? ` · 집계 시작 대비 <b class="${since >= 0 ? "up" : "down"}">${sgn(since)}%</b>` : ""}</div></button>`;
     };
     const tiles = TILES.map(tile).join("");
 
@@ -229,34 +230,42 @@
 
     const pm = pr.length ? ago(pr, 30) : null, pName = pr.length ? nm(st.pick, items[st.pick]) : "";
     box.innerHTML = `<section class="card cp-card">
-      <div class="card-head wrap"><h2>반도체 가격 <span class="sub">메모리 현물가, 계약가 전망, CPU 가격 인상</span></h2></div>
-      <p class="ai-meta">갱신 ${esc(d.updated_at)} · 평일 12:40·16:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (지난 값 표시)</b>` : ""}</p>
+      <div class="card-head wrap"><h2>반도체 가격은 오르고 있나 <span class="sub">메모리 현물가, 계약가 전망, CPU 가격 인상</span></h2></div>
+      <p class="ai-meta">갱신 ${esc(d.updated_at)} · 평일 12:40·16:40 KST 자동 수집${bad.length ? ` · <b class="ai-bad">이번 수집 실패: ${bad.join(", ")} (이전 수치 표시)</b>` : ""}</p>
 
-      ${pr.length ? `<p class="ai-lead">${esc(pName)} 현물가는 <b>${usd(pr.at(-1).avg)}</b>${pm != null ? `로 한 달 전보다 <b class="${pm >= 0 ? "up" : "down"}">${sgn(pm)}%</b>입니다` : "입니다"}.${mc[0] ? ` 트렌드포스는 ${esc((mc[0].qtr || "").replace(/^20(\d\d)Q(\d)$/, "$1년 $2분기"))} ${esc(mc[0].product)} 계약가 상승률을 <b class="${mc[0].pct_hi < 0 ? "down" : "up"}">${mc[0].pct_lo === mc[0].pct_hi ? sgn(mc[0].pct_hi, 0) : `${sgn(mc[0].pct_lo, 0)}~${Math.abs(mc[0].pct_hi)}`}%</b>로 내다봅니다.` : ""}</p>` : ""}
-      <h3 class="ai-h3">메모리 현물가 <span class="sub">DRAMeXchange 공개 시세 · 칩·모듈 한 개 값(달러)</span></h3>
+      ${pr.length ? `<p class="ai-lead">${esc(pName)} 현물가는 <b>${usd(pr.at(-1).avg)}</b>${pm != null ? `로 한 달 전보다 <b class="${pm >= 0 ? "up" : "down"}">${Math.abs(pm).toFixed(1)}%</b> ${pm >= 0 ? "올랐습니다" : "내렸습니다"}` : "입니다"}.${mc[0] ? ` 트렌드포스가 전망한 ${esc((mc[0].qtr || "").replace(/^20(\d\d)Q(\d)$/, "$1년 $2분기"))} ${esc(mc[0].product)} 계약가 상승률은 전 분기 대비 <b class="${mc[0].pct_hi < 0 ? "down" : "up"}">${mc[0].pct_lo === mc[0].pct_hi ? sgn(mc[0].pct_hi, 0) : `${sgn(mc[0].pct_lo, 0)}~${Math.abs(mc[0].pct_hi)}`}%</b>입니다.` : ""}</p>` : ""}
+      <h3 class="ai-h3">메모리 현물가 <span class="sub">DRAMeXchange 공개 시세 · 칩·모듈 1개 가격(달러)</span></h3>
       <div class="tiles ai-tiles">${tiles}</div>
       <div class="cp-ctl"><div class="cp-tabs">${gtabs}</div><div class="cp-tabs">${rtabs}<button class="toggle" aria-pressed="${st.ma}" data-ma="1">20일 이동평균</button></div></div>
       <div class="cp-lgs">${lg}</div>
+      ${V.how("현물가는 시장에서 그때그때 거래되는 메모리 가격입니다. 선 끝에 적힌 숫자가 가장 최근 가격이고, 그래프 위 품목 이름을 누르면 선을 켜고 끌 수 있습니다.")}
       <div id="cpPrice"></div>
+      ${V.read("", "현물가는 삼성전자, SK하이닉스, 마이크론이 고객사에 파는 계약가보다 먼저 움직일 때가 많습니다. 계약가 전망이 올라가더라도 현물가가 이미 꺾였다면, 투자자들은 다음 분기 실적보다 그 이후의 가격 하락을 먼저 걱정할 수 있습니다.")}
       <h3 class="ai-h3">메모리 계약가 전망 <span class="sub">트렌드포스 발표 · 전 분기 대비 상승률</span></h3>
-      ${mcRows ? `<div class="cp-crows">${mcRows}</div>` : "<p class='none'>아직 읽어 온 발표가 없습니다.</p>"}
-      <p class="foot-note">삼성전자, SK하이닉스, 마이크론이 실제로 파는 값은 이 계약가를 따라갑니다. 트렌드포스가 새 분기 전망을 내면 구글 뉴스에서 자동으로 읽어 여기에 더합니다.</p>
+      ${mcRows ? `<div class="cp-crows" id="cpContract">${mcRows}</div>` : "<p class='none'>아직 수집된 발표가 없습니다.</p>"}
+      <p class="foot-note">삼성전자, SK하이닉스, 마이크론의 실제 판매 가격은 이 계약가를 따라갑니다. 트렌드포스가 새 분기 전망을 발표하면 구글 뉴스에서 자동으로 가져와 추가합니다.</p>
 
       <details class="ai-more" data-more="chips"${st.more ? " open" : ""}><summary>자세히 보기 · 품목별 표, CPU 가격 인상 타임라인, 자료 기준</summary><div class="ai-more-b">
-      <p class="cp-sub">품목 이름표를 누르면 그 선을 켜고 끌 수 있습니다. 오른쪽 꼬리표에 적힌 숫자가 마지막 값입니다. 시세가 바뀐 날에만 값이 달라져서 선이 계단 모양이 됩니다.${maxLen < 20 ? " 이동평균은 기록이 20일 이상 쌓인 품목부터 나옵니다." : ""}</p>
-      <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>분류</th><th>품목</th><th class="num">평균가</th><th class="num">직전 대비</th><th class="num">그날 범위</th><th>기준일</th><th class="num">기록</th></tr></thead><tbody>${tbl}</tbody></table></div>
-      <p class="foot-note">현물가는 대리점과 중개상이 그때그때 사고파는 값이라, 대형 고객이 분기마다 정하는 계약가보다 먼저 움직입니다. DRAMeXchange는 표마다 갱신 주기가 달라서 D램 칩은 매일, 모듈과 낸드는 대개 주 1회 바뀝니다. '수동' 표시가 붙은 값은 공개 첫 화면에 아직 없거나 공개 표에 없는 품목(RDIMM 64GB 등)을 출처를 확인해 직접 넣은 것입니다. 같은 날짜의 공개 값이 올라오면 그 값으로 바뀝니다. '판독' 표시는 그림 차트(BADONION RESEARCH)에서 눈금을 읽어 옮긴 근사값으로, 오차가 ±2~3% 안팎입니다. RDIMM 32GB의 2026년 9월 이전과 64GB 현물가·계약가 이력이 여기에 해당합니다.</p>
+      <p class="cp-sub">현물가 그래프는 시세가 바뀐 날에만 가격이 움직여 선이 계단 모양으로 그려집니다.${maxLen < 20 ? " 이동평균은 기록이 20일 이상 쌓인 품목부터 나옵니다." : ""}</p>
+      <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>분류</th><th>품목</th><th class="num">평균가</th><th class="num">직전 대비</th><th class="num">당일 범위</th><th>기준일</th><th class="num">기록 일수</th></tr></thead><tbody>${tbl}</tbody></table></div>
+      <p class="foot-note">현물가는 대리점과 중개상이 그때그때 사고파는 가격이라, 대형 고객사가 분기마다 정하는 계약가보다 먼저 움직입니다. DRAMeXchange는 표마다 갱신 주기가 달라 D램 칩은 매일, 모듈과 낸드는 대개 일주일에 한 번 바뀝니다.</p>
+      <p class="foot-note">공개 첫 화면에 아직 나오지 않았거나 공개 표에 없는 품목(RDIMM 64GB 등)은 출처를 확인해 직접 입력하고 '수동'으로 표시했습니다. 같은 날짜의 가격이 공개되면 그 가격으로 바뀝니다. '판독'은 차트 이미지(BADONION RESEARCH)의 눈금을 읽어 옮긴 근사값이라 ±2~3% 안팎의 오차가 있습니다. RDIMM 32GB의 2026년 9월 이전 가격과 64GB의 과거 현물가·계약가가 여기에 해당합니다.</p>
 
       <h3 class="ai-h3">CPU 가격 인상 타임라인 <span class="sub">인텔·AMD·퀄컴 인상 소식 · ${yr}년</span></h3>
-      <div class="chart-legend"><span><i class="cp-pill on"></i>실제로 올림</span><span><i class="cp-pill"></i>올릴 예정·보도</span><span>이름표에 마우스를 올리거나 누르면 기사 내용이 보입니다</span></div>
+      <div class="chart-legend"><span><i class="cp-pill on"></i>인상 실시</span><span><i class="cp-pill"></i>인상 예정·보도</span><span>각 표시에 마우스를 올리거나 누르면 기사 내용이 나옵니다</span></div>
       <div id="cpCpu"></div>
-      <p class="foot-note">CPU에는 D램처럼 매일 공개되는 시세가 없습니다. 인텔과 AMD가 값을 정해 고객사에 알리는 식이라, 가격 인상 기사로 흐름을 따라갑니다. 올해 확인된 인텔 인상은 실제로 올린 것만 세어도 <b>${nIntel}번</b>입니다. 이름표는 기사 날짜 자리에 붙고, 같은 회사 소식이 몰리면 아래로 쌓입니다.</p>
+      <p class="foot-note">CPU는 D램처럼 매일 공개되는 시세가 없습니다. 인텔과 AMD가 가격을 정해 고객사에 통보하기 때문에, 가격 인상 기사를 모아 흐름을 파악합니다. 인텔은 올해 확인된 것만 <b>${nIntel}번</b> 가격을 올렸습니다. 그래프에는 기사 날짜에 맞춰 표시했고, 같은 회사 소식이 비슷한 시기에 몰리면 아래로 쌓았습니다.</p>
       <div class="ai-tw"><table class="ai-rep cp-tbl"><thead><tr><th>날짜</th><th>회사</th><th>구분</th><th class="num">인상률</th><th>상태</th><th>내용</th><th>출처</th></tr></thead><tbody>${cpuRows}</tbody></table></div>
-      <p class="foot-note">자동으로 고르는 기사는 제목에 회사, 'price·hike', 인상률(%)이 함께 들어 있어야 합니다. 그중에서도 같은 숫자를 두 곳 이상이 썼거나 주요 매체 한 곳이 쓴 것만 받습니다. 제목에 숫자가 없던 큰 사건은 출처를 확인해 직접 넣었습니다. 자료: <a href="https://www.dramexchange.com/" target="_blank" rel="noopener">DRAMeXchange</a>, <a href="https://www.trendforce.com/news/" target="_blank" rel="noopener">TrendForce</a>, 구글 뉴스.</p>
+      <p class="foot-note">기사는 제목에 회사 이름과 'price·hike', 인상률(%)이 모두 들어 있는 것만 자동으로 가져옵니다. 그중에서도 같은 숫자를 두 곳 이상이 보도했거나 주요 매체가 보도한 기사만 남깁니다. 제목에 숫자가 없는 큰 사건은 출처를 확인해 직접 추가했습니다. 자료: <a href="https://www.dramexchange.com/" target="_blank" rel="noopener">DRAMeXchange</a>, <a href="https://www.trendforce.com/news/" target="_blank" rel="noopener">TrendForce</a>, 구글 뉴스.</p>
       </div></details>
     </section>`;
     $("#cpPrice").innerHTML = memChart(series, W($("#cpPrice")));
     $("#cpCpu").innerHTML = cpuChart(cpu, W($("#cpCpu")));
+    // 자료 기준일: 화면에 켜 둔 품목의 마지막 시세 날짜(품목마다 다르면 범위로)
+    const dd = series.filter((x) => x.on && x.rows.length).map((x) => x.rows.at(-1).d).sort();
+    if (dd.length) V.asof("cpPrice", dd[0] === dd.at(-1) ? V.day(dd[0]) : `${V.day(dd[0])}~${V.day(dd.at(-1)).slice(5)} (품목마다 다름)`, d.updated_at, "DRAMeXchange");
+    if (mc.length) V.asof("cpContract", `${V.day(mc.map((x) => x.date).sort().at(-1))} 발표`, d.updated_at, "트렌드포스");
+    if (cpu.length) V.asof("cpCpu", `${V.day(cpu.map((x) => x.date).sort().at(-1))} 기사`, d.updated_at, "구글 뉴스");
     box.querySelector('[data-more="chips"]')?.addEventListener("toggle", (e) => { if (e.target.open === !!st.more) return; st.more = e.target.open; render(); });
     box.querySelectorAll("[data-pick]").forEach((el) => el.addEventListener("click", () => { st.pick = el.dataset.pick; st.grp = st.pick.split("/")[0]; st.off.delete(st.pick); render(); }));
     box.querySelectorAll("[data-grp]").forEach((el) => el.addEventListener("click", () => { st.grp = el.dataset.grp; render(); }));

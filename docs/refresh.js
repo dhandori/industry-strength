@@ -97,9 +97,9 @@
     if (pending) {
       if (mine && mine.status === "completed") {
         save(null);
-        if (mine.conclusion === "success") { await readStatus(); onDone(); flash("갱신을 마치고 새 데이터를 불러왔습니다", "ok"); }
-        else flash("갱신에 실패했습니다. 실행 기록에서 이유를 볼 수 있습니다", "bad", mine.html_url);
-      } else if (Date.now() - pending.at > MAX_WAIT) { save(null); flash("실행을 확인하지 못했습니다. 실행 기록을 열어 확인해 주십시오", "bad", WF_URL); }
+        if (mine.conclusion === "success") { await readStatus(); onDone(); flash("갱신이 끝나 새 데이터를 불러왔습니다", "ok"); }
+        else flash("갱신에 실패했습니다. 실행 기록에서 원인을 확인할 수 있습니다", "bad", mine.html_url);
+      } else if (Date.now() - pending.at > MAX_WAIT) { save(null); flash("갱신이 시작됐는지 확인하지 못했습니다. 실행 기록에서 확인해 주십시오", "bad", WF_URL); }
       else { paint(mine ? { text: `수집 중 · ${mins(Date.parse(mine.created_at))}분째 (보통 1~2분)`, cls: "busy", url: mine.html_url } : { text: "GitHub 창에서 ‘Run workflow’를 눌러 주십시오. 시작되면 진행 상황을 여기에 보여 드립니다", cls: "busy", url: WF_URL }); pollT = setTimeout(follow, 20000); }
       return;
     }
@@ -124,13 +124,13 @@
         <span class="rb-badge ${!st ? "" : st.ok === false ? "bad" : stale ? "warn" : "ok"}">${!st ? "확인 중" : st.ok === false ? "지난 수집 실패" : stale ? `${exp} 장 데이터 없음` : "최신"}</span></span>
       ${off ? `<span class="rb-item"><span class="rb-badge holiday">${offText}</span></span>` : ""}
       <span class="rb-item"><b>마지막 갱신</b> ${status?.updated_at?.replace(" KST", "") || "–"}</span>
-      ${next ? `<span class="rb-item"><b>다음 자동</b> ${next.label} (${next.who})</span>` : ""}
+      ${next ? `<span class="rb-item"><b>다음 자동 갱신</b> ${next.label} (${next.who})</span>` : ""}
       ${live ? `<span class="rb-live ${live.cls}">${live.url ? `<a href="${live.url}" target="_blank" rel="noopener noreferrer">${live.text}</a>` : live.text}</span>` : ""}
       <span class="rb-actions">
         <button type="button" class="toggle rb-run${stale && !pending ? " primary" : ""}" id="runNow"${pending ? " disabled" : ""}>${pending ? "갱신 확인 중…" : "지금 갱신"}</button>
         <a class="rb-log" href="${WF_URL}" target="_blank" rel="noopener noreferrer">실행 기록</a>
       </span>
-      ${stale && !live ? `<span class="rb-hint">${cal ? "휴장일을 빼고 따져도 자료가 늦습니다. ‘지금 갱신’을 눌러 주십시오." : "오늘이 휴장일이면 정상입니다. 아니라면 ‘지금 갱신’을 눌러 주십시오."}</span>` : ""}`;
+      ${stale && !live ? `<span class="rb-hint">${cal ? "휴장일을 감안해도 자료가 늦게 들어오고 있습니다. ‘지금 갱신’을 눌러 주십시오." : "오늘이 휴장일이면 정상입니다. 휴장일이 아니라면 ‘지금 갱신’을 눌러 주십시오."}</span>` : ""}`;
     const btn = $("#runNow");
     if (btn) btn.onclick = () => {
       window.open(WF_URL, "_blank", "noopener");

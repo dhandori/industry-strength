@@ -30,25 +30,25 @@
   // 추세는 비율과 50·200일선의 순서로, 극단은 RSI·Z점수로 판단한다. 같은 규칙을 카드와 큰 차트가 함께 쓴다.
   function verdict(p) {
     const t = p.trend?.[1];
-    const head = t === "up" ? `${p.a_name} 쪽이 더 강한 흐름` : t === "down" ? `${p.b_name} 쪽이 더 강한 흐름` : "뚜렷한 우위 없이 엇갈리는 중";
+    const head = t === "up" ? `${p.a_name} 우위` : t === "down" ? `${p.b_name} 우위` : "아직 뚜렷한 우위 없음";
     const ext = [];
-    if (p.rsi != null && p.rsi <= 30) ext.push(`${p.a_name} 쪽이 단기로 너무 빨리 밀림`);
-    else if (p.rsi != null && p.rsi >= 70) ext.push(`${p.a_name} 쪽이 단기로 너무 빨리 앞서감`);
+    if (p.rsi != null && p.rsi <= 30) ext.push(`${p.a_name} 단기 과매도`);
+    else if (p.rsi != null && p.rsi >= 70) ext.push(`${p.a_name} 단기 과매수`);
     if (p.z != null && Math.abs(p.z) >= 2) ext.push("평소 범위를 벗어남");
     return { head, ext: ext.join(" · "), tone: t || "flat" };
   }
   function readings(p) {
     const out = [];
     const t = p.trend?.[1];
-    out.push(t === "up" ? `<b>추세</b> 비율이 50일선과 200일선 위에 차례로 놓여 있어 <b>${esc(p.a_name)}</b> 우위가 이어지고 있습니다. 뜻: ${esc(p.up)}.`
-      : t === "down" ? `<b>추세</b> 비율이 50일선과 200일선 아래에 차례로 놓여 있어 <b>${esc(p.b_name)}</b> 우위가 이어지고 있습니다. 뜻: ${esc(p.down)}.`
-      : `<b>추세</b> 비율이 지금 200일선 ${p.above200 ? "위" : "아래"}에 있지만 50일선, 200일선과의 순서가 가지런하지 않아서 아직 어느 쪽도 우위가 굳지 않았습니다.`);
-    if (p.rsi != null) out.push(p.rsi <= 30 ? `<b>RSI ${p.rsi}</b> 30 이하입니다. 최근 2~3주 동안 ${esc(p.a_name)} 쪽이 너무 빨리 밀렸는데, 이럴 때는 짧은 되돌림이 자주 나오지만 추세가 강하면 더 내려가기도 합니다.`
-      : p.rsi >= 70 ? `<b>RSI ${p.rsi}</b> 70 이상입니다. 최근 2~3주 동안 ${esc(p.a_name)} 쪽이 너무 빨리 앞서갔는데, 이럴 때 비율은 대개 쉬어 가지만 추세 초입에는 더 오르기도 합니다.`
-      : `<b>RSI ${p.rsi}</b> 30~70 사이라 단기 과열도 침체도 아닙니다.`);
-    if (p.z != null) out.push(Math.abs(p.z) >= 2 ? `<b>Z점수 ${sgn(p.z, 2, "")}</b> 비율이 최근 60일 평균보다 표준편차 ${Math.abs(p.z).toFixed(1)}개만큼 ${p.z < 0 ? "아래" : "위"}에 있습니다. 평소 범위를 벗어날 만큼 드물게 멀어졌으니, 평균 쪽으로 되돌아오는지 지켜볼 만합니다.`
+    out.push(t === "up" ? `<b>추세</b> 비율이 50일선 위에, 50일선이 200일선 위에 있어 <b>${esc(p.a_name)}</b> 우위가 이어지고 있습니다. ${esc(p.up)}.`
+      : t === "down" ? `<b>추세</b> 비율이 50일선 아래에, 50일선이 200일선 아래에 있어 <b>${esc(p.b_name)}</b> 우위가 이어지고 있습니다. ${esc(p.down)}.`
+      : `<b>추세</b> 비율은 지금 200일선 ${p.above200 ? "위" : "아래"}에 있지만 50일선까지 보면 정배열도 역배열도 아닙니다. 아직 둘 중 무엇이 앞선다고 말하기 어렵습니다.`);
+    if (p.rsi != null) out.push(p.rsi <= 30 ? `<b>RSI ${p.rsi}</b> 30 이하로 과매도 구간입니다. 최근 2~3주 사이 ${esc(p.a_name)} 약세가 너무 가팔랐습니다. 이럴 때는 짧은 되돌림이 자주 나오지만, 추세가 강하면 더 내려가기도 합니다.`
+      : p.rsi >= 70 ? `<b>RSI ${p.rsi}</b> 70 이상으로 과매수 구간입니다. 최근 2~3주 사이 ${esc(p.a_name)} 강세가 너무 가팔랐습니다. 이럴 때는 비율이 대개 쉬어 가지만, 추세 초입이라면 더 오르기도 합니다.`
+      : `<b>RSI ${p.rsi}</b> 30~70 사이라 과매수도 과매도도 아닙니다.`);
+    if (p.z != null) out.push(Math.abs(p.z) >= 2 ? `<b>Z점수 ${sgn(p.z, 2, "")}</b> 비율이 최근 60일 평균보다 표준편차의 ${Math.abs(p.z).toFixed(1)}배만큼 ${p.z < 0 ? "낮습니다" : "높습니다"}. 평소 범위를 크게 벗어난 드문 경우라 평균으로 되돌아오는지 지켜봐야 합니다.`
       : `<b>Z점수 ${sgn(p.z, 2, "")}</b> 평소 범위(±2) 안에 있습니다.`);
-    if (p.pos52 != null) out.push(`<b>1년 범위</b> 1년 최저를 0%, 최고를 100%로 놓으면 비율은 <b>${Math.round(p.pos52)}%</b> 위치에 있고, 1년 최고 비율보다 ${Math.abs(p.dist_hi ?? 0).toFixed(1)}% 아래입니다.`);
+    if (p.pos52 != null) out.push(`<b>1년 범위</b> 1년 최저를 0%, 최고를 100%로 놓으면 지금 비율은 <b>${Math.round(p.pos52)}%</b> 위치이고, 1년 최고보다 ${Math.abs(p.dist_hi ?? 0).toFixed(1)}% 낮습니다.`);
     return out;
   }
 
@@ -106,7 +106,7 @@
     add(el, "rect", { x: L, y: ry(100), width: pw, height: ry(70) - ry(100), class: "pr-rsi-hot" });
     add(el, "rect", { x: L, y: ry(30), width: pw, height: ry(0) - ry(30), class: "pr-rsi-cold" });
     for (const v of [30, 50, 70]) { add(el, "line", { x1: L, x2: L + pw, y1: ry(v), y2: ry(v), class: v === 50 ? "pr-gl" : "pr-rsi-lv" }); add(el, "text", { x: W - Rp + 6, y: ry(v) + 4, class: "pr-axis" }, v); }
-    add(el, "text", { x: L + 2, y: ry0 - 7, class: "pr-axis strong" }, `비율 RSI(14) ${RSI.at(-1) ?? "–"} · 70 위 과열 / 30 아래 침체`);
+    add(el, "text", { x: L + 2, y: ry0 - 7, class: "pr-axis strong" }, `비율 RSI(14) ${RSI.at(-1) ?? "–"} · 70 위 과매수 / 30 아래 과매도`);
     add(el, "polyline", { points: pts(RSI, x, ry), class: "pr-rsi" });
     // 날짜 축
     const ticks = narrow ? 3 : 6;
@@ -134,7 +134,7 @@
   const chip = ([t, c]) => `<span class="pr-chip ${c}">${esc(t)}</span>`;
   function card(p) {
     const name = `${esc(tk(p.a))} / ${esc(tk(p.b))}`;
-    if (!p.series) return `<div class="pr-card off"><div class="pr-h"><b>${name}</b></div><p class="pr-desc">${esc(p.desc)}</p><p class="pr-none">자료를 받지 못했습니다. 다음 갱신 때 다시 받아 봅니다.</p></div>`;
+    if (!p.series) return `<div class="pr-card off"><div class="pr-h"><b>${name}</b></div><p class="pr-desc">${esc(p.desc)}</p><p class="pr-none">자료를 받지 못했습니다. 다음 갱신 때 다시 시도합니다.</p></div>`;
     const v = verdict(p);
     const rsiTone = p.rsi == null ? "" : p.rsi <= 30 ? "down" : p.rsi >= 70 ? "up" : "";
     const zTone = p.z == null ? "" : p.z <= -2 ? "down" : p.z >= 2 ? "up" : "";
@@ -158,7 +158,7 @@
     d.innerHTML = `<div class="pr-dhead"><div><b>${esc(tk(p.a))} ÷ ${esc(tk(p.b))}</b> <span class="pr-names">${p.basis_date} 종가 · 비율 ${fmtR(p.ratio)}</span><div class="pr-legs">${legs}</div></div>
       <div class="seg small pr-days"><button data-d="130" aria-pressed="${st.days === 130}">6개월</button><button data-d="260" aria-pressed="${st.days === 260}">1년</button></div></div>
       <div class="pr-mean"><div class="up"><b>↑ 비율이 오르면</b>${esc(p.up)}</div><div class="down"><b>↓ 비율이 내리면</b>${esc(p.down)}</div></div>
-      <div class="pr-read"><b>지금 읽기</b><ul>${readings(p).map((t) => `<li>${t}</li>`).join("")}</ul></div>
+      <div class="pr-read"><b>지금 상태</b><ul>${readings(p).map((t) => `<li>${t}</li>`).join("")}</ul></div>
       <div class="pr-legend"><span><i class="k-ratio"></i>비율</span><span><i class="k-m20"></i>20일선</span><span><i class="k-m50"></i>50일선</span><span><i class="k-m200"></i>200일선</span><span><i class="k-hl"></i>52주 고·저</span></div>`;
     d.append(bigChart(p));
     d.insertAdjacentHTML("beforeend", `<p class="pr-chg">비율 변화: 5일 <b class="ret ${cls(p.chg5)}">${sgn(p.chg5)}</b> · 20일 <b class="ret ${cls(p.chg20)}">${sgn(p.chg20)}</b> · 60일 <b class="ret ${cls(p.chg60)}">${sgn(p.chg60)}</b></p>`);
@@ -195,17 +195,17 @@
     const box = $("#pairsBody");
     // 오늘 눈여겨볼 페어: 신호가 있는 페어를 먼저, 극단(Z·RSI)이 큰 순
     const hot = all.filter((p) => (p.flags || []).length).sort((a, b) => Math.abs(b.z ?? 0) - Math.abs(a.z ?? 0));
-    const sum = `<section class="card pr-today"><div class="card-head"><h2>오늘 눈여겨볼 페어 <span class="sub">신호가 켜진 ${hot.length}개 · 누르면 큰 차트</span></h2></div>
+    const sum = `<section class="card pr-today"><div class="card-head"><h2>오늘 눈여겨볼 페어 <span class="sub">신호가 나온 페어 ${hot.length}개 · 누르면 큰 차트</span></h2></div>
       ${hot.length ? `<div class="pr-hot">${hot.map((p) => `<button class="pr-hotrow t-${verdict(p).tone}" type="button" data-id="${p.id}"><b>${esc(tk(p.a))} / ${esc(tk(p.b))}</b><span class="pr-hotv">${esc(verdict(p).head)}</span><span class="pr-hotc">${p.flags.map(chip).join("")}</span></button>`).join("")}</div>`
-        : `<p class="pr-none">오늘은 추세 전환·과열·침체 신호가 켜진 페어가 없습니다.</p>`}</section>`;
+        : `<p class="pr-none">오늘은 추세 전환, 과매수, 과매도 신호가 나온 페어가 없습니다.</p>`}</section>`;
     box.innerHTML = sum + `<details class="card pr-help"><summary>이 탭 보는 법 <span class="sub">비율 · 추세 · RSI · Z점수 · 활용 예</span></summary>
       <div class="pr-help-grid">
-        <div><h3>비율 읽기</h3><p><b>비율 = A ÷ B</b>입니다. 두 종목이 같이 떨어져도 A가 덜 떨어지면 비율은 오릅니다. 그래서 <b>시장 방향과 상관없이 누가 더 센지</b>만 보여 줍니다. 차트 왼쪽 위·아래에 있는 ↑·↓ 표시를 보면 각각 어느 쪽이 강세인지 알 수 있습니다.</p></div>
-        <div><h3>추세 (가장 먼저 볼 것)</h3><p>비율이 <b>50일선과 200일선 위</b>에 차례로 있으면 A 우위가 굳은 것이고, <b>아래</b>에 있으면 B 우위입니다. 비율이 <b>200일선을 뚫거나 깨는 순간</b>을 상대 흐름이 바뀌는 첫 신호로 많이 봅니다.</p></div>
-        <div><h3>RSI (단기 과열·침체)</h3><p>최근 14거래일 동안 비율이 얼마나 한쪽으로 쏠렸는지를 잽니다. <b>70 위</b>면 A가 너무 빨리 앞서간 것이고, <b>30 아래</b>면 너무 빨리 밀린 것입니다. 이런 자리에서는 되돌림이 자주 나오지만, 추세가 강할 때는 극단이 오래가기도 합니다.</p></div>
-        <div><h3>Z점수 (평소 범위)</h3><p>비율이 최근 60일 평균에서 표준편차 몇 개만큼 떨어져 있는지 나타냅니다. 보통은 <b>±2 안</b>에서 움직이고, 이를 넘으면 드문 자리라 평균으로 돌아올지 살펴볼 만합니다. 페어 트레이딩에서 진입·청산 기준으로 많이 씁니다.</p></div>
-        <div><h3>활용 예</h3><p>SMH/IGV가 200일선 아래로 내려가고 RSI가 30 아래라면 "소프트웨어 쪽으로 돈이 옮겨 가는 중인데, 단기로는 반도체가 너무 많이 밀렸다"고 읽습니다. 추세를 따를지 되돌림을 노릴지는 <b>추세(50·200일선)를 먼저</b> 보고 정합니다.</p></div>
-        <div><h3>주의</h3><p class="pr-warn">이 탭은 상대강도를 보여 줄 뿐이고, 매매 신호를 내지는 않습니다. 실제로 페어 트레이딩을 하려면 헤지 비율(얼마씩 사고팔지)과, 두 가격이 벌어졌다가 다시 붙는 성질이 있는지도 확인해야 합니다. 종가끼리 나눈 선이라 캔들은 그리지 않습니다.</p></div>
+        <div><h3>비율 읽기</h3><p>A 가격을 B 가격으로 나눈 비율(<b>A ÷ B</b>)을 씁니다. 두 종목이 같이 떨어져도 A가 덜 떨어지면 비율은 오르기 때문에, <b>시장 방향과 상관없이 둘 중 무엇이 더 강한지</b> 알 수 있습니다. 비율이 오르고 내릴 때 각각 무엇이 강세인지는 차트 왼쪽 위와 아래에 ↑·↓로 적어 뒀습니다.</p></div>
+        <div><h3>추세 (가장 먼저 볼 것)</h3><p>비율이 <b>50일선 위에, 50일선이 200일선 위에</b> 있으면 A 우위로 보고, 순서가 <b>반대</b>면 B 우위로 봅니다. 비율이 <b>200일선을 뚫거나 깨면</b> 둘의 우위가 바뀌는 첫 신호로 보는 경우가 많습니다.</p></div>
+        <div><h3>RSI (단기 과매수·과매도)</h3><p>최근 14거래일 동안 비율이 얼마나 한 방향으로 쏠렸는지 봅니다. <b>70을 넘으면</b> A가 단기간에 너무 앞서 나갔고, <b>30을 밑돌면</b> 너무 급하게 밀렸다고 봅니다. 이럴 때는 되돌림이 자주 나오지만, 추세가 강하면 그 상태가 오래가기도 합니다.</p></div>
+        <div><h3>Z점수 (평소 범위)</h3><p>비율이 최근 60일 평균에서 표준편차의 몇 배만큼 벗어나 있는지 계산합니다. 보통은 <b>±2 안</b>에서 움직이고 이 범위를 넘는 일은 드물어서, 그럴 때는 평균으로 돌아오는지 살펴봅니다. 페어 트레이딩에서 진입·청산 기준으로 많이 씁니다.</p></div>
+        <div><h3>활용 예</h3><p>SMH/IGV가 200일선 아래로 내려가고 RSI도 30을 밑돈다면, 반도체에서 소프트웨어로 자금이 옮겨 가고 있지만 단기로는 반도체가 너무 많이 밀렸다고 봅니다. 추세를 따라갈지 되돌림을 노릴지는 <b>추세(50·200일선)부터</b> 확인하고 정합니다.</p></div>
+        <div><h3>주의</h3><p class="pr-warn">이 탭은 상대강도만 보여 드리며 매매 신호는 내지 않습니다. 실제로 페어 트레이딩을 하려면 헤지 비율(각각 얼마씩 사고팔지)을 정하고, 두 가격이 벌어졌다가 다시 좁혀지는 관계인지도 확인해야 합니다. 종가끼리 나눠 그린 선이라 캔들은 없습니다.</p></div>
       </div></details>`;
     for (const g of d.groups) {
       const sec = document.createElement("section"); sec.className = "card pr-group";

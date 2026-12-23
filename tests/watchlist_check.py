@@ -28,6 +28,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from watchlist_fetch import pack  # noqa: E402
+from watchlist_signals import signals as py_signals  # noqa: E402
 SHOTS = ROOT / "test-results"
 
 
@@ -260,6 +261,11 @@ def check_signals(b, url, label, w, h):
         extra = [t for t in badges(y) if any(k in t for k in ("새로", "돌파", "포켓 피봇", "이탈"))]
         if extra:
             problems.append(f"{label} 신호: {y} 에 나오면 안 되는 딱지 {extra}")
+    # 텔레그램 재료(scripts/watchlist_signals.py)가 화면과 같은 신호를 내는지. 날짜가 뒤처진 OLDD 는 부르는 쪽에서 뺀다
+    js = pg.evaluate("Object.fromEntries(TAB.sections[0].items.map(it => [it.y, it.m.sg]))")
+    for it, _ in SIG_ITEMS:
+        if it["y"] != "OLDD" and sorted(js[it["y"]]) != sorted(py_signals(it)):
+            problems.append(f"{label} 신호: {it['y']} 화면 {js[it['y']]} 과 파이썬 {py_signals(it)} 이 다름")
     # 숫자 줄: 하루 변동폭·10일 저점·50일선·거래대금(달러), 10% 넘게 먼 저점은 주황
     want, far = expect_numbers(SIG_ITEMS[0][0])
     got = pg.evaluate("[...document.querySelectorAll('.card[data-y=UPCO] .kv span')].map(s => s.textContent)")
@@ -650,7 +656,7 @@ def main():
                 pg.evaluate("setHidden(false)")
                 pg.click("#fbtn")
                 pg.locator("#panel .wrap button", has_text="정배열").first.click()
-                if "EMA20" not in pg.inner_text("#panel .defs"):
+                if "20일선은 50일선 위에" not in pg.inner_text("#panel .defs"):
                     problems.append(f"{label} 정배열 정의가 안 보임")
                 pg.click("#panel .foot button >> nth=0")
                 pg.click("#panel .foot .go")

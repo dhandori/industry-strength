@@ -1,7 +1,7 @@
 /* AI 시장 탭 (2026-10-26 추가) — 다른 탭과 섞이지 않게 ai- 접두어만 쓴다. */
-:root { --ai-a: #d2691e; --ai-o: #7048c4; --ai-open: #0f9488; --ai-closed: #4f5fd1; --ai-other: #a8a69f; --ai-tok: #4ba3e3; --ai-cost: #d99a00; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ai-a: #f0904a; --ai-o: #a383f0; --ai-open: #2cc2b3; --ai-closed: #7f8cf0; --ai-other: #6f6d67; --ai-tok: #6cb8f0; --ai-cost: #f2bb35; } }
-:root[data-theme="dark"] { --ai-a: #f0904a; --ai-o: #a383f0; --ai-open: #2cc2b3; --ai-closed: #7f8cf0; --ai-other: #6f6d67; --ai-tok: #6cb8f0; --ai-cost: #f2bb35; }
+:root { --ai-a: #d2691e; --ai-o: #7048c4; --ai-g: #1c8fc4; --ai-x: #a3195b; --ai-d: #7a8b00; --ai-open: #0f9488; --ai-closed: #4f5fd1; --ai-other: #a8a69f; --ai-tok: #4ba3e3; --ai-cost: #d99a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ai-a: #e07b35; --ai-o: #8b66e8; --ai-g: #2f9fd0; --ai-x: #e0557f; --ai-d: #7f9a2a; --ai-open: #2cc2b3; --ai-closed: #7f8cf0; --ai-other: #6f6d67; --ai-tok: #6cb8f0; --ai-cost: #f2bb35; } }
+:root[data-theme="dark"] { --ai-a: #e07b35; --ai-o: #8b66e8; --ai-g: #2f9fd0; --ai-x: #e0557f; --ai-d: #7f9a2a; --ai-open: #2cc2b3; --ai-closed: #7f8cf0; --ai-other: #6f6d67; --ai-tok: #6cb8f0; --ai-cost: #f2bb35; }
 
 body.v-ai #meta { display: none; }
 .ai-meta { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -179,12 +179,9 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
    2026-11-18: 탭 안내(ui.js TAB_GUIDE)의 묶음과 맞춤. ① 분기 실적·런레이트 → ② 인프라·반도체 → ③ 지출 점유율·오픈웨이트·순위 → ④ 출처·용어.
    세 그릇(#aiBody=ai.js, #infraBody=infra.js, #chipBody=chips.js)을 main 격자에서 order 로 섞는다 */
 #aiBody { display: contents; }
-#aiMeta { order: 0; } #aiBody > .ai-o-q { order: 1; } #aiBody > .ai-tiles { order: 2; } #aiBody > .ai-o-rev { order: 3; } #aiBody > .ai-o-file { order: 3; }
-#infraBody { order: 4; margin-top: 0 !important; } #chipBody { order: 5; margin-top: 0 !important; }
-#aiBody > .ai-o-wal { order: 6; } #aiBody > .ai-o-oc { order: 7; } #aiBody > .ai-o-rank { order: 8; } #aiBody > .ai-src { order: 9; } #aiBody > :not([class*="ai-o-"]):not(.ai-tiles):not(.ai-src):not(.ai-board):not(.grp-band) { order: 8; }
-#aiBody > .ai-board { order: 0; }
-/* 기업 토큰 지출 (Ramp AI Index, 2026-12-04): 지출 점유율(OpenRouter) 카드 바로 뒤 */
-#aiBody > .ai-o-ramp { order: 6; }
+#aiMeta { order: 0; } #aiBody > .ai-board { order: 0; } #aiBody > .ai-o-rev { order: 1; } #aiBody > .ai-o-q { order: 2; }
+#aiBody > .ai-o-ramp { order: 3; } #aiBody > .ai-o-tok { order: 4; } #aiBody > .ai-o-wal { order: 5; } #aiBody > .ai-o-oc { order: 6; } #aiBody > .ai-o-rank { order: 7; }
+#infraBody { order: 8; margin-top: 0 !important; } #chipBody { order: 9; margin-top: 0 !important; } #aiBody > .ai-src { order: 10; }
 .ai-o-ramp .ai-slope-bar { gap: 8px; flex-wrap: wrap; }
 .ai-mrow.ai-rm { grid-template-columns: 22px minmax(110px, 1.2fr) 52px minmax(50px, 1.4fr) minmax(120px, 1.2fr); }
 .ai-rmd { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -228,7 +225,7 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .ai-gl dl { margin-top: 0; }
 .ai-gl dd { line-height: 1.6; }
 @media (max-width: 760px) { .ai-gl { grid-template-columns: 1fr; } }
-#aiGloss { order: 10; margin-top: 0 !important; }
+#aiGloss { order: 11; margin-top: 0 !important; }
 #aiGloss > section { scroll-margin-top: calc(var(--hdr-h, 120px) + 10px); }
 /* 2026-11-17 중복 정리: 맨 위 타일 3개(런레이트 두 회사 + 합계 성장 속도) */
 #aiBody > .ai-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -281,3 +278,67 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .gp-tbl td, .gp-tbl th { white-space: normal; }
 .gp-tbl td small { font-size: 11.5px; line-height: 1.35; display: inline-block; }
 @media (max-width: 520px) { .gp-tbl td, .gp-tbl th { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } }
+
+/* 공통 그래프(aiviz.js, 2026-12-22): 보는 법 → 그래프와 숫자 → 지금·의미 */
+.av-how { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.av-how b { margin-right: 7px; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); font-size: 12px; color: var(--ink-2); }
+.ai-warn + .av-how { margin-top: 12px; }
+.av-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.av-asof { display: flex; flex-wrap: wrap; gap: 1px 8px; margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.av-asof b { font-weight: 700; color: var(--ink-2); }
+.ck-q small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.av-read { display: grid; gap: 7px; margin: 12px 0 0; padding: 11px 13px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.65; }
+.av-read p { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; }
+.av-in { font-size: 12px; font-weight: 700; fill: #fff; }
+.av-tot { font-size: 12px; font-weight: 700; fill: var(--ink-2); } .av-tot.last { fill: var(--ink); font-size: 13px; }
+.av-now { fill: var(--ink); font-weight: 700; }
+.av-rl { font-size: 12.5px; fill: var(--ink-2); } .av-rl.b { font-weight: 700; fill: var(--ink); }
+.av-n { font-size: 12.5px; fill: var(--ink); font-variant-numeric: tabular-nums; } .av-n.b { font-weight: 700; } .av-n.est { fill: var(--muted); font-weight: 400; }
+.av-ps { display: grid; gap: 8px; }
+.av-p { min-width: 0; padding: 10px 11px 9px; border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+.av-p[data-aco] { cursor: pointer; }
+.av-ph { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.av-ph i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+.av-pv { margin: 1px 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.av-p small { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-2); }
+.ck { display: grid; }
+.ck-r { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 11px 4px; border-top: 1px solid var(--line); }
+.ck-r:hover { background: var(--surface-2); } .ck-r:focus-visible { outline: 2px solid var(--accent); }
+.ck-q { font-size: 14px; font-weight: 700; }
+.ck-m > b { font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin-right: 9px; } .ck-m > span { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+@media (max-width: 560px) { .ck-r { grid-template-columns: minmax(0, 1fr) auto; } .ck-m { grid-column: 1 / -1; grid-row: 2; } }
+
+/* 빅테크 설비투자 컨센서스 카드(2026-12-22, infra.js consCard): 가이던스 칸은 줄바꿈해서 표가 옆으로 길어지지 않게 */
+.cs-card .cs-g { white-space: normal; min-width: 220px; font-size: 13px; line-height: 1.5; }
+.cs-card tfoot th { border-top: 2px solid var(--ink-2); text-align: left; }
+.cs-card tfoot th.num { text-align: right; }
+.cs-v { margin: 4px 0 8px; padding-left: 20px; line-height: 1.6; font-size: 14px; }
+@media (max-width: 640px) {
+  .cs-card table, .cs-card tbody, .cs-card tfoot { display: block; }
+  .cs-card thead th:last-child { display: none; }
+  .cs-card tbody tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+  .cs-card tbody td.cs-g { grid-column: 1 / -1; min-width: 0; padding-top: 2px; }
+  .cs-card thead { display: block; } .cs-card thead tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
+  .cs-card tfoot tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr .6fr; }
+}
+.vl-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 6px 0 4px; }
+.vl-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.cs-sl { font-size: 14px; line-height: 1.6; margin: 4px 0 8px; }
+.cs-sig td:first-child { white-space: nowrap; font-weight: 600; }
+.cs-sig .cs-s { white-space: nowrap; text-align: center; }
+.cs-sig .cs-s.warn b { color: #b7791f; }
+@media (max-width: 640px) {
+  .cs-sig, .cs-sig tbody { display: block; } .cs-sig thead { display: none; }
+  .cs-sig tbody tr { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; border-bottom: 1px solid var(--line, #e5e5e5); }
+  .cs-sig td.cs-g { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .cs-card thead th.cs-y2 { display: none; }
+  .cs-card td.cs-y2, .cs-card tfoot th.cs-y2 { grid-column: 1 / -1; text-align: left; }
+  .cs-card td.cs-y2::before, .cs-card tfoot th.cs-y2::before { content: attr(data-l) " "; color: var(--muted); font-size: 13px; }
+}
+/* 소비자 AI 구독 지출 (PNC) */
+.ca-v { font-size: 12px; fill: #fff; font-weight: 600; pointer-events: none; }
+.ca-cap { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+.ca-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.ca-bar span { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; }

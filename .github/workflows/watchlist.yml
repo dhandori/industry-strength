@@ -26,6 +26,7 @@ on:
       - "config/watchlist_tags.json"
       - "config/watchlist_wake.txt"
       - "scripts/watchlist_fetch.py"
+      - "scripts/watchlist_signals.py"
       - ".github/workflows/watchlist.yml"
 
 permissions:

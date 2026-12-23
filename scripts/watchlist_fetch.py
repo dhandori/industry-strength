@@ -51,7 +51,8 @@ def fetch_raw(sym, session):
 #    다음 회차에 FRED 값이 올라오면 그 날은 FRED 값으로 바뀐다.
 #  - 한국·일본 장단기 금리차(10년 − 2년)는 네이버 채권 시세 두 줄을 같은 날짜끼리 빼서 만든다.
 # 종가만 있는 자료라 봉은 '전날 종가 → 오늘 종가'로 그린다(시가 = 전날 종가, 고가·저가 = 둘 중 큰 값·작은 값).
-FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
+# 2026-12-19부터 fredgraph.csv 가 아카마이 차단(403)으로 막혀, 같은 연준의 ALFRED CSV(버전 지정 없으면 FRED 최신값과 같다)로 받는다.
+FRED_CSV = "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id={}&cosd={}"
 NAVER_BOND = "https://api.stock.naver.com/marketindex/bond/{}/prices?page={}&pageSize=60"
 ALT_DAYS = 760     # 야후 range=2y 와 비슷하게(EMA200 이 1년 차트 첫날부터 자리 잡게)
 # FRED 는 브라우저처럼 꾸민 User-Agent 는 연결째 끊고, 직접 지은 이름은 응답을 미뤘다(2026-12-16 확인).
@@ -182,6 +183,46 @@ def digits(price):
     return 2 if price >= 100 else 3 if price >= 10 else 4
 
 
+def fill_gaps(raw, old, now):
+    """야후가 빈칸으로 준 최근 봉을 메운다(raw 를 고쳐 돌려준다).
+
+    야후는 아시아장이 끝난 뒤 밤사이에 마지막 거래일 종가를 빈칸으로 주는 날이 많다. 그래서 저녁 회차에 있던 봉이
+    다음 날 아침 회차에서 사라져 아시아 종목이 날마다 하루씩 뒤로 갔다(2026-12-22 확인, 12/16~12/21 아침 회차 모두).
+    - 이전 회차 자료(old)에 그날 봉이 있으면 그 봉을 쓴다. 겹치는 최근 날의 종가가 1% 넘게 다르면(분할 등) 쓰지 않는다.
+    - 없으면 야후 meta 의 정규장 가격이 그날 것이고 장이 끝났을 때 그 값을 쓴다."""
+    meta, q = raw["meta"], raw["indicators"]["quote"][0]
+    ts, off = raw.get("timestamp") or [], meta.get("gmtoffset", 0)
+    if len(ts) < 2:
+        return raw
+    day = lambda t: dt.datetime.fromtimestamp(t + off, dt.timezone.utc).strftime("%y%m%d")
+    days = [day(t) for t in ts]
+    was = {d: i for i, d in enumerate((old or {}).get("d") or [])}
+    same = [(q["close"][i], old["c"][was[d]]) for i, d in enumerate(days) if q["close"][i] and d in was][-3:]
+    trust = bool(same) and all(b and abs(a / b - 1) < 0.01 for a, b in same)
+    reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
+    is_open = bool(reg) and reg.get("start", 0) <= now < reg.get("end", 0)
+    price, at = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    for i in range(max(0, len(ts) - 6), len(ts)):
+        if q["close"][i] is not None or days[i] in days[i + 1:]:
+            continue
+        if trust and days[i] in was:
+            j = was[days[i]]
+            for k, s in (("open", "o"), ("high", "h"), ("low", "l"), ("close", "c"), ("volume", "v")):
+                q[k][i] = old[s][j]
+        elif price and at and day(at) == days[i] and not is_open:
+            q["close"][i] = price
+            for k, s in (("high", "regularMarketDayHigh"), ("low", "regularMarketDayLow"), ("volume", "regularMarketVolume")):
+                q[k][i] = q[k][i] if q[k][i] is not None else meta.get(s)
+    # 빈칸조차 없이 그날 줄이 빠졌으면 이전 회차의 봉을 뒤에 잇는다
+    if trust:
+        for d in sorted(d for d in was if d > days[-1]):
+            j = was[d]
+            ts.append(int(dt.datetime.strptime(d, "%y%m%d").replace(tzinfo=dt.timezone.utc).timestamp()) - off)
+            for k, s in (("open", "o"), ("high", "h"), ("low", "l"), ("close", "c"), ("volume", "v")):
+                q[k].append(old[s][j])
+    return raw
+
+
 def build(item, raw, now):
     meta, q = raw["meta"], raw["indicators"]["quote"][0]
     off = meta.get("gmtoffset", 0)
@@ -263,6 +304,7 @@ BENCH = {"KS": "^KS11", "KQ": "^KQ11", "T": "^N225", "TW": "^TWII", "TWO": "^TWI
          "SS": "000001.SS", "SZ": "000001.SS"}
 RS_BACK = 20  # RS 변화를 보는 거래일
 RS_HIST = 60  # 날짜별 RS 등급을 남기는 거래일 수(2026-11-28: RS 80 이상 20·50거래일 유지 확인용)
+RS_KEEP, RS_LONG = 80, 120  # 텔레그램용 유지 일수(rk)는 화면보다 길게 120거래일까지 센다(2026-12-22)
 # 화면의 RS선 칸 제목에 쓰는 비교 지수 이름
 BENCH_NAME = {"^GSPC": "S&P500", "^KS11": "코스피", "^KQ11": "코스닥", "^N225": "닛케이225", "^TWII": "대만 가권",
               "^HSI": "항셍", "000001.SS": "상하이종합"}
@@ -331,6 +373,7 @@ def add_rs(tabs_out):
     """종목마다 rs(1~99, 시장 지수 대비 강도), rsd(20거래일 전 등급과의 차이), rsh(RS선이 1년 신고가면 True)를 붙인다.
     화면의 RS선 칸을 위해 rl(RS선, 저장된 첫 값 = 100, 종가와 같은 길이)과 rb(비교 지수 이름)도 붙인다(2026-11-21).
     rg 는 최근 60거래일 날짜별 RS 등급이다(RS 80 이상 유지 일수·RS선 색칠용, 2026-11-28).
+    rk 는 RS 80 이상을 며칠째 지키는지(최대 120거래일, 2026-12-22 텔레그램용)다.
     대상이 아닌 항목은 이 칸들을 지운다."""
     bench = {it["y"]: it for tab_id, sections in tabs_out for s in sections for it in s["items"]
              if it["y"] in BENCH.values() or it["y"] == "^GSPC"}
@@ -338,7 +381,7 @@ def add_rs(tabs_out):
     for tab_id, sections in tabs_out:
         for s in sections:
             for it in s["items"]:
-                for k in ("rs", "rsd", "rsh", "rl", "rb", "rg", "rp", "plr", "bs", "bw"):
+                for k in ("rs", "rsd", "rsh", "rl", "rb", "rg", "rk", "rp", "plr", "bs", "bw"):
                     it.pop(k, None)
                 if is_stock(tab_id, it["y"]):
                     ln = rs_line(it, bench.get(bench_of(it["y"])))
@@ -347,7 +390,7 @@ def add_rs(tabs_out):
     now = _grade((rs_score(ln), it) for ln, it in lines)
     old = _grade((rs_score(ln[:-RS_BACK]), it) for ln, it in lines)
     # 날짜별 등급: k 거래일 전까지의 RS선만으로 그날 전체 종목을 다시 줄 세운다(20일 전 등급과 같은 방식)
-    hist = [now] + [_grade((rs_score(ln[:-k]), it) for ln, it in lines if len(ln) > k) for k in range(1, RS_HIST)]
+    hist = [now] + [_grade((rs_score(ln[:-k]), it) for ln, it in lines if len(ln) > k) for k in range(1, RS_LONG)]
     # 기간별 RS(rp): RS선의 1·3·6·12개월 변화를 각각 전체 종목 안에서 1~99로 줄 세운다. 매길 수 없는 기간은 None
     per = [_grade((period_ret(ln, k), it) for ln, it in lines) for k in RS_PERIODS]
     # 52주 저가대비 순위(plr): 52주 최저 종가 대비 상승률(pl)이 전체 종목 가운데 상위 몇 %인지(작을수록 많이 오름)
@@ -363,6 +406,7 @@ def add_rs(tabs_out):
         it["rl"] = rs_store(ln, len(it["c"]))
         # rg: 최근 RS_HIST 거래일의 RS 등급(오래된 날 → 오늘, 마지막 값 = rs). 등급을 못 매긴 날은 None
         it["rg"] = [hist[k].get(id(it)) for k in range(min(RS_HIST, len(ln)) - 1, -1, -1)]
+        it["rk"] = next((k for k in range(RS_LONG) if (hist[k].get(id(it)) or 0) < RS_KEEP), RS_LONG)
         it["rb"] = BENCH_NAME.get(bench_of(it["y"]), "")
         it["bs"] = bench_of(it["y"])
         rp = [g.get(id(it)) for g in per]
@@ -614,6 +658,16 @@ def tab_summary(sections):
             "dn": sum(1 for x in its if x.get("u") != "bp" and x.get("chg", 0) <= -5)}
 
 
+def telegram_picks(tabs, tabs_out):
+    """텔레그램 글 재료(섹터 점검·새 신호·RS 유지 기간). 실패해도 차트 자료는 그대로 올린다."""
+    try:
+        from watchlist_signals import picks
+        return picks(tabs_out, {it["y"]: it.get("kn", "") for tab in tabs for sec in tab["sections"] for it in sec["items"]})
+    except Exception as e:  # noqa: BLE001
+        print("텔레그램 재료 계산 실패:", type(e).__name__, e, file=sys.stderr)
+        return {}
+
+
 def main():
     tabs_path, out_dir = sys.argv[1], sys.argv[2]
     prev_dir = sys.argv[3] if len(sys.argv) > 3 else None
@@ -649,7 +703,7 @@ def main():
                 total += 1
                 try:
                     raw = fetch_alt(item["src"], session, kst_now.date()) if item.get("src") else fetch_raw(item["y"], session)
-                    items.append(build(item, raw, now))
+                    items.append(build(item, raw if item.get("src") else fill_gaps(raw, prev.get(item["y"]), now), now))
                 except Exception as e:
                     failed.append({"y": item["y"], "n": item["n"], "why": str(e)[:80]})
                     if item["y"] in prev:
@@ -690,7 +744,8 @@ def main():
     kst = dt.datetime.now(KST)
     with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": kst.strftime("%Y-%m-%d %H:%M"), "tabs": summary,
-                   "total": total, "failed": failed, "index": search_index(tabs)}, f, ensure_ascii=False, indent=1)
+                   "total": total, "failed": failed, "picks": telegram_picks(tabs, tabs_out),
+                   "index": search_index(tabs)}, f, ensure_ascii=False, indent=1)
     print(f"완료: {total}개 중 실패 {len(failed)}개")
     # 절반 넘게 실패하면 갱신 실패로 처리해 어제 페이지를 지키게 한다
     if total and len(failed) > total / 2:

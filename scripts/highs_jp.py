@@ -95,9 +95,9 @@ def main() -> int:
     exp = aux.last_closed_session("JP")
     if exp is not None:
         H, L, C = H[H.index <= exp], L[L.index <= exp], C[C.index <= exp]
-        # 최신 거래일 값이 빈 종목은 TradingView 로 메운다
+        # 최신 거래일 값이 빈 종목은 TradingView 로 메운다(장이 열린 뒤에는 시세가 오늘 장중 가격이라 메우지 않는다)
         miss = [t for t in have if exp not in C.index or pd.isna(C.at[exp, t])]
-        if miss:
+        if miss and aux.quote_session("JP") == exp:
             q = aux.tv_quotes("JP", ["TSE:" + t[:-2] for t in miss], ("close", "high", "low"))
             if q and exp not in C.index:
                 for df in (H, L, C):

@@ -12,10 +12,10 @@
     // update.yml: 한국 15:52(평일), 미국 뉴욕 16:12(평일) = 05:12/06:12 KST
     strength: { KR: [{ h: 15, m: 52, d: WK }], US: [{ tz: NY, h: 16, m: 12, d: WK }], JP: [{ h: 15, m: 52, d: WK }],
       src: "data/status.json", key: "updated_at", note: "한국·일본 평일 15:52 · 미국 뉴욕 16:12(한국 05:12, 서머타임 해제 땐 06:12)" },
-    // 52주 신고가 기록 예약 작업: 한국 16:05(평일), 미국 08:05 KST(화~토, 직전 미국장)
+    // 52주 신고가 기록: 마감 브리핑 예약(한국 평일 17:20, 미국 화~토 06:55)이 기록하고 5~10분 뒤 올라온다
     // 일본은 이 저장소 update.yml 이 산업 강도와 같이 만든다(scripts/highs_jp.py → data/highs_JP.json)
-    highs: { KR: [{ h: 16, m: 5, d: WK }], US: [{ h: 8, m: 5, d: [2, 3, 4, 5, 6] }], JP: [{ h: 15, m: 52, d: WK }],
-      src: "data/highs.json", srcJP: "data/highs_JP.json", key: "updated_at", note: "한국 평일 16:05 · 미국 화~토 08:05(직전 미국장) · 일본 평일 15:52" },
+    highs: { KR: [{ h: 17, m: 30, d: WK }], US: [{ h: 7, m: 5, d: [2, 3, 4, 5, 6] }], JP: [{ h: 15, m: 52, d: WK }],
+      src: "data/highs.json", srcJP: "data/highs_JP.json", key: "updated_at", note: "한국 평일 17:30쯤 · 미국 화~토 07:05쯤(직전 미국장) · 일본 평일 15:52" },
     // wamo-choochoo-dashboard macro.yml: 07:05(월~토), 18:30(평일)
     // 일본은 이 저장소 update.yml 이 산업 강도와 같이 만든다(scripts/macro_jp.py → data/macro_JP.json)
     macro: { all: [{ h: 7, m: 5, d: [1, 2, 3, 4, 5, 6] }, { h: 18, m: 30, d: WK }], JP: [{ h: 15, m: 52, d: WK }],
@@ -87,7 +87,7 @@
   const slotsOf = (v) => SCHED[v][market()] || SCHED[v].all || [];
   function text(v) {
     const L = SCHED[v].srcJP && market() === "JP" ? last[v + "JP"] : last[v], nx = nextRun(slotsOf(v));
-    const a = L === undefined ? "갱신 …" : L ? `갱신 ${L.dateOnly ? kstLabel(L.t, false) : kstLabel(L.t)}` : "갱신 확인 못 함";
+    const a = L === undefined ? "갱신 …" : L ? `갱신 ${L.dateOnly ? kstLabel(L.t, false) : kstLabel(L.t)}` : "갱신 시각 확인 안 됨";
     const b = nx ? `다음 ${kstLabel(nx)}` : "";
     return [a, b];
   }
@@ -106,7 +106,7 @@
       if (!el) { el = document.createElement("span"); el.className = "vt-time"; b.appendChild(el); }
       const [a, n] = text(v);
       el.innerHTML = `<span>${a}</span><span>${n}</span>`;
-      b.title = `${a} · ${n}\n예약: ${SCHED[v].note} (한국 시간, 휴장일엔 하루 밀림)`;
+      b.title = `${a} · ${n}\n예약: ${SCHED[v].note} (한국 시간, 휴장일에는 하루 늦춰짐)`;
     });
     const on = nav.querySelector("button[aria-selected=true]");
     const v = on && on.dataset.view;

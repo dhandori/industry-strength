@@ -1,5 +1,5 @@
 /* 52주 신고가 탭 (2026-10-21 추가)
-   데이터: data/highs.json — global-high-radar의 '52주 신고가 기록' 작업이 한국장 17시·미국장 08시 기록 뒤 올린다.
+   데이터: data/highs.json — global-high-radar의 '52주 신고가 기록' 작업이 한국장 17시 20분·미국장 다음 날 아침 6시 55분 회차에서 기록한 뒤 올린다.
    일본(2026-11-16): data/highs_JP.json — 이 저장소 갱신 작업(scripts/highs_jp.py)이 따로 만든다. 읽을 때 markets.JP 로 합친다.
    산업 강도 탭(app.js)과 코드를 섞지 않는다. 공유하는 것은 시장 선택, 테마 색, 산업 상세 서랍(window.__isBoard)뿐이다. */
 (() => {
@@ -80,7 +80,7 @@
     st.market = market || st.market;
     const meta = $("#hxMeta");
     try { await loadRaw(); } catch (e) { meta.textContent = "신고가 데이터를 불러오지 못했습니다. 잠시 뒤 새로고침해 주십시오."; return; }
-    if (!st.raw.markets[st.market]) { meta.textContent = "이 시장에는 아직 신고가 기록이 없습니다. 다음 갱신이 끝나면 보입니다."; return; }
+    if (!st.raw.markets[st.market]) { meta.textContent = "이 시장은 아직 신고가 기록이 없습니다. 다음 갱신이 끝나면 채워집니다."; return; }
     const D = model(st.market);
     if (!D.days.length) { meta.textContent = "아직 기록이 없습니다."; return; }
     if (!st.day || !D.byDay[st.day]) st.day = D.days.at(-1);
@@ -104,7 +104,7 @@
         <div class="d">${dl == null ? "" : `전 거래일 ${prev.n}개 (${dl >= 0 ? "▲" : "▼"}${Math.abs(dl)})`} · 최근 10일 평균 ${avg.toFixed(0)}개</div></div>
       <div class="tile"><div class="k">최근 ${RECENT}거래일 합계</div>
         <div class="v">${sr}<span class="of">개</span></div>
-        <div class="d">${old.length ? `그 전 ${RECENT}거래일 ${so}개 (<span class="${sr >= so ? "up-t" : "down-t"}">${sr >= so ? "▲" : "▼"}${Math.abs(sr - so)}</span>)` : "비교할 이전 기록이 아직 없습니다"}</div></div>
+        <div class="d">${old.length ? `그 전 ${RECENT}거래일 ${so}개 (<span class="${sr >= so ? "up-t" : "down-t"}">${sr >= so ? "▲" : "▼"}${Math.abs(sr - so)}</span>)` : "비교할 이전 기록이 없습니다"}</div></div>
       <div class="tile"><div class="k">${idx} 등락 · 신저가</div>
         <div class="v"><span class="ret ${cls(last.idx_chg)}">${pct(last.idx_chg)}</span></div>
         <div class="d">신저가 ${last.lows == null ? "기록 없음" : last.lows + "개"}${last.us_dir ? ` · 전날 미국장 ${last.us_dir}` : ""}</div></div>
@@ -123,7 +123,7 @@
     const lg = $("#hxLegend");
     if (!LW || !LW.createChart) {
       el.classList.add("as-table");
-      el.innerHTML = `<div class="chart-fallback"><p>차트를 불러오지 못해 숫자로 보여 드립니다.</p>${D.info.slice(-10).map((x) => `${md(x.d)} <b>${x.n}</b>`).join(" · ")}</div>`;
+      el.innerHTML = `<div class="chart-fallback"><p>차트를 불러오지 못해 숫자로 대신 보여 드립니다.</p>${D.info.slice(-10).map((x) => `${md(x.d)} <b>${x.n}</b>`).join(" · ")}</div>`;
       lg.innerHTML = ""; return;
     }
     el.classList.remove("as-table");
@@ -182,7 +182,7 @@
     const mx = Math.max(1, ...show.map((r) => Math.abs(r.chg)));
     const th = (key, label, numc) => `<th class="${numc ? "num " : ""}sortable${k === key ? " on" : ""}" data-k="${key}">${label}${k === key ? (d < 0 ? " ▼" : " ▲") : ""}</th>`;
     $("#hxStrong").innerHTML = `<table class="hx-table"><thead><tr><th>업종</th>${th("rec", `최근 ${RECENT}일 횟수`, 1)}${th("old", `그 전 ${RECENT}일 횟수`, 1)}${th("chg", "증감", 0)}${th("ratio", "업종 내 비율", 1)}<th>최근 신고가 종목</th></tr></thead><tbody>
-      ${show.map((r) => `<tr class="hx-ind${st.openInd.has(r.ind) ? " open" : ""}" data-ind="${esc(r.ind)}" tabindex="0" aria-expanded="${st.openInd.has(r.ind)}" title="누르면 이 업종의 신고가 종목">
+      ${show.map((r) => `<tr class="hx-ind${st.openInd.has(r.ind) ? " open" : ""}" data-ind="${esc(r.ind)}" tabindex="0" aria-expanded="${st.openInd.has(r.ind)}" title="누르면 이 업종의 신고가 종목이 나옵니다">
         <td class="hx-name"><b><i class="hx-car" aria-hidden="true"></i>${esc(r.ind)}</b><span>${esc(r.big)} · 종목 ${Object.keys(r.stocks).length}개 ${st.openInd.has(r.ind) ? "접기" : "보기"}</span></td>
         <td class="num"><b>${r.rec}</b></td><td class="num muted">${r.old}</td>
         <td><span class="dbar"><i class="${r.chg >= 0 ? "pos" : "neg"}" style="width:${Math.abs(r.chg) / mx * 50}%"></i></span><span class="dval ${r.chg > 0 ? "up-t" : r.chg < 0 ? "down-t" : "muted"}">${r.chg > 0 ? "▲" + r.chg : r.chg < 0 ? "▼" + -r.chg : "–"}</span></td>
@@ -203,7 +203,7 @@
     const list = Object.values(r.stocks).sort((a, b) => b.rec - a.rec || b.old - a.old || b.last.mcap - a.last.mcap);
     const one = ({ rec, old, last: x }) => {
       const mm = memberOf(x.code), b = basketOf(x.code);
-      return `<tr><td>${nameBtn(x)}<span class="rsub">${esc(x.code)} · <a href="${tvUrl(x.code)}" target="_blank" rel="noopener noreferrer">차트</a>${nvA(x.code)}${b ? ` · <button class="lnk" data-bid="${esc(b.id)}" title="산업 강도 탭의 이 산업 상세">강도판</button>` : ""}</span></td>
+      return `<tr><td>${nameBtn(x)}<span class="rsub">${esc(x.code)} · <a href="${tvUrl(x.code)}" target="_blank" rel="noopener noreferrer">차트</a>${nvA(x.code)}${b ? ` · <button class="lnk" data-bid="${esc(b.id)}" title="산업 강도 탭의 이 산업 상세">산업 강도</button>` : ""}</span></td>
         <td class="num"><b>${rec}</b></td><td class="num muted">${old}</td>
         <td class="num">${md(x.d)}${x.run >= 2 ? ` <span class="tagc run">🔁${x.run}</span>` : ""}</td>
         <td class="num"><span class="ret ${cls(x.chg)}">${pct(x.chg, 1)}</span></td>
@@ -263,7 +263,7 @@
     const one1 = days.length === 1;
     const row = ({ n, last: x }) => {
       const mm = memberOf(x.code), b = basketOf(x.code);
-      return `<tr><td>${nameBtn(x)}<span class="rsub">${esc(x.code)} · <a href="${tvUrl(x.code)}" target="_blank" rel="noopener noreferrer">차트</a>${nvA(x.code)}${b ? ` · <button class="lnk" data-bid="${esc(b.id)}" title="산업 강도 탭의 이 산업 상세">강도판</button>` : ""}</span></td>
+      return `<tr><td>${nameBtn(x)}<span class="rsub">${esc(x.code)} · <a href="${tvUrl(x.code)}" target="_blank" rel="noopener noreferrer">차트</a>${nvA(x.code)}${b ? ` · <button class="lnk" data-bid="${esc(b.id)}" title="산업 강도 탭의 이 산업 상세">산업 강도</button>` : ""}</span></td>
         ${one1 ? "" : `<td class="num"><b>${n}</b></td><td class="num">${md(x.d)}</td>`}
         <td class="num">${x.run >= 2 ? `<span class="tagc run">🔁${x.run}일째</span>` : x.isNew ? "🆕" : "1일"}</td>
         <td class="num"><span class="ret ${cls(x.chg)}">${pct(x.chg, 1)}</span></td>
@@ -304,7 +304,7 @@
   const cap = (v) => st.market === "KR" || st.market === "JP" ? (v >= 10000 ? `${Math.floor(v / 10000)}조 ${(v % 10000).toLocaleString("ko-KR")}억` : `${v.toLocaleString("ko-KR")}억`) + (st.market === "JP" ? "엔" : "") : `${v.toLocaleString("en-US")}억$`;
   function stockCell(r) {
     const b = basketOf(r.code);
-    return `<b>${nameBtn(r)}</b><span>${esc(r.code)} · <a href="${tvUrl(r.code)}" target="_blank" rel="noopener noreferrer">차트</a>${nvA(r.code)}${b ? ` · <button class="lnk" data-bid="${esc(b.id)}" title="산업 강도 탭의 이 산업 상세">강도판: ${esc(b.name)}</button>` : ""}</span>`;
+    return `<b>${nameBtn(r)}</b><span>${esc(r.code)} · <a href="${tvUrl(r.code)}" target="_blank" rel="noopener noreferrer">차트</a>${nvA(r.code)}${b ? ` · <button class="lnk" data-bid="${esc(b.id)}" title="산업 강도 탭의 이 산업 상세">산업 강도: ${esc(b.name)}</button>` : ""}</span>`;
   }
   function bindStock(el) {
     $$("[data-bid]", el).forEach((x) => x.addEventListener("click", (e) => { e.stopPropagation(); const b = window.__isBoard && window.__isBoard(); b && b.open(x.dataset.bid); }));
@@ -323,7 +323,7 @@
     const newIn = prevSet ? rows.filter((r) => !prevSet.has(r.code)) : [];
     const q = st.q.trim().toLowerCase();
     const flt = q ? rows.filter((r) => (r.name + " " + r.code + " " + r.ind + " " + r.big).toLowerCase().includes(q)) : rows;
-    $("#hxDaySum").innerHTML = `<b>${mdw(st.day)}</b> 신고가 ${rows.length}개${prevSet ? ` · 새로 진입 ${newIn.length}개 · 이탈 ${gone.length}개` : ""}${gone.length ? `<span class="gone">이탈한 종목: ${gone.slice(0, 12).map((r) => esc(r.name)).join(" · ")}${gone.length > 12 ? ` 외 ${gone.length - 12}` : ""}</span>` : ""}`;
+    $("#hxDaySum").innerHTML = `<b>${mdw(st.day)}</b> 신고가 ${rows.length}개${prevSet ? ` · 새로 들어온 종목 ${newIn.length}개 · 빠진 종목 ${gone.length}개` : ""}${gone.length ? `<span class="gone">빠진 종목: ${gone.slice(0, 12).map((r) => esc(r.name)).join(" · ")}${gone.length > 12 ? ` 외 ${gone.length - 12}` : ""}</span>` : ""}`;
     const el = $("#hxList");
     if (st.listMode === "group") {
       const g = {};
@@ -355,7 +355,7 @@
   function chip(r) {
     const b = basketOf(r.code);
     const tag = r.run >= 2 ? `<span class="tagc run">🔁${r.run}일째</span>` : r.isNew ? `<span class="tagc new">🆕</span>` : "";
-    return `<span class="schip${r.run >= 2 ? " run" : ""}" data-t="${esc(r.name)} · ${esc(r.code)} · ${pct(r.chg)} · 시총 ${cap(r.mcap)}${b ? " · 강도판 " + esc(b.name) : ""}${(() => { const mm = memberOf(r.code); return mm ? ` · 20일 ${pct(mm.ret20, 1)} · RS ${mm.rs_rating ?? "–"} · ${mm.stage || ""}` : ""; })()} · 누르면 종목 상세">${nameBtn(r)}${tag}<span class="ret ${cls(r.chg)}">${pct(r.chg, 1)}</span></span>`;
+    return `<span class="schip${r.run >= 2 ? " run" : ""}" data-t="${esc(r.name)} · ${esc(r.code)} · ${pct(r.chg)} · 시총 ${cap(r.mcap)}${b ? " · 산업 강도 " + esc(b.name) : ""}${(() => { const mm = memberOf(r.code); return mm ? ` · 20일 ${pct(mm.ret20, 1)} · RS ${mm.rs_rating ?? "–"} · ${mm.stage || ""}` : ""; })()} · 누르면 종목 상세">${nameBtn(r)}${tag}<span class="ret ${cls(r.chg)}">${pct(r.chg, 1)}</span></span>`;
   }
 
   const tip = () => $("#tip");

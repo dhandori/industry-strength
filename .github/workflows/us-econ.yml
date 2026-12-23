@@ -4,6 +4,7 @@ on:
   # FRED 원자료: CPI(매월 중순)·고용보고서(매월 첫 금요일)·PCE(매월 말)·JOLTS(매월 초)·실업수당 청구(매주 목요일)·국채 금리(매일)
   # + FINRA 신용거래 통계(매월) · 네이버 증권 증시자금동향(한국 신용융자·예탁금, 매일)
   # + 버핏 지수·세계 주식÷채권(buffett.json·stock_bond.json, 2026-12-15)
+  # + FOMC 금리 확률(fedwatch.json, CME FedWatch 방식, 2026-12-20). 07:20 KST 회차가 전날 선물 종가로 계산한다
   # + 화면 링크용 미국 종목 TradingView 거래소 표(새 종목만) · 매크로 시장 지표 장기 자료(macro_long.json)
   # + 나라별 국채 금리(yields.json, 매크로 탭 '국채 금리 한눈에', 2026-12-18)
   # 미국 동부 08:30 발표 = 한국 21:30(서머타임) / 22:30 → 그 뒤 밤에 한 번, 다음 날 아침에 한 번 확인한다.
@@ -26,6 +27,7 @@ on:
       - "scripts/kr_fng.py"
       - "scripts/buffett.py"
       - "scripts/stock_bond.py"
+      - "scripts/fedwatch.py"
       - "config/stock_bond_annual.json"
       - ".github/workflows/us-econ.yml"
 
@@ -68,6 +70,9 @@ jobs:
       - name: 세계 주식 시총 ÷ 채권 잔액(SIFMA 연말 + WFE 월간)
         continue-on-error: true
         run: python scripts/stock_bond.py
+      - name: FOMC 금리 확률(CME FedWatch 방식, 연방기금 선물·EFFR)
+        continue-on-error: true
+        run: python scripts/fedwatch.py
       - name: TradingView 거래소 표(새 미국 종목만 확인)
         continue-on-error: true
         run: python scripts/tv_symbols.py
@@ -78,7 +83,7 @@ jobs:
         run: |
           git config user.name "industry-strength-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/data/us_econ.json docs/data/kr_credit.json docs/data/tv_ex.json docs/data/naver_us.json docs/data/macro_long.json docs/data/yields.json docs/data/putcall.json docs/data/putcall_occ.json docs/data/kr_fng.json docs/data/buffett.json docs/data/stock_bond.json
+          git add docs/data/us_econ.json docs/data/kr_credit.json docs/data/tv_ex.json docs/data/naver_us.json docs/data/macro_long.json docs/data/yields.json docs/data/putcall.json docs/data/putcall_occ.json docs/data/kr_fng.json docs/data/buffett.json docs/data/stock_bond.json docs/data/fedwatch.json config/fomc_dates.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else
