@@ -202,11 +202,28 @@
     const revTxt = S.rev == null ? "" : Math.abs(S.rev) < 2 ? ` 석 달 전(${ymd(S.old.asof)}) 예상치 ${b(S.old.y1)}와 비교하면 거의 바뀌지 않았습니다.` : ` 석 달 전(${ymd(S.old.asof)}) 예상치 ${b(S.old.y1)}와 비교하면 <b class="${S.rev > 0 ? "up" : "down"}">${Math.abs(S.rev).toFixed(1)}%</b> ${S.rev > 0 ? "높아졌습니다" : "낮아졌습니다"}.`;
     const moTxt = S.mo == null ? "" : ` 한 달 전(${ymd(S.mon.asof)})보다는 ${Math.abs(S.mo) < 1 ? "거의 달라지지 않았습니다" : `<b class="${S.mo > 0 ? "up" : "down"}">${Math.abs(S.mo).toFixed(1)}%</b> ${S.mo > 0 ? "높아졌습니다" : "낮아졌습니다"}`}.`;
     const g2 = c.agg_y2 || {}, y2Txt = S.gr2 == null ? "" : ` ${Y1 + 1}년 설비투자는 ${S.y2 != null ? `${b(S.y2)}로 ` : ""}${Y1}년보다 <b class="${S.gr2 >= 0 ? "up" : "down"}">${Math.abs(S.gr2).toFixed(0)}%</b> ${S.gr2 >= 0 ? "늘어날" : "줄어들"} 것으로 예상합니다${!S.all2 && g2.src ? `(${esc(g2.src)})` : ""}.${S.gr != null && S.gr2 < S.gr / 2 ? ` 다만 증가율은 ${Y1}년의 절반에도 못 미칩니다.` : ""}`;
-    const SC = { "아직": "", "주의": "warn", "경고": "down" };
-    const sigs = (c.signals || []).length ? `<h3 class="ai-h3">투자가 꺾일 때 먼저 나오는 신호 <span class="sub">${c.signals_asof ? ymd(c.signals_asof) + " 기준" : ""}</span></h3>
+    // 신호 세기 네 단계: 막대 세 칸이 차오른다. 옛 자료의 아직·주의·경고도 읽는다
+    const SLV = [["신호 없음", "이 신호에 해당하는 소식이 없습니다."], ["조짐", "확인되지 않은 보도가 나왔거나 변화가 아직 작습니다."], ["일부 확인", "실제로 나타났지만 일부 회사나 제품에 그칩니다."], ["뚜렷함", "여러 회사로 번졌거나 하락 폭이 커서 분명합니다."]];
+    const sLv = (v) => { const i = SLV.findIndex((x) => x[0] === v); return i >= 0 ? i : ({ "아직": 0, "주의": 2, "경고": 3 }[v] ?? -1); };   // 모르는 값은 -1: 신호가 조용히 사라지지 않게 "확인 필요"로 보인다
+    const sBar = (n) => `<span class="cs-bar cs-v${n}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+    const sLeg = `<div class="cs-leg">${SLV.map((x, n) => `<div>${sBar(n)}<b class="cs-v${n}">${x[0]}</b><span>${x[1]}</span></div>`).join("")}</div>`;
+    // 신호 점검 표 두 개: g 가 "side" 면 순서와 상관없이 보는 신호, 나머지는 먼저 나오는 순서대로 적은 신호. z 는 과거 사례 구간, src 는 출처 여러 개(옛 자료는 u 하나)
+    const sigRows = (L) => L.map((x) => {
+      const ln = (x.src && x.src.length ? x.src : (x.u ? [{ t: "출처", u: x.u }] : [])).map((v) => `<a href="${esc(v.u)}" target="_blank" rel="noopener">${esc(v.t)}</a>`).join(", ");
+      return `<tr><td>${esc(x.k)}${x.z ? `<small class="cs-z">${esc(x.z)}</small>` : ""}</td><td class="cs-s">${sBar(sLv(x.s))}<b class="cs-v${sLv(x.s)}">${(SLV[sLv(x.s)] || ["확인 필요"])[0]}</b></td><td class="cs-g">${esc(x.t)}${ln ? `<span class="cs-src">출처: ${ln}</span>` : ""}</td></tr>`;
+    }).join("");
+    const sigTbl = (L) => `<div class="ai-tw"><table class="ai-rep cs-sig"><thead><tr><th>신호</th><th>신호 세기</th><th>최근 상황</th></tr></thead><tbody>${sigRows(L)}</tbody></table></div>`;
+    const sOrd = (c.signals || []).filter((x) => x.g !== "side"), sSide = (c.signals || []).filter((x) => x.g === "side"), sAs = c.signals_asof ? `<span class="sub">${ymd(c.signals_asof)} 기준</span>` : "";
+    const sigs = (sOrd.length ? `<h3 class="ai-h3">투자가 꺾일 때 먼저 나오는 신호부터 ${sAs}</h3>
       ${c.signals_lead ? `<p class="cs-sl">${esc(c.signals_lead)}</p>` : ""}
-      <div class="ai-tw"><table class="ai-rep cs-sig"><thead><tr><th>신호</th><th>현재</th><th>최근 상황</th></tr></thead><tbody>${c.signals.map((x) => `<tr><td>${esc(x.k)}</td><td class="cs-s ${SC[x.s] || ""}"><b>${esc(x.s)}</b></td><td class="cs-g">${esc(x.t)}${x.u ? ` <a href="${esc(x.u)}" target="_blank" rel="noopener">출처</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
-      <p class="foot-note">표 아래쪽에 있는 신호일수록 대체로 늦게 나옵니다. 빅테크는 반도체와 전력기기 회사의 고객사인데, 과거 사례를 보면 고객사들은 주문을 끊기 직전까지도 상황이 좋다고 말했습니다. 나쁜 소식은 조사기관이나 거래처처럼 회사 밖에서 먼저 나왔습니다. 일부 항목은 원문이 아니라 기사에 인용된 내용입니다.</p>` : "";
+      <p class="cs-sl muted">표에는 먼저 나오는 신호를 위에 적었습니다. 신호 이름 옆의 구간은 과거 사례에서 그 신호가 주로 나온 때입니다. 막대가 많이 찰수록 투자가 꺾인다는 신호가 강합니다.</p>
+      ${sLeg}
+      ${sigTbl(sOrd)}
+      <p class="foot-note">구간은 주가가 오르기 시작해 바닥을 찍고 공급사가 감산에 나설 때까지를 여덟 단계로 나눈 것입니다. 주가는 4구간부터 꺾이고 6구간에서 가장 빠르게 떨어집니다. 과거 사례 14건을 날짜로 비교해 보면 고객사 주문 축소, 공급사 가이던스 하향, 증권사 투자의견 하향, 공급사 감산 순서로 나온 경우가 많았습니다. 다만 고객사 주문이 줄었다는 소식이 끝내 나오지 않은 사례도 14건 가운데 7건이나 돼서, 이 소식이 없다고 안심할 수는 없습니다. 공급사 감산은 대체로 주가가 한 차례 저점을 찍은 뒤에 나왔습니다.</p>` : "")
+      + (sSide.length ? `<h3 class="ai-h3">빅테크의 투자 계획과 자금 사정</h3>
+      <p class="cs-sl muted">나오는 순서가 정해져 있지 않은 신호는 따로 모았습니다. 과거 고객사들은 주문을 끊기 직전까지도 상황이 좋다고 말했기 때문에, 여기에 나쁜 소식이 없더라도 위의 표를 함께 확인해야 합니다.</p>
+      ${sigTbl(sSide)}
+      <p class="foot-note">빅테크는 반도체와 전력기기 회사의 고객사입니다. 과거 사례를 보면 컨센서스는 주가보다 늦게 내려왔습니다. 두 표에는 회사 발표뿐 아니라 언론 보도를 인용한 내용도 있습니다.</p>` : "");
     const views = (c.views || []).map((v) => `<li>${esc(v.t)}${v.u ? ` <a href="${esc(v.u)}" target="_blank" rel="noopener">출처</a>` : ""}</li>`).join("");
     const src = [...new Map(S.rows.flatMap((r) => r.src || []).map((x) => [x.u, x])).values()].map((x) => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(", ");
     return `<section class="card in-card cs-card" id="inCons">

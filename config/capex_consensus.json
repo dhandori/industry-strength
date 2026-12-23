@@ -68,7 +68,7 @@
     "kind": "cons"
    },
    "basis": "",
-   "guide": "금융리스를 포함한 2026년 설비투자 전망을 약 1,750억 달러에서 약 1,700억 달러로 낮췄습니다. 다만 2027년 상반기에는 다시 투자 속도를 높이겠다고 했습니다.",
+   "guide": "금융리스를 포함한 2026년 설비투자 전망을 약 1,750억 달러에서 약 1,700억 달러로 낮췄습니다. 외부 업체에서 빌리기로 한 AI 연산 설비가 늦게 들어오기 때문이라고 설명했고, 2027년 상반기에는 투자 속도를 높이겠다고 했습니다.",
    "guide_date": "2026-10-28",
    "src": [
     {
@@ -78,6 +78,14 @@
     {
      "t": "마이크로소프트 IR",
      "u": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1"
+    },
+    {
+     "t": "마이크로소프트 1분기 콜",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/10/29/microsoft-msft-q1-2027-earnings-call-transcript/"
+    },
+    {
+     "t": "7월 전망(CFO 다이브)",
+     "u": "https://www.cfodive.com/news/microsoft-holds-line-ai-spending-plans/826648/"
     }
    ],
    "y2": {
@@ -160,7 +168,7 @@
  ],
  "views": [
   {
-   "t": "블룸버그 컨센서스는 다섯 곳의 설비투자가 2026년 약 8,630억 달러에서 2027년 약 1조 1,700억 달러로 늘어날 것으로 봅니다. 옥스퍼드 이코노믹스가 12월 16일 전에 인용한 숫자입니다.",
+   "t": "블룸버그 컨센서스는 다섯 곳의 설비투자가 2026년 약 8,630억 달러에서 2027년 약 1조 1,700억 달러로 늘어날 것으로 봅니다. 옥스퍼드 이코노믹스가 12월 16일 이전에 이 숫자를 인용했습니다.",
    "u": "https://finvaulta.com/views/ai-capex"
   },
   {
@@ -180,60 +188,305 @@
    "u": "https://www.investors.com/news/technology/chip-stocks-ai-spending-forecasts-2027-2028/"
   }
  ],
- "notes": "회사별 예상치는 MarketScreener가 집계한 증권사 평균입니다. 1월~12월 기준 현금 설비투자여서 금융리스는 빠져 있습니다. 10월 28일부터 11월 25일 사이에 집계된 숫자이고, 오라클은 12월 14일 실적 발표가 반영되기 전입니다. 석 달 전 예상치는 FactSet 집계라 출처가 다릅니다. 마이크로소프트와 메타의 가이던스는 금융리스를 포함한 금액이라 컨센서스보다 큽니다.",
+ "notes": "회사별 예상치는 MarketScreener가 증권사 전망을 모아 평균을 냈습니다. 1월~12월 기준 현금 설비투자여서 금융리스는 빠져 있습니다. 10월 28일부터 11월 25일 사이에 집계했고, 오라클은 12월 14일 실적 발표 내용이 아직 반영되지 않았습니다. 석 달 전 예상치는 FactSet 집계라 출처가 다릅니다. 마이크로소프트와 메타의 가이던스는 금융리스를 포함한 금액이라 컨센서스보다 큽니다.",
  "y2_note": "2028년 예상치는 MarketScreener 11월 20일 화면에서 가져왔습니다. 결산월이 다른 마이크로소프트와 오라클은 회계연도 예상치를 1월~12월 기준으로 나눠 더한 근삿값입니다.",
  "agg_y2": {
   "gr": 11.4,
   "src": "MarketScreener 다섯 곳 합"
  },
- "signals_asof": "2026-12-22",
- "signals_lead": "증권가는 반도체 회사의 이익 전망을 계속 올리는데 주가는 오히려 내리고 있습니다. 노션 글에서 정리한 구간으로 치면 4~5구간과 비슷합니다. 고객사인 빅테크는 여전히 투자를 늘리겠다고 하고 컨센서스가 내려간 회사도 없습니다. 하지만 거래처와 채권시장에서는 벌써 걱정스러운 소식이 나오고 있습니다. 중국 클라우드 업체들이 메모리 주문을 줄였고, 오라클과 네오클라우드는 투자 자금을 구하는 데 어려움을 겪고 있습니다.",
+ "signals_asof": "2026-12-23",
+ "signals_lead": "반도체 주가가 크게 빠진 데 이어 낸드 가격도 내리기 시작했고, 최대 실적을 내고도 주가가 떨어지는 회사가 나왔습니다. 과거 사례를 여덟 구간으로 나눈 기준에 맞춰 보면 지금은 5구간과 가장 비슷합니다. 다만 D램 고정거래가격은 아직 오르고 있고, 가이던스를 컨센서스보다 크게 낮춘 AI 반도체·메모리 회사도 찾지 못해 6구간으로 넘어갔다고 보기는 이릅니다. 주가가 빠졌다가 다시 신고가를 쓴 과거 사례에서도 최대 실적 뒤에 주가가 내린 적이 많았습니다. 그때는 제품 가격과 고객사 투자가 꺾이지 않았기 때문에, 앞으로는 D램 가격과 빅테크 투자를 가장 먼저 확인해야 합니다.",
  "signals": [
   {
    "k": "공급사 주가",
-   "s": "주의",
-   "t": "번스타인이 12월 15일 집계한 자료를 보면 6월 이후 반도체 회사들의 이익 전망은 37% 높아졌는데, 같은 기간 PER은 56%나 떨어졌습니다. 투자자들이 증권가의 이익 전망을 그대로 믿지 않고 있습니다. 다만 필라델피아 반도체 지수는 12월 16~17일 이틀 동안 15%가량 반등했습니다.",
-   "u": "https://chipdispatch.com/articles/semiconductor-stocks-slide-as-capex-peak-debate-centers"
+   "z": "4구간",
+   "g": "order",
+   "s": "뚜렷함",
+   "t": "필라델피아 반도체 지수는 6월 22일 고점에서 11월 20일까지 43% 빠졌습니다. 12월 16~17일 이틀 동안 15% 반등했지만, 미국 의회가 AI 반도체 수출 규제 법안을 통과시킨 뒤 22일에 다시 4.6% 내려 고점보다 34% 낮은 가격으로 마감했습니다. 번스타인에 따르면 6월 이후 반도체 회사들의 이익 전망은 37% 높아졌는데 멀티플은 56% 떨어졌습니다. 엔비디아 주가에는 11월에 CEO가 물러났다가 돌아온 일처럼 회사 자체 문제도 겹쳤습니다. 다만 아리스타는 12월 21일에 최근 1년 사이 가장 높은 가격으로 마감해, 모든 공급사 주가가 꺾인 것은 아닙니다.",
+   "src": [
+    {
+     "t": "번스타인 자료",
+     "u": "https://chipdispatch.com/articles/semiconductor-stocks-slide-as-capex-peak-debate-centers"
+    },
+    {
+     "t": "지수",
+     "u": "https://finance.yahoo.com/quote/%5ESOX/history/"
+    },
+    {
+     "t": "12월 22일 급락",
+     "u": "https://news.jkn.co.kr/editions/english/post/1188293"
+    },
+    {
+     "t": "엔비디아 CEO 사임",
+     "u": "https://www.tikr.com/blog/6-firms-downgraded-nvidia-in-one-day-is-the-selloff-overdone"
+    },
+    {
+     "t": "CEO 복귀",
+     "u": "https://stocktwits.com/news-articles/markets/equity/mu-stock-downgraded-price-target-cut-by-almost-1-000-bnp-paribas-flags-2028-hyperscaler-capacity-risks/cNbsaFoR9ko"
+    },
+    {
+     "t": "아리스타",
+     "u": "https://finance.yahoo.com/quote/ANET/history/"
+    }
+   ]
+  },
+  {
+   "k": "메모리 가격",
+   "z": "4~5구간",
+   "g": "order",
+   "s": "일부 확인",
+   "t": "메모리카드에 쓰는 128Gb MLC 낸드의 고정거래가격이 11월에 8% 내려 23개월 만에 처음 하락했습니다. PC용 D램(DDR4 8Gb) 고정거래가격은 11월에도 1.8% 올랐지만 10월의 5.8%보다 상승폭이 크게 줄었습니다. DDR5 현물가격은 10월 말보다 17% 내려 11월 고정거래가격을 밑돌았습니다. 트렌드포스는 2027년에도 D램 공급이 빠듯하겠지만 가격 상승폭은 분기마다 줄어들고, 낸드 가격은 하락세로 접어들 것으로 봅니다.",
+   "src": [
+    {
+     "t": "고정거래가격",
+     "u": "https://shattered.io/nand-contract-price-falls-8-percent-first-drop-23-months-pc-dram-record-dec-3/"
+    },
+    {
+     "t": "DDR5 현물가격",
+     "u": "https://en.sedaily.com/business/2026/12/22/ddr5-spot-prices-slide-17-percent-in-two-months-falling"
+    },
+    {
+     "t": "트렌드포스 전망",
+     "u": "https://www.trendforce.com/presscenter/news/20261125-13321.html"
+    }
+   ]
+  },
+  {
+   "k": "최대 실적 발표 뒤 주가",
+   "z": "5구간",
+   "g": "order",
+   "s": "일부 확인",
+   "t": "최근 최대 실적을 발표한 다섯 회사 가운데 세 곳의 주가가 발표 직후 내렸습니다. 마이크론은 12월 17일 발표 다음 날 6%, 삼성전자는 10월 29일 발표 당일 4% 내렸습니다. 엔비디아도 11월 17일 발표 다음 날 3% 내렸는데, 당시는 CEO가 물러난 직후여서 실적 때문에만 내렸다고 보기는 어렵습니다. 반대로 SK하이닉스는 10월 28일 발표 당일 11%, 브로드컴은 12월 9일 발표 다음 날 2% 올랐습니다.",
+   "src": [
+    {
+     "t": "마이크론",
+     "u": "https://www.tikr.com/blog/micron-sinks-6-after-record-quarter-as-ceo-cites-factors-impacting-our-demand-outlook"
+    },
+    {
+     "t": "삼성전자·SK하이닉스",
+     "u": "https://www.mk.co.kr/en/stock/12189875"
+    },
+    {
+     "t": "엔비디아",
+     "u": "https://cryptobriefing.com/nvidia-q3-revenue-115-billion-guidance"
+    },
+    {
+     "t": "브로드컴",
+     "u": "https://stocktwits.com/news-articles/markets/equity/absolutely-crushes-it-analysts-laud-broadcom-s-beat-and-raise-quarter-50-b-compute-lease-guarantees-draw-attention/cN5ZnoeR9DL"
+    },
+    {
+     "t": "엔비디아 CEO",
+     "u": "https://finimize.com/content/nvidias-forecast-lifted-nasdaq-futures-and-the-ai-mood"
+    },
+    {
+     "t": "엔비디아 주가",
+     "u": "https://finance.yahoo.com/quote/NVDA/history/"
+    },
+    {
+     "t": "브로드컴 주가",
+     "u": "https://finance.yahoo.com/quote/AVGO/history/"
+    }
+   ]
+  },
+  {
+   "k": "조사기관·거래처가 전한 고객사 주문",
+   "z": "5~6구간",
+   "g": "order",
+   "s": "일부 확인",
+   "t": "트렌드포스는 11월 25일 중국 클라우드 업체들이 2027년 기업용 SSD 구매 계획을 줄였고, 일부는 서버 D램 주문도 줄였다고 밝혔습니다. SSD를 줄인 것은 GPU를 충분히 구하지 못할까 걱정해서라고 설명했습니다. 줄어든 D램 물량은 북미 클라우드 업체들이 바로 사 갔지만, 낸드는 북미의 추가 주문보다 중국에서 줄인 물량이 더 많았습니다. 12월 17일에는 알리바바, 바이트댄스, 텐센트가 삼성전자와 SK하이닉스에 계약 물량을 줄이고 일부는 가격도 낮춰 달라고 요청했다는 보도가 나왔습니다. 미국 빅테크가 메모리 주문을 줄였다고 확인된 소식은 아직 없습니다.",
+   "src": [
+    {
+     "t": "트렌드포스",
+     "u": "https://www.trendforce.com/presscenter/news/20261125-13321.html"
+    },
+    {
+     "t": "중국 업체 보도",
+     "u": "https://finimize.com/content/chinas-tech-giants-want-new-terms-on-memory-chips"
+    }
+   ]
+  },
+  {
+   "k": "공급사 가이던스",
+   "z": "6구간",
+   "g": "order",
+   "s": "조짐",
+   "t": "엔비디아, 브로드컴, 마이크론은 최근 실적 발표에서 모두 다음 분기 매출 가이던스를 컨센서스보다 높게 제시했습니다. 다만 마이크론은 데이터센터 규제와 자금 조달 문제, 중국을 비롯한 소비자 수요 부진 때문에 낸드 수요가 영향을 받고 있다고 인정했습니다. 데이터센터용 D램 수요 전망은 오히려 이전보다 강해졌다고 했습니다.",
+   "src": [
+    {
+     "t": "엔비디아",
+     "u": "https://finimize.com/content/nvidias-forecast-lifted-nasdaq-futures-and-the-ai-mood"
+    },
+    {
+     "t": "브로드컴",
+     "u": "https://stocktwits.com/news-articles/markets/equity/absolutely-crushes-it-analysts-laud-broadcom-s-beat-and-raise-quarter-50-b-compute-lease-guarantees-draw-attention/cN5ZnoeR9DL"
+    },
+    {
+     "t": "마이크론 가이던스",
+     "u": "https://www.tikr.com/blog/micron-sinks-6-after-record-quarter-as-ceo-cites-factors-impacting-our-demand-outlook"
+    },
+    {
+     "t": "마이크론 콜",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/12/18/micron-mu-q1-2027-earnings-call-transcript/"
+    }
+   ]
+  },
+  {
+   "k": "증권사 목표주가·투자의견 하향",
+   "z": "7구간",
+   "g": "order",
+   "s": "일부 확인",
+   "t": "BNP파리바는 11월 24일, 번스타인은 12월 7일, 웰스파고는 12월 17일에 마이크론 투자의견을 낮췄습니다. BofA는 엔비디아 목표주가를 280달러에서 180달러로 내리면서도 매수 의견은 유지했습니다. 11월 12일에는 증권사 여덟 곳이 한꺼번에 엔비디아 투자의견을 낮췄지만, 수요가 아니라 CEO 사임이 이유였습니다. 수요 둔화를 이유로 여러 증권사가 같은 날 투자의견을 낮춘 사례는 아직 찾지 못했습니다.",
+   "src": [
+    {
+     "t": "BNP파리바",
+     "u": "https://stocktwits.com/news-articles/markets/equity/mu-stock-downgraded-price-target-cut-by-almost-1-000-bnp-paribas-flags-2028-hyperscaler-capacity-risks/cNbsaFoR9ko"
+    },
+    {
+     "t": "번스타인",
+     "u": "https://www.benzinga.com/analyst-stock-ratings/downgrades/26/12/63913807/micron-gets-cut-as-memory-boom-peaks-bernstein"
+    },
+    {
+     "t": "웰스파고",
+     "u": "https://polandinsight.com/wells-fargo-chip-stock-targets-11532/"
+    },
+    {
+     "t": "BofA",
+     "u": "https://blockspace.media/insight/bofa-chip-stock-outlook/"
+    },
+    {
+     "t": "엔비디아 하향 명단",
+     "u": "https://www.webull.com/news/15933830706414592"
+    },
+    {
+     "t": "하향 이유",
+     "u": "https://www.tikr.com/blog/6-firms-downgraded-nvidia-in-one-day-is-the-selloff-overdone"
+    }
+   ]
+  },
+  {
+   "k": "공급사 감산·투자 축소",
+   "z": "8구간",
+   "g": "order",
+   "s": "조짐",
+   "t": "삼성전자, SK하이닉스, 마이크론이 낸드 증설 계획을 줄이는 방안을 검토한다는 보도가 12월 11일에 나왔지만, 회사가 공식 발표한 내용은 아닙니다. 마이크론은 2027 회계연도 상반기 설비투자를 약 250억 달러에서 약 240억 달러로 낮췄는데, 하반기에는 원래 계획에 가깝게 투자하겠다고 했습니다. SK하이닉스는 10월에 2027년 설비투자를 올해보다 크게 늘리겠다고 밝혔습니다.",
+   "src": [
+    {
+     "t": "낸드 증설 보도",
+     "u": "https://xenospectrum.com/en/nand-capacity-expansion-review/"
+    },
+    {
+     "t": "마이크론",
+     "u": "https://www.tikr.com/blog/micron-sinks-6-after-record-quarter-as-ceo-cites-factors-impacting-our-demand-outlook"
+    },
+    {
+     "t": "마이크론 콜",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/12/18/micron-mu-q1-2027-earnings-call-transcript/"
+    },
+    {
+     "t": "SK하이닉스",
+     "u": "https://www.gurufocus.com/news/9150253/sk-hynix-inc-skhy-q3-2026-earnings-call-highlights-record-krw1046-trillion-revenue-and-80-operating-margin-as-hbm4-ramps"
+    }
+   ]
+  },
+  {
+   "k": "빅테크 경영진 발언과 가이던스",
+   "g": "side",
+   "s": "조짐",
+   "t": "아마존, 구글, 마이크로소프트는 10월 실적 발표에서 내년 투자를 늘리겠다고 했습니다. 메타는 내년 예산을 아직 짜고 있지만 공격적인 투자를 이어 가겠다고 했습니다. 마이크로소프트는 올해 전망을 약 1,750억 달러에서 약 1,700억 달러로 낮췄는데, 외부 업체에서 빌리기로 한 AI 연산 설비가 늦게 들어오기 때문이라고 설명했습니다. 오라클은 12월 14일 이번 투자가 2027~2028 회계연도(2026년 6월~2028년 5월)에 정점을 찍을 것이라고 밝혔습니다.",
+   "src": [
+    {
+     "t": "아마존",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/"
+    },
+    {
+     "t": "구글",
+     "u": "https://www.cnbc.com/2026/10/28/alphabet-googl-earnings-q3-2026.html"
+    },
+    {
+     "t": "메타",
+     "u": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm"
+    },
+    {
+     "t": "마이크로소프트 7월 전망",
+     "u": "https://www.cfodive.com/news/microsoft-holds-line-ai-spending-plans/826648/"
+    },
+    {
+     "t": "마이크로소프트 10월 콜",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/10/29/microsoft-msft-q1-2027-earnings-call-transcript/"
+    },
+    {
+     "t": "오라클",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/12/15/oracle-orcl-q2-2027-earnings-call-transcript/"
+    }
+   ]
   },
   {
    "k": "컨센서스 방향",
-   "s": "주의",
-   "t": "악시오스에 따르면 증권가는 3분기 실적 발표 이후 빅테크 설비투자 예상치를 더 올리지 않고 있습니다(11/23). 컨센서스가 내려간 회사는 아직 찾지 못했습니다. 블룸버그 인텔리전스가 12월 7일 자체 전망에서 마이크로소프트를 11%, 아마존을 2% 낮춘 정도입니다.",
-   "u": "https://en.sedaily.com/market/2026/12/08/wall-street-turns-bearish-on-ai-cuts-chip-targets-across"
+   "g": "side",
+   "s": "조짐",
+   "t": "악시오스에 따르면 증권사들은 3분기 실적 발표 이후 빅테크 설비투자 예상치를 더 올리지 않고 있습니다(11월 23일). 컨센서스가 내려간 회사는 아직 찾지 못했습니다. 개별 기관 가운데서는 블룸버그 인텔리전스가 12월 7일 자체 전망을 마이크로소프트 11%, 아마존 2% 낮췄습니다. 코어위브 같은 네오클라우드의 2027~2030년 투자 전망은 40%가량 낮췄습니다.",
+   "src": [
+    {
+     "t": "악시오스",
+     "u": "https://www.axios.com/2026/11/23/ai-spending-slowdown"
+    },
+    {
+     "t": "블룸버그 인텔리전스",
+     "u": "https://qz.com/bloomberg-intelligence-cuts-ai-cloud-spending-forecast-120826"
+    }
+   ]
   },
   {
    "k": "2028년 증가율",
-   "s": "주의",
-   "t": "컨센서스로는 다섯 곳의 설비투자가 2027년 41% 늘어난 뒤 2028년에는 11% 증가에 그칩니다. BofA는 2028년 증가율을 이보다 낮은 9%로 보고, 12월 15일 반도체 매출 증가율 전망도 12%에서 8%로 낮췄습니다.",
-   "u": "https://blockspace.media/insight/bofa-chip-stock-outlook/"
-  },
-  {
-   "k": "빅테크 경영진 발언",
-   "s": "아직",
-   "t": "아마존, 구글, 마이크로소프트, 메타는 10월 실적 발표에서 모두 내년 투자를 늘리겠다고 했습니다. 구글은 크게 늘리겠다고 했고, 메타는 공격적으로 투자하겠다고 했습니다. 정점을 언급한 회사는 오라클뿐인데, 12월 14일 이번 투자가 2027~2028 회계연도에 가장 많을 것이라고 밝혔습니다.",
-   "u": "https://www.fool.com/earnings/call-transcripts/2026/12/15/oracle-orcl-q2-2027-earnings-call-transcript/"
-  },
-  {
-   "k": "조사기관·거래처가 전한 주문 동향",
-   "s": "주의",
-   "t": "트렌드포스는 11월 25일 중국 클라우드 업체들이 내년에 쓸 서버 D램과 기업용 SSD 주문을 줄였다고 밝혔습니다. 12월 17일에는 알리바바, 바이트댄스, 텐센트가 삼성전자와 SK하이닉스에 계약 물량을 줄여 달라고 요청했다는 보도도 나왔습니다. 미국 빅테크 다섯 곳이 주문을 끊었다는 소식은 아직 없고, 인허가나 전력 문제로 공사가 늦어진 곳만 있습니다.",
-   "u": "https://www.trendforce.com/presscenter/news/20261125-13321.html"
+   "g": "side",
+   "s": "일부 확인",
+   "t": "위 회사별 표의 컨센서스를 더하면 다섯 곳의 설비투자는 2027년 41% 늘어난 뒤 2028년에는 11% 증가에 그칩니다. BofA도 클라우드 설비투자가 2028년에 9% 늘어날 것으로 봅니다. 트렌드포스는 12월 초 2027년 AI 서버 출하 증가율 전망을 36%에서 30%로 낮췄고, 2028년에는 10% 정도 늘어날 것으로 봤습니다. 증가율은 크게 낮아지지만 투자 금액이 줄어든다는 전망은 아닙니다.",
+   "src": [
+    {
+     "t": "BofA",
+     "u": "https://blockspace.media/insight/bofa-chip-stock-outlook/"
+    },
+    {
+     "t": "트렌드포스",
+     "u": "https://iconnect007.com/article/152620/us-chip-export-controls-and-election-uncertainty-weigh-on-ai-supply-chain-growth/152617/"
+    }
+   ]
   },
   {
    "k": "투자 자금 조달",
-   "s": "주의",
-   "t": "오라클은 지난 분기 설비투자에 308억 달러를 쓰면서 잉여현금흐름이 -244억 달러로 떨어졌습니다. 채권 투자자들도 이를 부담스러워해, 12월 9일까지 석 달 동안 오라클 채권의 가산금리가 178bp, 코어위브는 557bp 올랐습니다. 아마존, 구글, 메타, 마이크로소프트는 15bp 안팎이라 아직 걱정할 수준은 아닙니다. 12월 4일에는 오픈AI의 연간 매출이 내부 목표에 20%가량 못 미친다는 보도도 나왔습니다.",
-   "u": "https://www.disruptionbanking.com/2026/12/09/why-are-ai-credit-markets-pricing-hyperscaler-and-chipmaker-default-risk-so-differently/"
-  },
-  {
-   "k": "가이던스 하향, 증권사 의견 하향",
-   "s": "아직",
-   "t": "빅테크가 설비투자 가이던스를 낮추거나 증권사들이 같은 날 한꺼번에 반도체 회사 투자의견을 내린 적은 아직 없습니다. 노션 글에 정리한 과거 사례에서는 두 가지 모두 주가가 이미 한참 빠진 뒤에야 나왔습니다.",
-   "u": ""
+   "g": "side",
+   "s": "일부 확인",
+   "t": "설비투자가 영업으로 번 현금보다 많아져 잉여현금흐름이 마이너스로 돌아선 빅테크가 늘었습니다. 오라클은 최근 분기에 -244억 달러, 구글과 메타는 각각 -91억 달러와 -21억 달러를 기록했습니다. 아마존은 최근 1년 합계가 -424억 달러였습니다. 12월 초까지 석 달 동안 채권 가산금리는 오라클이 178bp, 코어위브가 557bp 올랐는데, 아마존, 구글, 메타, 마이크로소프트는 15bp 안팎만 올랐습니다. 오라클은 기존 부채를 차환할 돈을 빼면 2030 회계연도까지 필요한 투자 자금을 모두 마련했다고 밝혔습니다. 오픈AI의 연환산 매출은 4분기 내부 목표에 20%가량 못 미친다는 보도가 나왔습니다.",
+   "src": [
+    {
+     "t": "오라클",
+     "u": "https://www.fool.com/earnings/call-transcripts/2026/12/15/oracle-orcl-q2-2027-earnings-call-transcript/"
+    },
+    {
+     "t": "구글",
+     "u": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/googexhibit991q32026.htm"
+    },
+    {
+     "t": "메타",
+     "u": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm"
+    },
+    {
+     "t": "아마존",
+     "u": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Third-Quarter-Results/"
+    },
+    {
+     "t": "가산금리",
+     "u": "https://www.disruptionbanking.com/2026/12/09/why-are-ai-credit-markets-pricing-hyperscaler-and-chipmaker-default-risk-so-differently/"
+    },
+    {
+     "t": "오픈AI",
+     "u": "https://blockspace.media/insight/openai-revenue-misses-q4-target/"
+    }
+   ]
   }
  ],
  "read": {
   "now": "증권가는 빅테크 설비투자가 2027년 41% 늘어난 뒤 2028년에는 증가율이 11%로 뚝 떨어질 것으로 봅니다. 예상치는 석 달 전보다 높아졌지만, 3분기 실적 발표 이후로는 더 오르지 않고 있습니다.",
-  "mean": "엔비디아와 메모리, 전력기기 회사의 매출은 결국 빅테크 설비투자에서 나옵니다. 그런데 증권가는 벌써 2028년 투자 둔화를 걱정해 이 회사들의 PER을 낮추고 있습니다. 컨센서스가 내려가지 않더라도 증가율이 둔화되는 것만으로 공급사 주가가 흔들릴 수 있습니다. 빅테크도 지금 투자한 금액이 앞으로 몇 년에 걸쳐 감가상각비로 잡히기 때문에 그만큼 이익이 줄어듭니다."
+  "mean": "엔비디아와 메모리, 전력기기 회사의 매출은 결국 빅테크 설비투자에서 나옵니다. 그런데 투자자들은 벌써 2028년 투자 둔화를 걱정해 이 회사들 주가에 예전보다 낮은 PER을 매기고 있습니다. 컨센서스가 내려가지 않더라도 증가율이 둔화되는 것만으로 공급사 주가가 흔들릴 수 있습니다. 빅테크도 지금 투자한 금액이 앞으로 몇 년에 걸쳐 감가상각비로 잡히기 때문에 그만큼 이익이 줄어듭니다."
  }
 }
