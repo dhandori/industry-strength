@@ -5,9 +5,11 @@
    - 글씨는 본문 16px 이상, 핵심 숫자 24px 이상. 휴대폰 한 칸, PC 두 칸.
    - 그래프 라이브러리(d3)를 쓰지 않고 HTML 막대와 작은 SVG 로 그린다. 바깥 스크립트를 받지 않는다.
    데이터: docs/data/positioning.json 한 파일(dhandori/global-high-radar 의 예약 작업 '06-1 차트 갱신'이 만든다).
+   2026-12-24: '현재 S&P500'과 트리거까지의 거리는 매 거래일 종가(docs/data/spx_close.json, scripts/spx_close.py)로 계산한다.
+   보고서 문장은 수요일 보고서 때 종가로 쓴 것이라, 그 뒤 지수가 트리거를 넘나들면 화면이 날짜를 붙여 알린다.
    이 탭은 #po, .po-* 이름만 쓴다(페어 탭이 .pr-* 를 쓴다). */
 (() => {
-  const st = { data: null, loading: null, built: false };
+  const st = { data: null, close: null, loading: null, built: false };
   const host = () => document.getElementById("viewPositioning");
 
   // ---------- 작은 도구 ----------
@@ -49,6 +51,48 @@
     return more(`📘 이 부분에 나오는 말 ${g.length}개`, `<dl class="po-dl">${g.map((x) => `<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl>`);
   };
 
+  // ---------- 지수 종가: 보고서를 쓸 때 값(ref)과 가장 최근 값(now) ----------
+  function spx() {
+    const w = ds("weekly"), last = w[w.length - 1] || {};
+    const ref = { date: last.price_date || last.date, price: num(last.spx) };
+    const c = st.close, p = c && num(c.close);
+    const newer = p != null && c.date && (ref.price == null || String(c.date) > String(ref.date));
+    return { ref, now: newer ? { date: c.date, price: p } : ref, moved: !!newer && ref.price != null };
+  }
+  // 은행 가격이 지금 지수에서 몇 % 떨어져 있는지. 지수 기준은 최근 종가로 다시 계산하고, 선물 기준은 보고서 때 거리를 지수가 움직인 만큼 옮긴다.
+  function distNow(x) {
+    const { ref, now, moved } = spx(), p = num(x.price), d = num(x.dist);
+    if (x.basis === "선물") return d == null || !moved ? d : ((1 + d / 100) * (ref.price / now.price) - 1) * 100;
+    return p != null && now.price ? (p / now.price - 1) * 100 : d;
+  }
+  // 보고서를 쓴 뒤 지수가 이 가격을 넘었으면 1, 밑돌았으면 -1, 그대로면 0
+  function crossed(x) {
+    const { ref, now, moved } = spx(), p = num(x.price);
+    if (!moved || p == null || x.basis === "선물") return 0;
+    return (now.price >= p ? 1 : 0) - (ref.price >= p ? 1 : 0);
+  }
+  const batchim = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 > 0; };
+  const levelNames = (L) => L.map((x, i) => {
+    const t = /트리거$|가격$/.test(x.label) ? x.label : `${x.label} 가격`;
+    const name = x.who && !x.label.includes(x.who) ? `${x.who} ${t}` : t;
+    const josa = i === L.length - 1 ? (batchim(t) ? "을" : "를") : i === L.length - 2 ? (batchim(t) ? "과" : "와") : ",";
+    return `${name}(${f0.format(num(x.price))})${josa}`;
+  }).join(" ");
+  function closeNote() {
+    const { ref, now, moved } = spx();
+    if (ref.price == null) return "";
+    const out = [`이 탭의 글과 판정은 ${mdw(ref.date)} 종가를 보고 썼습니다.`];
+    if (moved) {
+      const ch = (now.price / ref.price - 1) * 100;
+      out.push(`그 뒤 S&P500은 ${mdw(now.date)} ${f2.format(now.price)}포인트로 마감해 ${Math.abs(ch) < 0.005 ? "거의 그대로입니다" : `${f2.format(Math.abs(ch))}% ${ch > 0 ? "올랐습니다" : "내렸습니다"}`}.`);
+      const L = ds("levels"), up = L.filter((x) => crossed(x) > 0), dn = L.filter((x) => crossed(x) < 0);
+      if (up.length) out.push(`지수가 ${levelNames(up)} 넘어섰습니다.`);
+      if (dn.length) out.push(`지수가 ${levelNames(dn)} 밑돌았습니다.`);
+      if (up.length || dn.length) out.push(`은행이 다시 계산할 때마다 이 가격도 바뀌기 때문에, CTA가 실제로 ${up.length && dn.length ? "매매 방향을 바꿨는지는" : up.length ? "매수를 늘렸는지는" : "매도에 나섰는지는"} 새 추정치가 나와야 알 수 있습니다.`);
+    }
+    return `<p class="po-close${moved && ds("levels").some((x) => crossed(x)) ? " po-close-x" : ""}">${esc(out.join(" "))}</p>`;
+  }
+
   // ---------- 1. 맨 위: 결론 ----------
   function hero() {
     const art = ds("article");
@@ -66,6 +110,7 @@
       <p class="po-kicker">스마트머니 포지셔닝 · 누가 팔고 있고, 누가 더 살 수 있나</p>
       <h1 class="po-h1">${esc(head)}</h1>
       <p class="po-dek">${esc(dek)}</p>
+      ${closeNote()}
     </header>`;
   }
 
@@ -83,26 +128,25 @@
     const w = ds("weekly"), last = w[w.length - 1] || {};
     let L = ds("levels").slice();
     if (!L.length && last.cta_mid != null) {
-      const spx = num(last.spx);
-      const d = (p) => (spx ? Math.round((p / spx - 1) * 1000) / 10 : null);
       L = [
-        { label: "단기 트리거", price: last.cta_short, who: "골드만삭스", basis: "지수", kind: "sell", dist: d(last.cta_short), what: "지수가 이 가격을 밑돌면 CTA가 일부 매도합니다." },
-        { label: "중기 트리거", price: last.cta_mid, who: "골드만삭스", basis: "지수", kind: "sell", dist: d(last.cta_mid), what: "지수가 이 가격을 밑돌면 CTA 매도가 본격화합니다." },
-        { label: "장기 트리거", price: last.cta_long, who: "골드만삭스", basis: "지수", kind: "deep", dist: d(last.cta_long), what: "지수가 이 가격을 밑돌면 CTA 매도 규모가 가장 커집니다." },
+        { label: "단기 트리거", price: last.cta_short, who: "골드만삭스", basis: "지수", kind: "sell", what: "지수가 이 가격을 밑돌면 CTA가 일부 매도합니다." },
+        { label: "중기 트리거", price: last.cta_mid, who: "골드만삭스", basis: "지수", kind: "sell", what: "지수가 이 가격을 밑돌면 CTA 매도가 본격화합니다." },
+        { label: "장기 트리거", price: last.cta_long, who: "골드만삭스", basis: "지수", kind: "deep", what: "지수가 이 가격을 밑돌면 CTA 매도 규모가 가장 커집니다." },
       ].filter((x) => x.price != null);
     }
     if (!L.length || last.spx == null) return "";
-    const now = { now: true, price: num(last.spx) };
+    const S = spx(), now = { now: true, price: S.now.price };
     const all = L.map((x) => ({ ...x, price: num(x.price) })).concat([now]).sort((a, b) => b.price - a.price);
     const rows = all.map((x) => {
-      if (x.now) return `<li class="po-lad-now"><span class="po-lad-p">${f2.format(x.price)}</span><span class="po-lad-t"><b>현재 S&amp;P500</b><small>${esc(md(last.price_date || last.date))} 종가</small></span><span class="po-lad-d">◀ 현재</span></li>`;
-      const d = num(x.dist);
-      const dTxt = d == null ? "" : d > 0 ? `${f1.format(d)}% 위` : d < 0 ? `${f1.format(-d)}% 아래` : "현재 가격";
-      return `<li class="po-lad-${x.kind}"><span class="po-lad-p">${f0.format(x.price)}</span><span class="po-lad-t"><b>${esc(x.label)}</b><small>${esc([x.who, x.basis].filter(Boolean).join(" · "))}</small>${x.what ? `<em>${esc(x.what)}</em>` : ""}</span><span class="po-lad-d">${dTxt}</span></li>`;
+      if (x.now) return `<li class="po-lad-now"><span class="po-lad-p">${f2.format(x.price)}</span><span class="po-lad-t"><b>현재 S&amp;P500</b><small>${esc(md(S.now.date))} 종가</small></span><span class="po-lad-d">◀ 현재</span></li>`;
+      const d = distNow(x), cx = crossed(x);
+      const dTxt = d == null ? "" : Math.abs(d) < 0.05 ? "거의 같음" : d > 0 ? `${f1.format(d)}% 위` : `${f1.format(-d)}% 아래`;
+      const cTxt = cx ? `<em class="po-lad-x">${esc(md(S.now.date))} 종가가 이 가격을 ${cx > 0 ? "넘었습니다" : "밑돌았습니다"}.</em>` : "";
+      return `<li class="po-lad-${x.kind}"><span class="po-lad-p">${f0.format(x.price)}</span><span class="po-lad-t"><b>${esc(x.label)}</b><small>${esc([x.who, x.basis].filter(Boolean).join(" · "))}</small>${x.what ? `<em>${esc(x.what)}</em>` : ""}${cTxt}</span><span class="po-lad-d">${dTxt}</span></li>`;
     }).join("");
     const mixed = L.some((x) => x.basis === "선물") && L.some((x) => x.basis === "지수");
-    const foot = mixed ? "<p class=\"po-foot\">'선물'로 표시한 가격은 S&amp;P500 선물 기준이고, 몇 % 떨어져 있는지도 선물 가격으로 계산했습니다. 선물은 지수보다 보통 수십 포인트 높게 거래됩니다.</p>" : "";
-    return sec("po-sec-ladder", "CTA 매매가 바뀌는 S&amp;P500 가격", "은행이 계산한 CTA 매매 가격이 현재 지수에서 얼마나 떨어져 있는지",
+    const foot = mixed ? "<p class=\"po-foot\">'선물'로 표시한 가격은 S&amp;P500 선물 기준이고, 몇 % 떨어져 있는지도 선물 가격으로 계산했습니다. 선물은 지수보다 보통 수십 포인트 높게 거래됩니다." + (S.moved ? " 보고서를 쓴 뒤에는 선물도 지수와 같은 비율로 움직였다고 보고 계산했습니다." : "") + "</p>" : "";
+    return sec("po-sec-ladder", "CTA 매매가 바뀌는 S&amp;P500 가격", "은행이 계산한 CTA 매매 가격을 가장 최근 S&amp;P500 종가와 비교했습니다. 종가는 매 거래일 바뀝니다",
       `<ol class="po-ladder">${rows}</ol>
        <div class="po-key"><span class="po-k-buy">매수로 돌아서는 가격</span><span class="po-k-stop">매도를 멈추는 가격</span><span class="po-k-sell">매도를 시작하거나 늘리는 가격</span></div>${foot}${terms("cta")}`, "po-card");
   }
@@ -164,7 +208,7 @@
       const bw = fl == null ? 0 : Math.max(2, (Math.abs(fl) / max) * 100);
       return `<li>
         <div class="po-wk-h"><b>${esc(md(r.date))}</b><span class="po-wk-tags">${r.cta_level ? `<span class="po-tag po-lv-${lvlCls(r.cta_level)}">CTA 쏠림 ${esc(r.cta_level)}</span>` : ""}${r.fm_level ? `<span class="po-tag po-lv-${lvlCls(r.fm_level)}">펀드매니저 ${esc(r.fm_level)}</span>` : ""}${r.total_level ? `<span class="po-tag po-lv-${lvlCls(r.total_level)}">종합 ${esc(r.total_level)}</span>` : ""}</span></div>
-        <div class="po-wk-n"><span>S&amp;P500 ${spx == null ? "—" : f2.format(spx)}</span><span class="${gap != null && gap < 0 ? "po-neg" : ""}">${gapTxt}</span></div>
+        <div class="po-wk-n"><span>S&amp;P500 ${spx == null ? "—" : f2.format(spx)}${spx != null && r.price_date ? ` <small>${esc(md(r.price_date))} 종가</small>` : ""}</span><span class="${gap != null && gap < 0 ? "po-neg" : ""}">${gapTxt}</span></div>
         <div class="po-bar ${fl == null ? "po-bar-na" : fl < 0 ? "po-bar-s" : "po-bar-b"}">${fl == null ? "1주 예상 매매 자료 없음" : `<i style="width:${bw.toFixed(1)}%"></i><span>횡보 시 1주 ${flowTxt(fl)}</span>`}</div>
         ${r.record ? `<p>${esc(r.record)}</p>` : ""}
         ${i === 0 && r.note ? `<p class="po-wk-note">메모: ${esc(r.note)}</p>` : ""}
@@ -387,7 +431,7 @@
     const A = ds("article");
     const lead = (A.find((r) => r.part === "lead") || {}).text;
     const S = A.filter((r) => r.part === "section");
-    return sec("po-sec-story", "해설: 이번 주 수급과 앞으로의 전망", "소제목을 누르면 본문이 펼쳐집니다",
+    return sec("po-sec-story", "해설: 이번 주 수급과 앞으로의 전망", `소제목을 누르면 본문이 펼쳐집니다${spx().ref.price != null ? ` · 지수와 등락률은 ${esc(md(spx().ref.date))} 종가 기준` : ""}`,
       `${lead ? `<p class="po-lead">${esc(lead)}</p>` : ""}<div class="po-story">${S.map((r, i) => more(esc(r.title), paras(r.text), i === 0)).join("")}</div>${terms("story")}`);
   }
 
@@ -411,7 +455,7 @@
       <tr><td>CFTC 선물 자료</td><td>매주 수·금요일 오후(한국 목·토요일 새벽), 각각 월·수요일 기준</td><td>${cftcDate ? esc(md(cftcDate)) + " 기준" : "—"}</td></tr>
       <tr><td>BofA 펀드매니저 설문</td><td>한 달에 한 번, 보통 중순 화요일</td><td>${lm.month ? esc(ym(lm.month)) + " 설문" : "—"}</td></tr>
       <tr><td>AAII 개인투자자 설문</td><td>매주 목요일</td><td>${last.aaii_bear != null ? "약세 응답 " + f1.format(last.aaii_bear) + "%" : "—"}</td></tr>
-      <tr><td>지수 종가</td><td>매 거래일</td><td>${last.price_date ? esc(md(last.price_date)) + " 종가" : "—"}</td></tr></tbody></table></div>`;
+      <tr><td>지수 종가</td><td>매 거래일</td><td>${spx().now.price != null ? esc(md(spx().now.date)) + " 종가" : "—"}</td></tr></tbody></table></div>`;
     const rules = `<dl class="po-dl">
       <dt>이 탭에서 보는 것</dt><dd>다른 탭에서는 주가의 움직임을, 이 탭에서는 누가 주식을 얼마나 들고 있고 누가 더 사거나 팔 수 있는지를 봅니다. 주가가 똑같이 내려도 주식을 많이 들고 있는 투자자가 많으면 하락이 길어지고, 이미 팔 만큼 팔았다면 금방 멈추는 경우가 많습니다.</dd>
       <dt>팔고 있음, 사고 있음</dt><dd>은행이 추정한 CTA의 다음 1주 매매가 매도면 '팔고 있음', 매수면 '사고 있음'입니다. 은행 추정이 엇갈리면 더 최근 추정을 씁니다.</dd>
@@ -445,7 +489,9 @@
     const el = host();
     if (!st.built) {
       if (!st.loading) st.loading = fetch("data/positioning.json?v=" + Date.now(), { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-      try { st.data = await st.loading; }
+      // 종가 파일은 없어도 된다. 못 받으면 보고서 때 종가로 그린다.
+      const close = fetch("data/spx_close.json?v=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      try { st.data = await st.loading; st.close = await close; }
       catch (e) { st.loading = null; el.innerHTML = '<div id="po"><p class="po-fail">포지셔닝 자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주십시오.</p></div>'; return; }
       try { render(); } catch (e) { console.error("positioning", e); el.innerHTML = '<div id="po"><p class="po-fail">화면을 그리지 못했습니다.</p></div>'; return; }
       st.built = true;

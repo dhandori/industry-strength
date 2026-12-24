@@ -26,9 +26,9 @@
     // pairs.py 는 update.yml 안에서 돈다(산업 강도와 같은 시각)
     pairs: { all: [{ h: 15, m: 52, d: WK }, { tz: NY, h: 16, m: 12, d: WK }],
       src: "data/pairs.json", key: "updated_at", note: "산업 강도와 같이: 한국 평일 15:52 · 미국 뉴욕 16:12" },
-    // 06·06-1 예약 작업: 매주 수요일 13:00쯤(12:54, 늦으면 19:54 재시도)
-    positioning: { all: [{ h: 13, m: 0, d: [3] }],
-      src: "data/positioning.json", key: "basis_date", note: "매주 수요일 13:00쯤(늦으면 20:00쯤 재시도)" },
+    // 06-1 예약 작업: 매주 수요일 07:14(늦으면 19:14 재시도). 지수 종가는 update.yml 이 매 거래일 넣는다(data/spx_close.json)
+    positioning: { all: [{ h: 7, m: 20, d: [3] }],
+      src: "data/positioning.json", key: "basis_date", note: "보고서 매주 수요일 07:20쯤(늦으면 19:20쯤 재시도) · 지수 종가는 매 거래일" },
   };
   const pad = (n) => String(n).padStart(2, "0");
   const DOW = "일월화수목금토";

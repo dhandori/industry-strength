@@ -60,7 +60,7 @@
         { no: "①", name: "오늘", why: "오늘 신호가 나온 페어부터 확인합니다.", cards: ["오늘 눈여겨볼 페어"] },
         { no: "②", name: "주제별", why: "비슷한 주제의 페어끼리 묶었습니다.", cards: [], rest: true },
       ] },
-    viewPositioning: { noFold: true, intro: "주가만 봐서는 알 수 없는 투자자별 포지션, 즉 <b>누가 얼마나 사 뒀는지</b>를 확인합니다. 매주 수요일에만 갱신되는 자료라 탭을 따로 뒀습니다." },
+    viewPositioning: { noFold: true, intro: "주가만 봐서는 알 수 없는 투자자별 포지션, 즉 <b>누가 얼마나 사 뒀는지</b>를 확인합니다. 글과 판정은 매주 수요일에 새로 쓰고, S&amp;P500 종가는 매 거래일 바뀝니다." },
   };
   const cardIn = (g, t) => g.cards.some((c) => t === c || t.startsWith(c));
   function groupIndex(cfg, t) {
