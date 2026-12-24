@@ -1,13 +1,20 @@
 {
- "updated_at": "2026-12-24 12:36 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/51501863792",
- "trigger": "schedule",
+ "updated_at": "2026-12-24 15:50 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/51530192166",
+ "trigger": "workflow_dispatch",
  "markets": {
   "KR": {
    "ok": true,
-   "basis_date": "2026-12-23",
+   "basis_date": "2026-12-24",
    "n": 71,
-   "warnings": []
+   "warnings": [],
+   "tradingview": {
+    "date": "2026-12-24",
+    "asked": 358,
+    "got": 358,
+    "filled": 2,
+    "fixed": []
+   }
   },
   "US": {
    "ok": true,
@@ -18,15 +25,22 @@
     "date": "2026-12-23",
     "asked": 315,
     "got": 313,
-    "filled": 76,
+    "filled": 1,
     "fixed": []
    }
   },
   "JP": {
    "ok": true,
-   "basis_date": "2026-12-23",
+   "basis_date": "2026-12-24",
    "n": 83,
-   "warnings": []
+   "warnings": [],
+   "tradingview": {
+    "date": "2026-12-24",
+    "asked": 394,
+    "got": 394,
+    "filled": 0,
+    "fixed": []
+   }
   }
  }
 }
