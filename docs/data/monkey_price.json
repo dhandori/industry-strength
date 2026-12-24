@@ -1,6 +1,12 @@
 {
  "tender": [
+  {"date": "2022-10", "org": "중검원(中检院)", "kind": "낙찰", "qty": null, "total": null, "unit": 18.4, "spec": null, "src": "https://m.huxiu.com/article/2604055.html"},
+  {"date": "2023-04-07", "org": "중검원(中检院)", "kind": "낙찰", "qty": 120, "total": 2040.0, "unit": 17.0, "spec": "3~5세, 암수 반반", "src": "https://www.thepaper.cn/newsDetail_forward_23282206"},
+  {"date": "2023-09-18", "org": "중검원(中检院)", "kind": "낙찰", "qty": null, "total": null, "unit": 14.0, "spec": null, "src": "https://m.huxiu.com/article/2604055.html"},
+  {"date": "2023-12-29", "org": "중검원(中检院)", "kind": "낙찰", "qty": 50, "total": 625.0, "unit": 12.5, "spec": "3~5세, 암수 반반", "src": "https://www.zcwzc.com/bid-info/4761"},
+  {"date": "2024-01", "org": "산둥대 치루병원", "kind": "낙찰", "qty": 10, "total": 138.0, "unit": 13.8, "spec": null, "src": "https://finance.sina.cn/2024-02-03/detail-inaftyfi0031626.d.html"},
   {"date": "2025-05-01", "org": "중검원(中检院) 2025년 1차", "kind": "낙찰", "qty": 50, "total": 460.0, "unit": 9.2, "spec": null, "src": "https://www.inewsweek.cn/finance/2025-08-29/26471.shtml"},
+  {"date": "2025-10-31", "org": "중국과학원 상하이약물연구소", "kind": "낙찰", "qty": 82, "total": 721.6, "unit": 8.8, "spec": "병원체 5종 음성", "src": "https://www.ccgp.gov.cn/cggg/zygg/zbgg/202510/t20251031_25612917.htm"},
   {"date": "2026-03-05", "org": "중국과학원 상하이약물연구소", "kind": "낙찰", "qty": 450, "total": 5895.0, "unit": 13.1, "spec": "2.8~5세, 병원체 5종 음성", "src": "https://www.yicai.com/news/103270605.html"},
   {"date": "2026-06-16", "org": "중검원(中检院)", "kind": "낙찰", "qty": 40, "total": null, "unit": 17.8, "spec": null, "src": "https://www.yicai.com/news/103270605.html"},
   {"date": "2026-06-29", "org": "중검원(中检院)", "kind": "예산", "qty": 40, "total": 760.0, "unit": 19.0, "spec": null, "src": "https://paper.cnstock.com/html/2026-07/16/content_2245326.htm"},
@@ -17,7 +23,8 @@
   {"date": "2026-11-09", "month": "2026-11", "outlet": "红星资本局", "lo": 20.0, "hi": 20.0, "who": "쓰촨 양식장 한 곳에 문의, 20만 위안을 조금 넘었다는 답", "src": "https://www.thepaper.cn/newsDetail_forward_34438343"},
   {"date": "2026-12-10", "month": "2026-01", "outlet": "PharmaNotes", "lo": 12.0, "hi": 13.0, "who": "하이난과 광둥 양식장을 조사한 연초 값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"},
   {"date": "2026-12-10", "month": "2026-08", "outlet": "PharmaNotes", "lo": 18.0, "hi": 18.0, "who": "하이난과 광둥 양식장을 조사한 평균값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"},
-  {"date": "2026-12-10", "month": "2026-10", "outlet": "PharmaNotes", "lo": 22.0, "hi": 23.0, "who": "하이난과 광둥 양식장을 조사한 10월 초 평균값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"}
+  {"date": "2026-12-10", "month": "2026-10", "outlet": "PharmaNotes", "lo": 22.0, "hi": 23.0, "who": "하이난과 광둥 양식장을 조사한 10월 초 평균값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"},
+  {"date": "2026-01-20", "month": "2025-12", "outlet": "第一财经", "lo": 14.0, "hi": 14.0, "who": "궈하이증권이 12월 보고서에 쓴 3~5세 값", "src": "https://www.yicai.com/news/103015409.html"}
  ],
  "imports": [
   {"period": "2025", "code": "0106111000", "from": "캄보디아", "qty": 9198, "src": "https://m.huxiu.com/article/4905205.html"},
@@ -26,13 +33,37 @@
   {"period": "2026-01~09", "code": null, "from": "캄보디아", "qty": 8014, "src": "https://www.cambodiabusinesswatch.com/insight/cambodia-laboratory-monkey-market/"}
  ],
  "joinn_gain": [
+  {"q": "2025Q1", "net": 0.5038, "cum": 0.5038, "src": "http://static.cninfo.com.cn/finalpage/2025-04-29/1223385207.PDF"},
+  {"q": "2025Q2", "net": 0.3747, "cum": 0.8785, "src": "http://static.cninfo.com.cn/finalpage/2025-08-27/1224583826.PDF"},
+  {"q": "2025Q3", "net": 0.5231, "cum": 1.4017, "src": "http://static.cninfo.com.cn/finalpage/2025-10-31/1224774871.PDF"},
+  {"q": "2025Q4", "net": 3.3553, "cum": 4.757, "src": "http://static.cninfo.com.cn/finalpage/2026-03-31/1225054470.PDF"},
   {"q": "2026Q1", "net": 2.4585, "cum": 2.4585, "src": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225260130.PDF"},
   {"q": "2026Q2", "net": 4.8963, "cum": 7.3548, "src": "http://static.cninfo.com.cn/finalpage/2026-08-29/1225526391.PDF"},
   {"q": "2026Q3", "net": 1.3085, "cum": 8.6634, "src": "http://static.cninfo.com.cn/finalpage/2026-10-29/1225634633.PDF"}
  ],
- "orders": [
-  {"date": "2026-10-29", "co": "조인", "period": "2026년 1~9월", "new": 34.2, "backlog": 45.0, "src": "http://static.cninfo.com.cn/finalpage/2026-10-29/1225634633.PDF"},
-  {"date": "2026-10-27", "co": "이눠쓰", "period": "2026년 1~9월", "new": 22.18, "backlog": 26.25, "src": "http://static.cninfo.com.cn/finalpage/2026-10-27/1225624915.PDF"}
+ "results": [
+  {"co": "조인", "q": "2024Q1", "rev_cum": 3.2481, "np_cum": -2.7222, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/603127.html"},
+  {"co": "조인", "q": "2024Q2", "rev_cum": 8.4936, "np_cum": -1.6974, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/603127.html"},
+  {"co": "조인", "q": "2024Q3", "rev_cum": 13.3516, "np_cum": -0.7031, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/603127.html"},
+  {"co": "조인", "q": "2024Q4", "rev_cum": 20.1833, "np_cum": 0.7408, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/603127.html"},
+  {"co": "조인", "q": "2025Q1", "rev_cum": 2.8734, "np_cum": 0.4112, "new_cum": 4.3, "backlog": 22, "src": "http://static.cninfo.com.cn/finalpage/2025-04-29/1223385207.PDF"},
+  {"co": "조인", "q": "2025Q2", "rev_cum": 6.6858, "np_cum": 0.6093, "new_cum": 10.2, "backlog": 23, "src": "http://static.cninfo.com.cn/finalpage/2025-08-27/1224583826.PDF"},
+  {"co": "조인", "q": "2025Q3", "rev_cum": 9.8496, "np_cum": 0.8071, "new_cum": 16.4, "backlog": 25, "src": "http://static.cninfo.com.cn/finalpage/2025-10-31/1224774871.PDF"},
+  {"co": "조인", "q": "2025Q4", "rev_cum": 16.5762, "np_cum": 2.9784, "new_cum": 26, "backlog": 26, "src": "http://static.cninfo.com.cn/finalpage/2026-03-31/1225054470.PDF"},
+  {"co": "조인", "q": "2026Q1", "rev_cum": 3.1614, "np_cum": 2.3836, "new_cum": 9.1, "backlog": 31, "src": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225260130.PDF"},
+  {"co": "조인", "q": "2026Q2", "rev_cum": 7.0382, "np_cum": 7.4752, "new_cum": 20.2, "backlog": 37, "src": "http://static.cninfo.com.cn/finalpage/2026-08-29/1225526391.PDF"},
+  {"co": "조인", "q": "2026Q3", "rev_cum": 11.8791, "np_cum": 9.2969, "new_cum": 34.2, "backlog": 45, "src": "http://static.cninfo.com.cn/finalpage/2026-10-29/1225634633.PDF"},
+  {"co": "이눠쓰", "q": "2024Q1", "rev_cum": 2.9608, "np_cum": 0.5705, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/688710.html"},
+  {"co": "이눠쓰", "q": "2024Q2", "rev_cum": 6.0564, "np_cum": 0.9564, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/688710.html"},
+  {"co": "이눠쓰", "q": "2024Q3", "rev_cum": 8.8243, "np_cum": 1.3278, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/688710.html"},
+  {"co": "이눠쓰", "q": "2024Q4", "rev_cum": 11.4167, "np_cum": 1.4778, "new_cum": null, "backlog": null, "src": "https://data.eastmoney.com/bbsj/yjbb/688710.html"},
+  {"co": "이눠쓰", "q": "2025Q1", "rev_cum": 2.0917, "np_cum": 0.0552, "new_cum": 2.44, "backlog": null, "note": "수주는 공시한 증가율로 계산한 값", "src": "http://static.cninfo.com.cn/finalpage/2025-04-30/1223425165.PDF"},
+  {"co": "이눠쓰", "q": "2025Q2", "rev_cum": 3.7523, "np_cum": -0.1519, "new_cum": 5.32, "backlog": 11.12, "src": "http://static.cninfo.com.cn/finalpage/2025-08-29/1224608989.PDF"},
+  {"co": "이눠쓰", "q": "2025Q3", "rev_cum": 5.7069, "np_cum": -0.1479, "new_cum": 7.83, "backlog": 11.62, "note": "수주는 공시한 증가율로 계산한 값", "src": "http://static.cninfo.com.cn/finalpage/2025-10-31/1224773139.PDF"},
+  {"co": "이눠쓰", "q": "2025Q4", "rev_cum": 8.1133, "np_cum": -0.3052, "new_cum": 11.35, "backlog": 12.48, "src": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225263032.PDF"},
+  {"co": "이눠쓰", "q": "2026Q1", "rev_cum": 2.1008, "np_cum": 0.1221, "new_cum": 7.29, "backlog": 17.52, "src": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225263027.PDF"},
+  {"co": "이눠쓰", "q": "2026Q2", "rev_cum": 4.6499, "np_cum": 0.3917, "new_cum": 14.66, "backlog": 22.47, "src": "http://static.cninfo.com.cn/finalpage/2026-08-25/1225499498.PDF"},
+  {"co": "이눠쓰", "q": "2026Q3", "rev_cum": 7.8639, "np_cum": 0.9401, "new_cum": 22.18, "backlog": 26.25, "src": "http://static.cninfo.com.cn/finalpage/2026-10-27/1225624915.PDF"}
  ],
  "events": [
   {"date": "2026-11-04", "type": "수입 정책", "t": "CITES 상설위원회가 라오스의 야생동물 거래 정지를 풀었습니다. 다만 게잡이원숭이는 추가 안전장치를 갖춰야 수출할 수 있습니다.", "src": "https://news.mongabay.com/2026/11/wildlife-trade-regulator-cites-lifts-sanctions-against-laos-prompting-conservation-concerns/"},
