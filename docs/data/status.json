@@ -1,7 +1,7 @@
 {
- "updated_at": "2026-12-24 11:50 KST",
- "run_url": "https://github.com/dhandori/industry-strength/actions/runs/51494983853",
- "trigger": "schedule",
+ "updated_at": "2026-12-24 12:06 KST",
+ "run_url": "https://github.com/dhandori/industry-strength/actions/runs/51497317983",
+ "trigger": "push",
  "markets": {
   "KR": {
    "ok": true,
