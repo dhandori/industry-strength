@@ -18,7 +18,7 @@
   const fit = (W, cell = 44, max = 12) => Math.max(3, Math.min(max, Math.floor((W - LEFT(W) - 2) / (W < 520 ? Math.min(cell, 42) : cell + 6))));
 
   /* fig({ W, cols:[{ label, sub, faded, tip }], bars:[{ name, color, vals }], totals:[글자], inside:"share",
-           lines:[{ name, color, vals }], ymax, strip:{ name, color, vals, fmt }, rows:[{ name, color, vals:[글자], bold, cls:[…] }], H, aria }) */
+           lines:[{ name, color, vals }], ref:{ v, name }(기준선), ymax, strip:{ name, color, vals, fmt }, rows:[{ name, color, vals:[글자], bold, cls:[…] }], H, aria }) */
   function fig(o) {
     const { W, cols } = o, n = cols.length, L = LEFT(W), cw = (W - L - 2) / n, X = (i) => L + cw * (i + 0.5);
     const bars = o.bars || [], lines = o.lines || [], T = 20;
@@ -32,6 +32,8 @@
         g += `<line x1="${L}" x2="${W}" y1="${Y(ymax * f)}" y2="${Y(ymax * f)}" class="ai-grid"${f ? "" : ' style="stroke:var(--ink-2);stroke-opacity:.5"'}/>`;
         if (lines.length) g += `<text x="${L - 8}" y="${Y(ymax * f) + 4}" text-anchor="end" class="ai-tk">${Math.round(ymax * f)}${o.unit || ""}</text>`;
       }
+      // 기준선 하나: 막대 위에 점을 찍지 않고 가는 선만 긋고, 값은 왼쪽 빈칸에 적는다
+      if (o.ref) g += `<text x="${L - 8}" y="${Y(o.ref.v) + 4}" text-anchor="end" class="ai-tk">${esc(o.ref.name)}</text>`;
       const bw = Math.min(46, cw * 0.74);
       cols.forEach((c, i) => {
         let acc = 0;
@@ -45,6 +47,7 @@
         });
         if (o.totals && o.totals[i]) g += `<text x="${X(i).toFixed(1)}" y="${(Y(acc) - 6).toFixed(1)}" text-anchor="middle" class="av-tot${i === n - 1 ? " last" : ""}">${esc(o.totals[i])}</text>`;
       });
+      if (o.ref) g += `<line x1="${L}" x2="${W}" y1="${Y(o.ref.v)}" y2="${Y(o.ref.v)}" stroke="var(--ink-2)" stroke-width="1.4"/>`;
       for (const l of lines) {
         const p = l.vals.map((v, i) => (v == null ? null : [X(i), Y(v)])).filter(Boolean);
         if (p.length > 1) g += `<polyline fill="none" stroke="${l.color}" stroke-width="2.4" stroke-linejoin="round" points="${p.map((q) => q.map((z) => z.toFixed(1)).join(",")).join(" ")}"/>`;

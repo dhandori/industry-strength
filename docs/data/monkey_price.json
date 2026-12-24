@@ -1,4 +1,6 @@
 {
+ "krw": {"date": "2026-12-24", "rate": 199.74, "src": "https://finance.yahoo.com/quote/CNYKRW=X/"},
+ "background": {"date": "2026-12-24", "t": "2023년부터 신약 회사들이 투자를 받기 어려워져 연구비를 줄이자 값이 내렸습니다. 2025년부터는 중국 신약 기술이 해외에 많이 팔리면서 미뤘던 시험이 다시 늘었는데, 원숭이는 빨리 늘리기 어렵습니다. 암컷은 네 살쯤 돼야 새끼를 낳고, 태어난 새끼도 2년 넘게 키워야 시험에 쓸 수 있기 때문입니다.", "src": ["https://www.yicai.com/news/103270605.html", "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"]},
  "tender": [
   {"date": "2022-10", "org": "중검원(中检院)", "kind": "낙찰", "qty": null, "total": null, "unit": 18.4, "spec": null, "src": "https://m.huxiu.com/article/2604055.html"},
   {"date": "2023-04-07", "org": "중검원(中检院)", "kind": "낙찰", "qty": 120, "total": 2040.0, "unit": 17.0, "spec": "3~5세, 암수 반반", "src": "https://www.thepaper.cn/newsDetail_forward_23282206"},
