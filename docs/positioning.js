@@ -51,21 +51,24 @@
     return more(`📘 이 부분에 나오는 말 ${g.length}개`, `<dl class="po-dl">${g.map((x) => `<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl>`);
   };
 
-  // ---------- 지수 종가: 보고서를 쓸 때 값(ref)과 가장 최근 값(now) ----------
+  // ---------- 지수 종가: 보고서 때 값(base), 글을 쓴 값(ref), 가장 최근 값(now) ----------
+  // 보강 작업이 본문을 더 늦은 종가로 고치면 summary 에 '본문 종가' 줄("2026-12-23 7378.44")을 남긴다. 없으면 보고서 때 종가로 쓴 글이다.
   function spx() {
     const w = ds("weekly"), last = w[w.length - 1] || {};
-    const ref = { date: last.price_date || last.date, price: num(last.spx) };
-    const c = st.close, p = c && num(c.close);
-    const newer = p != null && c.date && (ref.price == null || String(c.date) > String(ref.date));
-    return { ref, now: newer ? { date: c.date, price: p } : ref, moved: !!newer && ref.price != null };
+    const later = (a, b) => a.price != null && a.date && (b.price == null || String(a.date) > String(b.date));
+    const base = { date: last.price_date || last.date, price: num(last.spx) };
+    const t = String((ds("summary").find((r) => r.key === "본문 종가") || {}).value || "").trim().split(/\s+/);
+    const text = { date: t[0], price: num(t[1]) }, c = st.close || {}, live = { date: c.date, price: num(c.close) };
+    const ref = later(text, base) ? text : base, now = later(live, ref) ? live : ref;
+    return { base, ref, now, moved: now !== ref && ref.price != null };
   }
   // 은행 가격이 지금 지수에서 몇 % 떨어져 있는지. 지수 기준은 최근 종가로 다시 계산하고, 선물 기준은 보고서 때 거리를 지수가 움직인 만큼 옮긴다.
   function distNow(x) {
-    const { ref, now, moved } = spx(), p = num(x.price), d = num(x.dist);
-    if (x.basis === "선물") return d == null || !moved ? d : ((1 + d / 100) * (ref.price / now.price) - 1) * 100;
+    const { base, now } = spx(), p = num(x.price), d = num(x.dist);
+    if (x.basis === "선물") return d == null || !base.price || !now.price ? d : ((1 + d / 100) * (base.price / now.price) - 1) * 100;
     return p != null && now.price ? (p / now.price - 1) * 100 : d;
   }
-  // 보고서를 쓴 뒤 지수가 이 가격을 넘었으면 1, 밑돌았으면 -1, 그대로면 0
+  // 글을 쓴 뒤 지수가 이 가격을 넘었으면 1, 밑돌았으면 -1, 그대로면 0
   function crossed(x) {
     const { ref, now, moved } = spx(), p = num(x.price);
     if (!moved || p == null || x.basis === "선물") return 0;
@@ -145,7 +148,7 @@
       return `<li class="po-lad-${x.kind}"><span class="po-lad-p">${f0.format(x.price)}</span><span class="po-lad-t"><b>${esc(x.label)}</b><small>${esc([x.who, x.basis].filter(Boolean).join(" · "))}</small>${x.what ? `<em>${esc(x.what)}</em>` : ""}${cTxt}</span><span class="po-lad-d">${dTxt}</span></li>`;
     }).join("");
     const mixed = L.some((x) => x.basis === "선물") && L.some((x) => x.basis === "지수");
-    const foot = mixed ? "<p class=\"po-foot\">'선물'로 표시한 가격은 S&amp;P500 선물 기준이고, 몇 % 떨어져 있는지도 선물 가격으로 계산했습니다. 선물은 지수보다 보통 수십 포인트 높게 거래됩니다." + (S.moved ? " 보고서를 쓴 뒤에는 선물도 지수와 같은 비율로 움직였다고 보고 계산했습니다." : "") + "</p>" : "";
+    const foot = mixed ? "<p class=\"po-foot\">'선물'로 표시한 가격은 S&amp;P500 선물 기준이고, 몇 % 떨어져 있는지도 선물 가격으로 계산했습니다. 선물은 지수보다 보통 수십 포인트 높게 거래됩니다." + (S.now.date !== S.base.date ? " 보고서를 쓴 뒤에는 선물도 지수와 같은 비율로 움직였다고 보고 계산했습니다." : "") + "</p>" : "";
     return sec("po-sec-ladder", "CTA 매매가 바뀌는 S&amp;P500 가격", "은행이 계산한 CTA 매매 가격을 가장 최근 S&amp;P500 종가와 비교했습니다. 종가는 매 거래일 바뀝니다",
       `<ol class="po-ladder">${rows}</ol>
        <div class="po-key"><span class="po-k-buy">매수로 돌아서는 가격</span><span class="po-k-stop">매도를 멈추는 가격</span><span class="po-k-sell">매도를 시작하거나 늘리는 가격</span></div>${foot}${terms("cta")}`, "po-card");
