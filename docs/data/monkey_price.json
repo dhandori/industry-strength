@@ -1,0 +1,50 @@
+{
+ "tender": [
+  {"date": "2025-05-01", "org": "중검원(中检院) 2025년 1차", "kind": "낙찰", "qty": 50, "total": 460.0, "unit": 9.2, "spec": null, "src": "https://www.inewsweek.cn/finance/2025-08-29/26471.shtml"},
+  {"date": "2026-03-05", "org": "중국과학원 상하이약물연구소", "kind": "낙찰", "qty": 450, "total": 5895.0, "unit": 13.1, "spec": "2.8~5세, 병원체 5종 음성", "src": "https://www.yicai.com/news/103270605.html"},
+  {"date": "2026-06-16", "org": "중검원(中检院)", "kind": "낙찰", "qty": 40, "total": null, "unit": 17.8, "spec": null, "src": "https://www.yicai.com/news/103270605.html"},
+  {"date": "2026-06-29", "org": "중검원(中检院)", "kind": "예산", "qty": 40, "total": 760.0, "unit": 19.0, "spec": null, "src": "https://paper.cnstock.com/html/2026-07/16/content_2245326.htm"},
+  {"date": "2026-08", "org": "중검원(中检院)", "kind": "낙찰", "qty": 40, "total": null, "unit": 18.8, "spec": "3~5세, 암수 반반", "src": "https://m.cls.cn/detail/2527188"}
+ ],
+ "quote": [
+  {"date": "2026-07-11", "month": "2026-07", "outlet": "第一财经", "lo": 20.0, "hi": 20.0, "who": "제약사 연구개발 담당자가 받은 견적", "src": "https://www.yicai.com/news/103270605.html"},
+  {"date": "2026-07-16", "month": "2026-07", "outlet": "财联社", "lo": 18.0, "hi": 20.0, "who": "현물 호가 보도를 인용", "src": "https://m.cls.cn/detail/2428067"},
+  {"date": "2026-11-06", "month": "2026-11", "outlet": "财联社", "lo": 25.0, "hi": 26.0, "who": "광저우 양식장이 부른 첫 견적", "src": "https://m.cls.cn/detail/2527188"},
+  {"date": "2026-11-28", "month": "2026-11", "outlet": "第一财经", "lo": 25.0, "hi": 26.0, "who": "제약사 연구개발 담당자들이 전한 최고 호가", "src": "https://www.yicai.com/news/103458601.html"},
+  {"date": "2026-11-06", "month": "2026-11", "outlet": "财联社", "lo": 22.0, "hi": 26.0, "who": "우한과 광저우 양식장 두 곳에 구매자로 문의", "src": "https://m.cls.cn/detail/2527117"},
+  {"date": "2026-11-09", "month": "2025-12", "outlet": "红星资本局", "lo": 12.0, "hi": 13.0, "who": "광저우 양식장 여러 곳을 직접 찾아가 확인", "src": "https://www.thepaper.cn/newsDetail_forward_34438343"},
+  {"date": "2026-11-09", "month": "2026-07", "outlet": "红星资本局", "lo": 20.0, "hi": 20.0, "who": "여러 지역 양식장에 문의, 20만 위안을 넘었다는 답", "src": "https://www.thepaper.cn/newsDetail_forward_34438343"},
+  {"date": "2026-11-09", "month": "2026-11", "outlet": "红星资本局", "lo": 20.0, "hi": 20.0, "who": "쓰촨 양식장 한 곳에 문의, 20만 위안을 조금 넘었다는 답", "src": "https://www.thepaper.cn/newsDetail_forward_34438343"},
+  {"date": "2026-12-10", "month": "2026-01", "outlet": "PharmaNotes", "lo": 12.0, "hi": 13.0, "who": "하이난과 광둥 양식장을 조사한 연초 값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"},
+  {"date": "2026-12-10", "month": "2026-08", "outlet": "PharmaNotes", "lo": 18.0, "hi": 18.0, "who": "하이난과 광둥 양식장을 조사한 평균값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"},
+  {"date": "2026-12-10", "month": "2026-10", "outlet": "PharmaNotes", "lo": 22.0, "hi": 23.0, "who": "하이난과 광둥 양식장을 조사한 10월 초 평균값", "src": "https://yourpharmanotes.substack.com/p/supply-rigidity-persists-lab-monkey"}
+ ],
+ "imports": [
+  {"period": "2025", "code": "0106111000", "from": "캄보디아", "qty": 9198, "src": "https://m.huxiu.com/article/4905205.html"},
+  {"period": "2025", "code": "0106111000", "from": "베트남", "qty": 1338, "src": "https://m.huxiu.com/article/4905205.html"},
+  {"period": "2025", "code": null, "from": "캄보디아", "qty": 13356, "src": "https://www.cambodiabusinesswatch.com/insight/cambodia-laboratory-monkey-market/"},
+  {"period": "2026-01~09", "code": null, "from": "캄보디아", "qty": 8014, "src": "https://www.cambodiabusinesswatch.com/insight/cambodia-laboratory-monkey-market/"}
+ ],
+ "joinn_gain": [
+  {"q": "2026Q1", "net": 2.4585, "cum": 2.4585, "src": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225260130.PDF"},
+  {"q": "2026Q2", "net": 4.8963, "cum": 7.3548, "src": "http://static.cninfo.com.cn/finalpage/2026-08-29/1225526391.PDF"},
+  {"q": "2026Q3", "net": 1.3085, "cum": 8.6634, "src": "http://static.cninfo.com.cn/finalpage/2026-10-29/1225634633.PDF"}
+ ],
+ "orders": [
+  {"date": "2026-10-29", "co": "조인", "period": "2026년 1~9월", "new": 34.2, "backlog": 45.0, "src": "http://static.cninfo.com.cn/finalpage/2026-10-29/1225634633.PDF"},
+  {"date": "2026-10-27", "co": "이눠쓰", "period": "2026년 1~9월", "new": 22.18, "backlog": 26.25, "src": "http://static.cninfo.com.cn/finalpage/2026-10-27/1225624915.PDF"}
+ ],
+ "events": [
+  {"date": "2026-11-04", "type": "수입 정책", "t": "CITES 상설위원회가 라오스의 야생동물 거래 정지를 풀었습니다. 다만 게잡이원숭이는 추가 안전장치를 갖춰야 수출할 수 있습니다.", "src": "https://news.mongabay.com/2026/11/wildlife-trade-regulator-cites-lifts-sanctions-against-laos-prompting-conservation-concerns/"},
+  {"date": "2026-11-06", "type": "회사 설명", "t": "조인은 거래가 적어 3분기 말에 원숭이 평가단가를 조정하지 않았고, 연말에 다시 평가하겠다고 밝혔습니다.", "src": "https://pdf.dfcfw.com/pdf/H2_AN202611061831491570_1.pdf"}
+ ],
+ "runs": [
+  {"date": "2026-12-24", "verdict": "오름", "why": "PharmaNotes가 중국 양식장을 조사한 평균값이 8월 18만 위안에서 10월 초 22만~23만 위안으로 올랐고, 다른 매체의 호가나 낙찰가 가운데 직전보다 내린 값은 없었습니다.", "next": "조인은 연간 순이익이 50% 넘게 늘면 1월 말까지 실적을 예고해야 합니다. 다음 확인일은 2027년 1월 21일입니다."}
+ ],
+ "known_failures": [
+  {"site": "ccgp.gov.cn", "since": "2026-12-24", "why": "본 사이트 403, 공고 검색은 '频繁访问' 안내만 나옴"},
+  {"site": "customs.gov.cn, stats.customs.gov.cn", "since": "2026-12-24", "why": "412"},
+  {"site": "nmpa.gov.cn", "since": "2026-12-24", "why": "412"},
+  {"site": "zycg.gov.cn", "since": "2026-12-24", "why": "응답 없음"}
+ ]
+}

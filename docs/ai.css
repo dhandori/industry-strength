@@ -177,11 +177,11 @@ tr.ai-sup td { color: var(--muted); } tr.ai-sup td b { text-decoration: line-thr
 .ai-co:hover { color: var(--accent); }
 /* 2026-11-07 순서 정비: 돈(매출) → 인프라 수요 → 반도체 가격 → 모델 경쟁(점유율·순위) → 출처.
    2026-11-18: 탭 안내(ui.js TAB_GUIDE)의 묶음과 맞춤. ① 분기 실적·런레이트 → ② 인프라·반도체 → ③ 지출 점유율·오픈웨이트·순위 → ④ 출처·용어.
-   세 그릇(#aiBody=ai.js, #infraBody=infra.js, #chipBody=chips.js)을 main 격자에서 order 로 섞는다 */
+   세 그릇(#aiBody=ai.js, #infraBody=infra.js, #chipBody=chips.js, #monkeyBody=monkey.js)을 main 격자에서 order 로 섞는다 */
 #aiBody { display: contents; }
 #aiMeta { order: 0; } #aiBody > .ai-board { order: 0; } #aiBody > .ai-o-rev { order: 1; } #aiBody > .ai-o-q { order: 2; }
 #aiBody > .ai-o-ramp { order: 3; } #aiBody > .ai-o-tok { order: 4; } #aiBody > .ai-o-wal { order: 5; } #aiBody > .ai-o-oc { order: 6; } #aiBody > .ai-o-rank { order: 7; }
-#infraBody { order: 8; margin-top: 0 !important; } #chipBody { order: 9; margin-top: 0 !important; } #aiBody > .ai-src { order: 10; }
+#infraBody { order: 8; margin-top: 0 !important; } #chipBody { order: 9; margin-top: 0 !important; } #monkeyBody { order: 9; margin-top: 0 !important; } #aiBody > .ai-src { order: 10; }
 .ai-o-ramp .ai-slope-bar { gap: 8px; flex-wrap: wrap; }
 .ai-mrow.ai-rm { grid-template-columns: 22px minmax(110px, 1.2fr) 52px minmax(50px, 1.4fr) minmax(120px, 1.2fr); }
 .ai-rmd { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -353,3 +353,14 @@ b.cs-v0 { color: var(--muted); font-weight: 600; } b.cs-v1 { color: #a67c00; } b
 .ca-cap { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
 .ca-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
 .ca-bar span { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+/* 실험용 원숭이 값 카드(2026-12-24, monkey.js): 휴대폰에서도 네 칸이 옆으로 밀리지 않게 둘째 칸을 줄바꿈 */
+.mk-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.mk-tbl th:first-child { width: 17%; } .mk-tbl th:nth-child(3) { width: 21%; } .mk-tbl th:nth-child(4) { width: 15%; }
+.mk-tbl td, .mk-tbl th { padding: 7px 6px; white-space: normal; vertical-align: top; text-align: left; word-break: keep-all; border-bottom: 1px solid var(--grid); }
+.mk-tbl th { font-size: 12.5px; color: var(--ink-2); } .mk-tbl .num { text-align: right; }
+.mk-tbl .mk-s { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.mk-card .up { color: var(--up); } .mk-card .down { color: var(--down); }
+.mk-ln { width: 16px; height: 3px; border-radius: 2px; } .mk-br { width: 7px; height: 14px; border-radius: 4px; }
+.mk-dm { width: 8px; height: 8px; margin: 0 3px; transform: rotate(45deg); border: 1.8px solid var(--cp-s1); }
+@media (max-width: 520px) { .mk-tbl td, .mk-tbl th { font-size: 12.5px; padding-left: 4px; padding-right: 4px; } .mk-tbl th:first-child { width: 20%; } .mk-tbl th:nth-child(3) { width: 25%; } .mk-tbl th:nth-child(4) { width: 17%; } }
+.mk-card .av-n.down { fill: var(--down); }

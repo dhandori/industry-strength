@@ -908,6 +908,7 @@
           <tr><td>지출 비중</td><td><a href="https://vercel.com/ai-gateway/leaderboards" target="_blank" rel="noopener">Vercel AI Gateway</a></td><td>매일</td><td>매일</td></tr>
           <tr><td>기업 AI 지출·토큰 단가·유료 사용 기업 비율</td><td><a href="https://ramp.com/data/ai-index" target="_blank" rel="noopener">Ramp AI Index</a></td><td>주간(금요일 마감) · 기업 비율은 월간</td><td>하루 두 번 확인</td></tr>
           <tr><td>토큰 가격 지수</td><td><a href="https://www.silicondata.com/products/llm-token-index" target="_blank" rel="noopener">Silicon Data</a></td><td>매일(공개 페이지는 최근 7일)</td><td>하루 두 번 수집해 누적</td></tr>
+          <tr><td>실험용 원숭이 값</td><td>입찰 공고를 인용한 기사, 매체 보도, 회사 공시</td><td>새 입찰이나 보도가 나올 때</td><td>매월 21일에 확인해 누적</td></tr>
         </tbody></table></div>
         <p class="foot-note">투자 판단에 참고하는 용도로 만든 자료입니다. 보도된 수치는 회사마다 기준이 달라 그대로 비교하면 안 됩니다.</p>
       </section>`;
