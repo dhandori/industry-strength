@@ -1,6 +1,6 @@
 {
  "_note": "scripts/stock_bond.py. annual: [연도, 주식 조$, 채권 조$, 비율%]. monthly: WFE 대시보드 월말 시총(eq, 조$), raw = eq ÷ 최근 연말 채권, adj = eq × k ÷ 최근 연말 채권(k = SIFMA 연말 ÷ WFE 12월).",
- "updated_at": "2026-12-25 11:47 KST",
+ "updated_at": "2026-12-26 00:02 KST",
  "annual": [
   [
    2000,
