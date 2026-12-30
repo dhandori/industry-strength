@@ -126,7 +126,7 @@ def ident(y: str) -> tuple[str, str]:
 
 # ---------------------------------------------------------------- 운용사 명세 → [(티커, 식별자, 이름, 비중%, 스왑 여부)]
 def get(url, **kw):
-    r = requests.get(url, headers=UA, timeout=30, **kw)
+    r = requests.get(url, headers=UA, **{"timeout": 30, **kw})
     r.raise_for_status()
     return r
 
@@ -317,17 +317,26 @@ def parse_naver(html: str) -> dict:
     return {"asof": iso(grid[0]["TRD_DT"]), "rows": rows}
 
 
-NAVER_LOCK = Lock()   # 한꺼번에 여러 개를 받으면 연결이 끊긴다(2026-12-30). 하나씩 쉬어 가며 받는다
+NAVER_LOCK = Lock()   # 한꺼번에 여러 개를 받으면 연결이 끊긴다(2026-12-30). 하나씩 쉬어 가며 받는다.
+# 응답이 없는 날 24개를 차례로 기다리면 8분 제한에 걸려 미국 ETF까지 저장하지 못한다. 두 개가 연달아 안 되면 나머지는 이번 회차에 받지 않는다
+NAVER_GIVE_UP = 2
 
 
 def fetch_naver(t, cfg):
     url = f"https://navercomp.wisereport.co.kr/v2/ETF/index.aspx?cmp_cd={t}"
     with NAVER_LOCK:
+        if cfg.get("naver_fail", 0) >= NAVER_GIVE_UP:
+            raise RuntimeError("네이버 증권이 응답하지 않아 건너뜀")
         try:
-            html = get(url).text
-        except requests.ConnectionError:
-            time.sleep(5)
-            html = get(url).text
+            try:
+                html = get(url, timeout=(8, 15)).text
+            except requests.ConnectionError:
+                time.sleep(5)
+                html = get(url, timeout=(8, 15)).text
+        except requests.RequestException:
+            cfg["naver_fail"] = cfg.get("naver_fail", 0) + 1
+            raise
+        cfg["naver_fail"] = 0
         time.sleep(0.3)
     d = parse_naver(html)
     codes, out = cfg["kr_codes"], []
@@ -554,6 +563,7 @@ def collect(cfg, tickers, old) -> tuple[dict, list[str]]:
         try:
             return t, src, globals()["fetch_" + src](t, cfg), None
         except Exception as e:  # noqa: BLE001  한 ETF가 막혀도 나머지는 갱신한다
+            log(f"{t} 받지 못함: {type(e).__name__}: {str(e)[:120]}")
             return t, src, None, f"{type(e).__name__}: {e}"
     if any(cfg["sources"].get(t) == "roundhill" for t in tickers):
         one(next(t for t in tickers if cfg["sources"].get(t) == "roundhill"))   # 파일 하나에 모두 들어 있어 먼저 한 번만 받는다

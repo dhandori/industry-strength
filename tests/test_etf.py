@@ -141,6 +141,15 @@ class Holdings(unittest.TestCase):
         with self.assertRaises(ValueError):
             H.parse_naver("<html></html>")
 
+    def test_naver_gives_up_after_two_failures(self):
+        cfg = {"sources": {}, "issuers": {}, "ids": {}, "tickers": {}, "notes": {}, "kr_codes": {}}
+        codes = ["069500", "229200", "396500", "455850", "462900"]
+        old = {"etfs": {t: {"asof": f"{datetime.now(H.KST):%Y-%m-%d}", "src": "네이버 증권", "rows": [{"n": "가", "w": 1.0, "y": "005930.KS"}]} for t in codes}}
+        with patch.object(H, "get", side_effect=H.requests.ConnectTimeout("끊김")) as g, patch.object(H.time, "sleep"):
+            etfs, errors = H.collect(cfg, codes, old)
+        self.assertEqual(g.call_count, 4)   # 두 개를 한 번씩 다시 시도하고 멈춘다
+        self.assertEqual((len(etfs), len(errors)), (5, 5))
+
     def test_cut_today_and_unit(self):
         s = pd.DataFrame({"Open": [2.8, 2.85, 292.5], "High": [2.8, 2.85, 292.5], "Low": [2.8, 2.85, 292.5], "Close": [2.8, 2.85, 292.5]}, index=pd.to_datetime(["2026-12-28", "2026-12-29", "2026-12-30"]))
         at = lambda h: datetime(2026, 12, 30, h, 0, tzinfo=ZoneInfo("Asia/Hong_Kong"))

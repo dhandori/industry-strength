@@ -144,7 +144,7 @@
     };
     const left = H.rows.length - rows.length;
     const old = H.asof && (Date.parse(x.basis) - Date.parse(H.asof)) / 864e5 > 14;   // 운용사 자료를 오래 못 받은 ETF
-    const notes = [old ? `운용사 자료를 새로 받지 못해 ${kd(H.asof)} 자료를 보여 드립니다. 지금 비중과 다를 수 있습니다.` : "",
+    const notes = [old ? `${esc(H.src)} 자료를 새로 받지 못해 ${kd(H.asof)} 자료를 보여 드립니다. 지금 비중과 다를 수 있습니다.` : "",
       H.rows.some((r) => r.i) ? (via === "스왑" ? "‘스왑’은 주식을 직접 사지 않고 증권사와 맺은 계약으로 수익률을 따라가는 몫입니다. 비중에는 이 몫까지 더했습니다." : `이 ETF는 ${esc(H.rows.filter((r) => r.i).map((r) => r.n).join(", "))} 지분을 비상장 투자기구를 거쳐서도 들고 있습니다. 비중에는 이 몫까지 더했습니다.`) : "",
       H.sum > 100.05 && H.rows.some((r) => r.i) ? "스왑과 현금을 함께 쓰는 ETF라서 합계가 100%를 조금 넘습니다." : "",
       H.full ? "" : "전체 명세를 받을 수 없는 ETF라서 비중이 큰 10개만 보여 드립니다.",
