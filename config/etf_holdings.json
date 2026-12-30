@@ -6,7 +6,7 @@
     "XLK": "ssga", "XLC": "ssga", "ARKG": "ark", "VOLT": "tema", "NASA": "tema", "AIS": "vistashares"
   },
   "issuers": {
-    "roundhill": "Roundhill", "defiance": "Defiance", "ssga": "State Street", "ark": "ARK", "tema": "Tema", "vistashares": "VistaShares"
+    "roundhill": "Roundhill", "defiance": "Defiance", "ssga": "State Street", "ark": "ARK", "tema": "Tema", "vistashares": "VistaShares", "naver": "네이버 증권"
   },
   "ark_files": {
     "ARKG": "ARK_GENOMIC_REVOLUTION_ETF_ARKG_HOLDINGS.csv"

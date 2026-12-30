@@ -2,7 +2,7 @@
 
 ETF마다 무엇을 얼마나 담고 있는지 모으고, 종목을 눌렀을 때 상세 창(docs/stock.js)이 쓸 지표와 2년 차트를 만든다.
 - 운용사가 전체 명세를 공개하고 자동으로 받을 수 있으면 그 파일을 쓴다(config/etf_holdings.json 의 sources).
-  나머지는 야후 파이낸스의 상위 10개다. 봇 확인 화면을 띄우는 운용사 사이트는 돌아가지 않는다.
+  한국 ETF는 네이버 증권이 보여 주는 전체 명세를 쓴다. 나머지는 야후 파이낸스의 상위 10개다. 봇 확인 화면을 띄우는 운용사 사이트는 돌아가지 않는다.
 - 스왑으로 든 몫은 원래 종목의 비중에 합치고, 간접 보유 비중을 i 에 따로 적는다. 국채·현금·머니마켓은 뺀다.
 - 산업 강도 탭에 있는 종목은 그 자료(<시장>.json, <시장>_stocks.json)를 그대로 쓴다. 없는 종목만 야후에서 받는다.
 - 이름·시가총액·업종은 네이버(미국·홍콩·중국·일본·한국), 없으면 야후에서 받아 data/etf_stock_meta.json 에 두고 7일마다 새로 받는다.
@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from html import unescape
 from pathlib import Path
+from threading import Lock
 from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
@@ -40,7 +41,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from stock_charts import DAYS, px as fmt_px, sig   # noqa: E402
 
 CFG = ROOT / "config" / "etf_holdings.json"
-TRACKER = ROOT / "config" / "etf_tracker.json"
+TRACKERS = [ROOT / "config" / "etf_tracker.json", ROOT / "config" / "etf_tracker_KR.json"]
+KR_CODES = ROOT / "data" / "etf_kr_codes.json"   # 한국 종목 이름 → 코드
 DATA = ROOT / "docs" / "data"
 META = ROOT / "data" / "etf_stock_meta.json"
 TOP = 20          # ETF마다 싣는 종목 수
@@ -291,6 +293,49 @@ def fetch_yahoo(t, cfg):
     return {"asof": None, "rows": rows}
 
 
+def kr_code(name: str) -> str | None:
+    """네이버 종목 검색에서 이름이 똑같은 한국 종목의 코드."""
+    r = requests.get("https://ac.stock.naver.com/ac", params={"q": name, "target": "stock"}, headers=UA, timeout=15)
+    r.raise_for_status()
+    same = [x["code"] for x in r.json().get("items", []) if x.get("nationCode") == "KOR" and x.get("name", "").replace(" ", "") == name.replace(" ", "")]
+    return same[0] if same else None
+
+
+def parse_naver(html: str) -> dict:
+    """네이버 증권 ETF 화면(와이즈리포트)의 구성 종목. 종목코드가 없어 이름만 나온다."""
+    m = re.search(r"var CU_data\s*=\s*(\{.*?\});", html, re.S)
+    grid = json.loads(m.group(1)).get("grid_data") if m else None
+    if not grid:
+        raise ValueError("구성 종목 자료가 없음")
+    rows = [(re.sub(r"\(Reg\.?S\)$", "", x["STK_NM_KOR"]).strip(), x["ETF_WEIGHT"] or 0.0) for x in grid if "현금" not in x["STK_NM_KOR"]]
+    return {"asof": iso(grid[0]["TRD_DT"]), "rows": rows}
+
+
+NAVER_LOCK = Lock()   # 한꺼번에 여러 개를 받으면 연결이 끊긴다(2026-12-30). 하나씩 쉬어 가며 받는다
+
+
+def fetch_naver(t, cfg):
+    url = f"https://navercomp.wisereport.co.kr/v2/ETF/index.aspx?cmp_cd={t}"
+    with NAVER_LOCK:
+        try:
+            html = get(url).text
+        except requests.ConnectionError:
+            time.sleep(5)
+            html = get(url).text
+        time.sleep(0.3)
+    d = parse_naver(html)
+    codes, out = cfg["kr_codes"], []
+    for name, w in d["rows"]:
+        if name not in codes:
+            try:
+                codes[name] = kr_code(name)
+            except (requests.RequestException, ValueError):
+                pass
+        code = codes.get(name)
+        out.append((f"{code}.KS" if code else "", name, name, w, False))
+    return {"asof": d["asof"], "rows": out, "n": len(out)}   # 비중이 0.00%로 나오는 종목까지 센다
+
+
 def is_stock(tick: str, idn: str, name: str) -> bool:
     if NOT_STOCK.search(name or "") or NOT_STOCK.search(tick or "") or tick == "FGXXX":
         return False
@@ -499,7 +544,7 @@ def collect(cfg, tickers, old) -> tuple[dict, list[str]]:
     etfs, errors = {}, []
 
     def one(t):
-        src = cfg["sources"].get(t, "yahoo")
+        src = cfg["sources"].get(t) or ("naver" if re.fullmatch(r"\d[0-9A-Z]{5}", t) else "yahoo")
         try:
             return t, src, globals()["fetch_" + src](t, cfg), None
         except Exception as e:  # noqa: BLE001  한 ETF가 막혀도 나머지는 갱신한다
@@ -515,7 +560,7 @@ def collect(cfg, tickers, old) -> tuple[dict, list[str]]:
             if lost:
                 log(f"{t} 티커를 못 찾은 종목:", "; ".join(lost))
             if rows or t in cfg["notes"]:
-                etfs[t] = {"asof": raw["asof"], "src": cfg["issuers"].get(src, "야후 파이낸스"), "full": src != "yahoo", "n": len(rows),
+                etfs[t] = {"asof": raw["asof"], "src": cfg["issuers"].get(src, "야후 파이낸스"), "full": src != "yahoo", "n": raw.get("n") or len(rows),
                            "sum": round(sum(x["w"] for x in rows[:TOP]), 2), **({"note": cfg["notes"][t]} if t in cfg["notes"] else {}), "rows": rows[:TOP]}
                 continue
             err = "종목이 하나도 없음"
@@ -527,16 +572,18 @@ def collect(cfg, tickers, old) -> tuple[dict, list[str]]:
 
 def main() -> int:
     cfg, dry = load_json(CFG), "--dry-run" in sys.argv
-    names = {x["t"]: x["name"] for g in load_json(TRACKER)["groups"] for x in g["items"]}
+    names = {x["t"]: x["name"] for p in TRACKERS for g in load_json(p)["groups"] for x in g["items"]}
     tickers = list(names)
     old, old_st = load_json(DATA / "etf_holdings.json"), load_json(DATA / "etf_stocks.json").get("s", {})
     now = datetime.now(KST)
+    board = board_index()
+    known = load_json(KR_CODES)
+    cfg["kr_codes"] = {**known, **{m["name"]: k[3:] for k, (m, _) in board.items() if k.startswith("KR:")}}
     etfs, errors = collect(cfg, tickers, old)
     if not etfs:
         log("받은 구성 종목이 하나도 없어 파일을 그대로 둡니다", errors)
         return 1
 
-    board = board_index()
     ys = sorted({x["y"] for e in etfs.values() for x in e["rows"] if x.get("y") and suffix(x["y"]) in MARKETS})
     key = lambda y: ":".join(ident(y))
     extra = [y for y in ys if key(y) not in board]
@@ -613,6 +660,9 @@ def main() -> int:
         log("확인 필요:", errors)
     if dry:
         return 0
+    names_kr = {k: v for k, v in sorted(cfg["kr_codes"].items()) if v and f"KR:{v}" not in board}
+    if names_kr != known:
+        KR_CODES.write_text(json.dumps(names_kr, ensure_ascii=False, indent=0), encoding="utf-8")
     stamp = now.strftime("%Y-%m-%d %H:%M KST")
     changed = [write(DATA / "etf_holdings.json", {"etfs": etfs, "q": q, "errors": errors}, stamp), write(DATA / "etf_stocks.json", {"s": stocks})]
     for mk, ch in charts.items():

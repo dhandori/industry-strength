@@ -1,4 +1,5 @@
 """테마 ETF 탭 수집기 검사(네트워크 없음): python -m unittest tests.test_etf"""
+import json
 import sys
 import unittest
 from datetime import datetime
@@ -60,6 +61,17 @@ class Tracker(unittest.TestCase):
         _, x = self.items(hole, hole)
         self.assertIsNone(x["OLD"]["d1"])   # 이틀 치를 하루로 적지 않는다
 
+    def test_korean_prices_are_rounded_and_config_codes_are_valid(self):
+        df = frame({"OLD": self.old * 100 + 0.123, "NEW": self.new * 100})
+        body = T.build(self.cfg, df, df, {}, pd.Timestamp("2026-12-29"), T.MARKETS["KR"]["nd"])
+        c = body["groups"][0]["items"][0]["c"]
+        self.assertTrue(all(v == round(v, 1) for v in c))
+        for m in T.MARKETS.values():
+            items = [x for g in json.loads((T.ROOT / "config" / m["file"]).read_text(encoding="utf-8"))["groups"] for x in g["items"]]
+            self.assertEqual(len({x["t"] for x in items}), len(items))
+            for x in items:
+                self.assertRegex(x["t"], r"^\d[0-9A-Z]{5}$" if m["suffix"] else r"^[A-Z]{2,5}$")
+
     def test_missing_ticker_keeps_saved_and_same(self):
         df = frame({"OLD": self.old, "NEW": self.new})
         saved, _ = self.items(df, df)
@@ -114,6 +126,20 @@ class Holdings(unittest.TestCase):
         text = "holdings_date,ticker,cusip,proper_name,percent_of_nav,is_cash\n2026-12-29,SPACEX SPV,SPACEX SPV,SPACEX SPV EXPOSURE,0.1965,0\n2026-12-29,SPCX,84615Q103,SPACE EXPLORATION TECHNOLOGIES CORP,0.0465,0\n2026-12-29,,,CASH & CASH EQUIVALENTS,8e-4,1\n"
         rows, _ = H.merge(H.parse_tema(text)["rows"], {"SPACEX SPV": "SPCX"})
         self.assertEqual([(r["y"], round(r["w"], 2), round(r["i"], 2)) for r in rows], [("SPCX", 24.3, 19.65)])
+
+    def test_naver_names_become_codes(self):
+        grid = '[{"TRD_DT":"2026-12-29","STK_NM_KOR":"삼성전자","ETF_WEIGHT":30.96},{"TRD_DT":"2026-12-29","STK_NM_KOR":"SK","ETF_WEIGHT":1.2},' \
+            '{"TRD_DT":"2026-12-29","STK_NM_KOR":"어떤회사(Reg.S)","ETF_WEIGHT":0.4},{"TRD_DT":"2026-12-29","STK_NM_KOR":"원화현금","ETF_WEIGHT":1.31}]'
+        html = 'var CU_data = {"grid_data":' + grid + '};\nvar other = {};'
+        cfg = {"kr_codes": {"삼성전자": "005930"}}
+        with patch.object(H, "get", return_value=Mock(text=html)), patch.object(H, "kr_code", side_effect=lambda n: {"SK": "034730"}.get(n)):
+            d = H.fetch_naver("069500", cfg)
+        rows, lost = H.merge(d["rows"], {})
+        self.assertEqual(d["asof"], "2026-12-29")
+        self.assertEqual([(r["y"], r["n"]) for r in rows][:2], [("005930.KS", "삼성전자"), ("034730.KS", "SK")])
+        self.assertEqual((rows[2]["y"], len(rows), len(lost)), (None, 3, 1))
+        with self.assertRaises(ValueError):
+            H.parse_naver("<html></html>")
 
     def test_cut_today_and_unit(self):
         s = pd.DataFrame({"Open": [2.8, 2.85, 292.5], "High": [2.8, 2.85, 292.5], "Low": [2.8, 2.85, 292.5], "Close": [2.8, 2.85, 292.5]}, index=pd.to_datetime(["2026-12-28", "2026-12-29", "2026-12-30"]))

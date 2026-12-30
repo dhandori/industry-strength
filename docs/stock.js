@@ -383,7 +383,7 @@
     // 이 종목을 담은 ETF (테마 ETF 탭)
     let etfHtml = "";
     if (etfs.length) etfHtml = `<section class="sk-sec" id="skEtf"><h4>🧭 이 종목을 담은 ETF <span class="sub">테마 ETF 탭에 있는 ETF 중에서 · 누르면 그 ETF</span></h4><div class="sk-inds">${etfs.map((e) =>
-      `<button class="sk-ind sk-etf" type="button" data-etf="${esc(e.t)}"><b>${esc(e.t)} <small class="muted">${esc(e.name || "")}</small></b><span>비중 ${e.w.toFixed(2)}% · ETF 안에서 ${e.k}위</span></button>`).join("")}</div></section>`;
+      `<button class="sk-ind sk-etf" type="button" data-etf="${esc(e.t)}"><b>${/^\d/.test(e.t) ? `${esc(e.name)} <small class="muted">${esc(e.t)}</small>` : `${esc(e.t)} <small class="muted">${esc(e.name || "")}</small>`}</b><span>비중 ${e.w.toFixed(2)}% · ETF 안에서 ${e.k}위</span></button>`).join("")}</div></section>`;
 
     // 바깥 링크
     const L = window.__links;
@@ -450,7 +450,7 @@
     $$(".sk-ind[data-ind]", box).forEach((b) => b.addEventListener("click", () => {
       const bd = window.__isBoard && window.__isBoard();
       if (!bd) return;
-      close();
+      window.__stock.close();
       if (window.__isMarket && window.__isMarket() !== market) return;
       bd.open(b.dataset.ind);
     }));

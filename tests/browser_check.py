@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "test-results"
-VIEWS = [("KR", v) for v in ("strength", "highs", "macro")] + \
+VIEWS = [("KR", v) for v in ("strength", "highs", "macro", "etf")] + \
         [("US", v) for v in ("strength", "highs", "macro", "ai", "etf", "pairs", "positioning")] + [("JP", v) for v in ("strength", "highs", "macro")]
 SIZES = [("pc", 1440, 900), ("phone", 390, 844)]
 MAIN = {"strength": "#viewStrength"}
@@ -94,7 +94,8 @@ def check(page, base, market, view, label):
     # 테마 ETF(2026-12-30): ETF를 누르면 그래프와 구성 종목이, 종목을 누르면 상세 창과 차트가 나온다.
     # LYTE 의 이노라이트는 산업 강도 탭에 없는 중국 종목이라 따로 만든 자료(etf_stocks.json·etf_charts)로 열린다.
     if view == "etf":
-        for etf, stock in (("DRAM", "MU"), ("LYTE", "300308.SZ")):
+        # 한국은 산업 강도 탭에 있는 삼성전자와 없는 한진칼을 연다.
+        for etf, stock in ((("069500", "005930"), ("307520", "180640")) if market == "KR" else (("DRAM", "MU"), ("LYTE", "300308.SZ"))):
             page.locator(f'.et-row[data-t="{etf}"] .et-nm').click()
             page.wait_for_timeout(200)
             if page.locator(".et-dt svg.et-big").count() != 1:
@@ -114,7 +115,7 @@ def check(page, base, market, view, label):
             wide = page.evaluate("() => { const p = document.querySelector('.sk .sk-panel'); return p.scrollWidth - p.clientWidth; }")
             if wide > 2:
                 problems.append(f"{stock} 상세 창 가로 넘침 {wide}px")
-            page.screenshot(path=str(SHOTS / f"US-etf-{stock}-{label}.png"))
+            page.screenshot(path=str(SHOTS / f"{market}-etf-{stock}-{label}.png"))
             page.locator(f'#skEtf [data-etf="{etf}"]').click()   # 상세 창에서 ETF로 돌아가기
             page.wait_for_timeout(300)
             if page.locator(".sk").is_visible() or page.locator(f'.et-row.open[data-t="{etf}"]').count() != 1:
