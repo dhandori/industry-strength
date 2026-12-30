@@ -6,7 +6,10 @@ ETF마다 무엇을 얼마나 담고 있는지 모으고, 종목을 눌렀을 �
 - 스왑으로 든 몫은 원래 종목의 비중에 합치고, 간접 보유 비중을 i 에 따로 적는다. 국채·현금·머니마켓은 뺀다.
 - 산업 강도 탭에 있는 종목은 그 자료(<시장>.json, <시장>_stocks.json)를 그대로 쓴다. 없는 종목만 야후에서 받는다.
 - 이름·시가총액·업종은 네이버(미국·홍콩·중국·일본·한국), 없으면 야후에서 받아 data/etf_stock_meta.json 에 두고 7일마다 새로 받는다.
-- 받지 못한 ETF와 종목은 지난번 자료를 그대로 쓴다. 내용이 그대로면 파일을 고치지 않는다.
+- 받지 못한 ETF와 종목은 지난번 자료를 그대로 쓴다. 운용사 자료가 14일 넘게 묵으면 야후 상위 10개로 바꾸고,
+  야후에도 종목이 10개가 안 되면(스왑으로 든 QTUP) 지난 자료를 두고 화면에 며칠 자료인지 알린다.
+  깃허브 서버에서는 Defiance·VistaShares 사이트가 다른 페이지를 줄 때가 있다(2026-12-30).
+  내용이 그대로면 파일을 고치지 않는다.
 
   etf_holdings.json  {updated_at, etfs: {티커: {name, asof, src, full, n, sum, note, rows: [{k, mk, n, w, i}]}}, q: {"시장:코드": {d1, d5, d20, basis}}}
   etf_stocks.json    {s: {"시장:코드": 산업 강도 구성 종목과 같은 칸 + basis, cur, mcap, ind}}
@@ -47,6 +50,7 @@ DATA = ROOT / "docs" / "data"
 META = ROOT / "data" / "etf_stock_meta.json"
 TOP = 20          # ETF마다 싣는 종목 수
 META_DAYS = 7
+STALE_DAYS = 14   # 운용사 자료가 이보다 묵으면 야후로 바꾼다
 KST = ZoneInfo("Asia/Seoul")
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -270,6 +274,8 @@ def fetch_tema(t, cfg):
 
 
 def parse_vistashares(text: str) -> dict:
+    if "weight" not in text.split("\n", 1)[0]:
+        raise ValueError(f"구성 종목 파일이 아님: {text[:60]!r}")
     rows, asof = [], None
     for r in csv.DictReader(io.StringIO(text.lstrip("\ufeff"))):
         if num(r["weight"]) is None:
@@ -565,6 +571,13 @@ def collect(cfg, tickers, old) -> tuple[dict, list[str]]:
                 continue
             err = "종목이 하나도 없음"
         errors.append(f"{t}: {err}")
+        if prev and src != "yahoo" and prev.get("asof") and (datetime.now(KST).date() - datetime.strptime(prev["asof"], "%Y-%m-%d").date()).days > STALE_DAYS:
+            try:
+                rows, _ = merge(fetch_yahoo(t, cfg)["rows"], cfg["ids"], cfg["tickers"])
+            except Exception:  # noqa: BLE001  야후도 안 되면 지난 자료를 둔다
+                rows = []
+            if len(rows) >= 10:
+                prev = {"asof": None, "src": "야후 파이낸스", "full": False, "n": len(rows), "sum": round(sum(x["w"] for x in rows[:TOP]), 2), "rows": rows[:TOP]}
         if prev:
             etfs[t] = {**prev, "rows": [dict(x, y=x.get("y")) for x in prev["rows"]]}
     return etfs, errors

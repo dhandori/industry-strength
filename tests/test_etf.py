@@ -154,6 +154,15 @@ class Holdings(unittest.TestCase):
         self.assertEqual(etfs["AAA"]["rows"][0]["y"], "MU")
         self.assertEqual(len(errors), 1)
 
+    def test_stale_source_falls_back_to_yahoo_only_when_it_has_ten_stocks(self):
+        cfg = {"sources": {"AAA": "nope"}, "issuers": {}, "ids": {}, "tickers": {}, "notes": {}}
+        for asof, n, src in (("2020-01-02", 10, "야후 파이낸스"), ("2020-01-02", 7, "운용사"), (f"{datetime.now(H.KST):%Y-%m-%d}", 10, "운용사")):
+            old = {"etfs": {"AAA": {"asof": asof, "src": "운용사", "rows": [{"n": "가", "w": 1.0, "y": "MU"}]}}}
+            yahoo = {"asof": None, "rows": [(f"T{chr(65 + i)}", "", f"회사{i}", 5.0, False) for i in range(n)]}
+            with patch.object(H, "fetch_yahoo", return_value=yahoo):
+                etfs, errors = H.collect(cfg, ["AAA"], old)
+            self.assertEqual((etfs["AAA"]["src"], len(errors)), (src, 1))
+
 
 if __name__ == "__main__":
     unittest.main()
