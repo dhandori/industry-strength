@@ -8,7 +8,7 @@
 - 표 보기에서 줄을 누르면 차트가 펼쳐지는지, 매크로 탭(RS 없음)에서 RS 정렬이 기본 순서로 바뀌는지
 - 섹터 하나만 보기(2026-11-23, 2026-11-24 섹터 줄 단추로 바꿈): 한 섹터만 남기, 머리의 하부섹터 줄, 다음 섹터·전체 섹터 보기 단추
 - 새로 생긴 신호(2026-11-23, 신호가 반드시 나도록 만든 둘째 자료): 카드 딱지, '▦ 전체' 단추 알림과 판 맨 위 목록,
-  줄 제목·이름 누르기, 걸러 보기 묶음, 갱신 실패·오래된 종목 빼기, 숫자 줄(하루 변동·10일 저점·50일선·거래량 50일 배수·거래대금),
+  줄 제목·이름 누르기, 걸러 보기 묶음, 갱신 실패·오래된 종목 빼기, 숫자 줄(ADR·10일 저점·50일선·거래량 50일 배수·거래대금),
   거래대금 원화 환산 정렬, 하루 변동폭·10일 저점 정렬, 한글 이름이 다른 같은 영문 이름(소프트뱅크 둘)
 
   python tests/watchlist_check.py
@@ -221,11 +221,13 @@ def expect_numbers(it):
     """UPCO 숫자 줄에 나와야 할 글(화면과 같은 계산)."""
     c, n = it["c"], len(it["c"])
     adr = sum(it["h"][i] / it["l"][i] - 1 for i in range(n - 20, n)) / 20 * 100
+    a = round(adr, 1)
+    band = "둔함" if a < 3 else "적당" if a <= 7 else "큼" if a <= 10 else "아주 큼"
     sd = (1 - min(it["l"][-10:]) / c[-1]) * 100
     d50 = (sum(c[-50:]) / 50 / c[-1] - 1) * 100
     prev = [x for x in it["v"][-51:-1] if x > 0]   # 직전 50거래일 거래량(오늘 제외, 거래 없는 날 빼고)
     vr50 = it["v"][-1] / (sum(prev) / len(prev))
-    return [f"하루 변동 {adr:.1f}%", f"10일 저점 {sd:.1f}% 아래", f"50일선 {abs(d50):.1f}% {'아래' if d50 <= 0 else '위'}",
+    return [f"ADR {adr:.1f}% · {band}", f"10일 저점 {sd:.1f}% 아래", f"50일선 {abs(d50):.1f}% {'아래' if d50 <= 0 else '위'}",
             f"거래량 50일 평균 {vr50:.1f}배",
             f"거래대금 {money(c[-1] * it['v'][-1])} {unit(it['y'])[1]}"], sd > 10
 
@@ -266,7 +268,7 @@ def check_signals(b, url, label, w, h):
     for it, _ in SIG_ITEMS:
         if it["y"] != "OLDD" and sorted(js[it["y"]]) != sorted(py_signals(it)):
             problems.append(f"{label} 신호: {it['y']} 화면 {js[it['y']]} 과 파이썬 {py_signals(it)} 이 다름")
-    # 숫자 줄: 하루 변동폭·10일 저점·50일선·거래대금(달러), 10% 넘게 먼 저점은 주황
+    # 숫자 줄: ADR·10일 저점·50일선·거래대금(달러), 10% 넘게 먼 저점은 주황
     want, far = expect_numbers(SIG_ITEMS[0][0])
     got = pg.evaluate("[...document.querySelectorAll('.card[data-y=UPCO] .kv span')].map(s => s.textContent)")
     if got != want:
@@ -357,6 +359,15 @@ def check_signals(b, url, label, w, h):
     pg.click("#fbtn")
     if "오늘 새로 생긴 신호" not in pg.inner_text("#panel"):
         problems.append(f"{label} 걸러 보기 판에 새 신호 묶음 없음")
+    # ADR 3~7% 조건: 버튼 옆 숫자와 걸러진 종목이 파이썬 계산과 같다
+    adr = {it["y"]: round(sum(it["h"][i] / it["l"][i] - 1 for i in range(230, 250)) / 20 * 100, 1) for it, _ in SIG_ITEMS}
+    mid = [y for y, v in adr.items() if 3 <= v <= 7]
+    btn = pg.locator("#panel .wrap button", has_text="ADR 3~7%").first
+    btn.click()
+    got = pg.evaluate("TAB.sections[0].items.filter(tester(TAB)).map(it => it.y)")
+    if got != mid or "Venu" not in pg.inner_text("#panel .defs"):
+        problems.append(f"{label} ADR 3~7% 걸러 보기 {got} (기대 {mid})")
+    pg.locator("#panel .wrap button", has_text="ADR 3~7%").first.click()
     pg.locator("#panel .wrap button", has_text="포켓 피봇").first.click()
     pg.click("#panel .foot .go")
     cards = pg.evaluate("[...document.querySelectorAll('.card')].map(c => c.dataset.y)")
@@ -383,7 +394,7 @@ def check_signals(b, url, label, w, h):
     if pg.locator('.card[data-y="RHM.DE"] .sk').count():
         problems.append(f"{label} 환율 없는 유로 종목에 거래대금 정렬 딱지가 붙음")
     # 하루 변동폭은 높은 순, 10일 저점까지는 처음 누르면 가까운 순(낮은 순). 화면과 같은 순서로 계산해 같은 값이 같게 나오게 한다
-    for name, key, rev in (("하루 변동폭(ADR)", lambda it: sum(it["h"][i] / it["l"][i] - 1 for i in range(230, 250)) / 20 * 100, True),
+    for name, key, rev in (("ADR(하루 변동폭)", lambda it: sum(it["h"][i] / it["l"][i] - 1 for i in range(230, 250)) / 20 * 100, True),
                            ("10일 저점까지", lambda it: max(0, (1 - min(it["l"][-10:]) / it["c"][-1]) * 100), False)):
         pg.evaluate("setHidden(false)")
         pg.click("#sbtn")
@@ -412,7 +423,7 @@ def check_signals(b, url, label, w, h):
     pg.wait_for_timeout(400)
     pg.evaluate("setHidden(false)")
     pg.click("#fbtn")
-    if pg.locator(".card .kv").count() or pg.locator("#gbtn i").count() or "오늘 새로 생긴 신호" in pg.inner_text("#panel"):
+    if pg.locator(".card .kv").count() or pg.locator("#gbtn i").count() or "오늘 새로 생긴 신호" in pg.inner_text("#panel") or "ADR" in pg.inner_text("#panel"):
         problems.append(f"{label} 매크로 탭에 종목용 새 기능이 보임")
     pg.evaluate("setHidden(false)")
     pg.click("#fbtn")

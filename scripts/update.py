@@ -41,22 +41,37 @@ def log(*a):
 
 
 # ---------------------------------------------------------------- 수집
-# 야후에서 받은 고가·저가(티커별). ATR(평균 변동폭) 계산에만 쓰고 저장하지 않는다. 네이버·stooq 대체 수집 종목은 없다.
+# 야후에서 받은 고가·저가(티커별). ATR·ADR(평균 변동폭) 계산에만 쓰고 저장하지 않는다. 네이버·stooq 대체 수집 종목은 없다.
 HIGH_LOW: dict[str, tuple[pd.Series, pd.Series]] = {}
 
 
-def atr14(ticker: str, close: pd.Series, last, n: int = 14):
-    """와일더 ATR(14일)과 종가 대비 %. 고가·저가가 없거나 이력이 짧으면 None."""
+def hlc(ticker: str, close: pd.Series, last):
+    """종가 c, 고가 h, 저가 l 을 날짜로 맞춘 표(last 까지). 고가·저가를 받지 못한 종목은 None."""
     hl = HIGH_LOW.get(ticker)
     if hl is None:
-        return None, None
+        return None
     h, l = hl
     idx = close.index.normalize()
     h = h.copy(); l = l.copy()
     h.index = pd.to_datetime(h.index).tz_localize(None).normalize(); l.index = h.index
     df = pd.DataFrame({"c": close.values, "h": h.reindex(idx).values, "l": l.reindex(idx).values}, index=idx)
-    df = df[df.index <= last].dropna()
-    if len(df) < n + 1 or df["c"].iloc[-1] <= 0:
+    return df[df.index <= last].dropna()
+
+
+def adr20(ticker: str, close: pd.Series, last, n: int = 20):
+    """ADR%: 최근 20거래일 (고가 ÷ 저가 − 1)의 평균. 차트북(docs/watchlist)과 같은 식이고, 10거래일이 안 되면 None."""
+    df = hlc(ticker, close, last)
+    if df is None:
+        return None
+    df = df.iloc[-n:]
+    df = df[(df["l"] > 0) & (df["h"] >= df["l"])]
+    return float((df["h"] / df["l"] - 1).mean() * 100) if len(df) >= 10 else None
+
+
+def atr14(ticker: str, close: pd.Series, last, n: int = 14):
+    """와일더 ATR(14일)과 종가 대비 %. 고가·저가가 없거나 이력이 짧으면 None."""
+    df = hlc(ticker, close, last)
+    if df is None or len(df) < n + 1 or df["c"].iloc[-1] <= 0:
         return None, None
     prev = df["c"].shift(1)
     tr = pd.concat([df["h"] - df["l"], (df["h"] - prev).abs(), (df["l"] - prev).abs()], axis=1).max(axis=1).iloc[1:]
@@ -570,8 +585,13 @@ def build_baskets(m: dict, close: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             except Exception as ex:  # noqa: BLE001  보조 지표 하나 때문에 갱신 전체가 멈추면 안 된다
                 log("ATR 계산 실패", t, ex)
                 atr_v = atr_p = None
+            try:
+                adr_p = adr20(t, px[t].dropna(), last)
+            except Exception as ex:  # noqa: BLE001
+                log("ADR 계산 실패", t, ex)
+                adr_p = None
             rows.append({
-                "atr": r(atr_v, 2), "atr_pct": r(atr_p, 2),
+                "atr": r(atr_v, 2), "atr_pct": r(atr_p, 2), "adr_pct": r(adr_p, 2),
                 "name": mb["name"], "code": mb["code"], "ticker": t,
                 "close": r(c, 2), "chg1": r(k[1].at[last, t] * 100), "ret5": r(k[5].at[last, t] * 100),
                 "ret20": r(k[20].at[last, t] * 100), "ret60": r(k[60].at[last, t] * 100),
