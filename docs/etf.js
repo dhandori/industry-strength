@@ -10,7 +10,7 @@
   const md = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "–";
   const kd = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
   const kdy = (d) => `${d.slice(0, 4)}년 ${kd(d)}`;
-  const COLS = [["d1", "당일"], ["d5", "5일"], ["d20", "20일"], ["ytd", "연초 대비"], ["y1", "1년"], ["y3", "3년"]];
+  const COLS = [["d1", "당일"], ["d5", "5일"], ["d20", "20일"], ["d60", "60일"], ["ytd", "연초 대비"], ["y1", "1년"], ["y3", "3년"]];
   const RANGES = [["3m", "3개월", 3], ["6m", "6개월", 6], ["1y", "1년", 12], ["3y", "3년", 36]];
   const FIRST = 10;   // 구성 종목은 먼저 10개를 보여 준다
   const MK = {
@@ -60,11 +60,11 @@
     return `<td class="num c${k === st.sort ? " on" : ""}" data-c="${k}"><b class="ret ${cls(x[k])}">${pct(x[k], k === "d1" ? 2 : 1)}</b>${s}</td>`;
   }
   function row(x) {
-    if (!x.c) return `<tr><td><b>${esc(x.t)}</b> ${esc(x.name)}</td><td colspan="7" class="muted">가격을 아직 받지 못했습니다.</td></tr>`;
+    if (!x.c) return `<tr><td><b>${esc(x.t)}</b> ${esc(x.name)}</td><td colspan="8" class="muted">가격을 아직 받지 못했습니다.</td></tr>`;
     const on = st.open === x.t, late = x.basis < st.data.basis_date ? `<small class="et-late">${md(x.basis)} 종가</small>` : "";
     return `<tr class="et-row${on ? " open" : ""}" data-t="${esc(x.t)}">
       <td><button type="button" class="et-nm${isKR(x.t) ? " kr" : ""}" aria-expanded="${on}">${isKR(x.t) ? `<b>${esc(x.name)}</b><span class="et-cd">${esc(x.t)}</span>` : `<b>${esc(x.t)}</b><span>${esc(x.name)}</span>`}</button>${late}${x.en ? `<em class="et-en">${esc(x.en)}</em>` : ""}</td>
-      <td class="et-spc">${spark(x)}</td>${COLS.map(([k]) => cell(x, k)).join("")}</tr>${on ? `<tr class="et-dt"><td colspan="8">${detail(x)}</td></tr>` : ""}`;
+      <td class="et-spc">${spark(x)}</td>${COLS.map(([k]) => cell(x, k)).join("")}</tr>${on ? `<tr class="et-dt"><td colspan="9">${detail(x)}</td></tr>` : ""}`;
   }
   // 묶음 한 줄 요약: 오른 ETF 수와 가장 많이 움직인 둘
   function summary(g) {
@@ -140,7 +140,7 @@
       const nm = r.k ? `<button type="button" class="lnk sk-name" data-stock="${esc(r.k)}" data-sname="${esc(r.n)}" data-smarket="${esc(r.mk)}" title="${esc(r.n)} 종목 상세">${esc(r.n)}</button><small>${esc(r.k)}</small>` : `<span>${esc(r.n)}</span>${st.mk === "US" ? "<small>비상장</small>" : ""}`;
       return `<tr><td class="et-no">${i + 1}</td><td class="et-hn">${nm}${r.i ? `<em>${via} ${r.i.toFixed(1)}%</em>` : ""}</td>
         <td class="et-w"><b>${r.w.toFixed(2)}%</b><i style="width:${(r.w / mx * 100).toFixed(1)}%"></i></td>
-        <td class="num"><span class="ret ${cls(q.d1)}">${pct(q.d1)}</span></td><td class="num"><span class="ret ${cls(q.d20)}">${pct(q.d20)}</span></td></tr>`;
+        <td class="num"><span class="ret ${cls(q.d1)}">${pct(q.d1)}</span></td><td class="num"><span class="ret ${cls(q.d20)}">${pct(q.d20)}</span></td><td class="num"><span class="ret ${cls(q.d60)}">${pct(q.d60)}</span></td></tr>`;
     };
     const left = H.rows.length - rows.length;
     const old = H.asof && (Date.parse(x.basis) - Date.parse(H.asof)) / 864e5 > 14;   // 운용사 자료를 오래 못 받은 ETF
@@ -150,7 +150,7 @@
       H.full ? "" : "전체 명세를 받을 수 없는 ETF라서 비중이 큰 10개만 보여 드립니다.",
       H.rows.some((r) => r.mk && r.mk !== st.mk) ? "등락률은 종목마다 상장된 나라의 마지막 종가로 계산했습니다." : ""].filter(Boolean).join(" ");
     return `<h4 class="et-hh">구성 종목 <span>${src}</span></h4>
-      <table class="et-hold"><thead><tr><th></th><th>종목 <small>(누르면 상세)</small></th><th>비중</th><th class="num">당일</th><th class="num">20일</th></tr></thead><tbody>${rows.map(tr).join("")}</tbody></table>
+      <table class="et-hold"><thead><tr><th></th><th>종목 <small>(누르면 상세)</small></th><th>비중</th><th class="num">당일</th><th class="num">20일</th><th class="num">60일</th></tr></thead><tbody>${rows.map(tr).join("")}</tbody></table>
       ${left > 0 ? `<button type="button" class="chip et-more">나머지 ${left}개 더 보기 ▾</button>` : ""}
       ${notes ? `<p class="et-note">${notes}</p>` : ""}`;
   }

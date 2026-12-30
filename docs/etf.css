@@ -55,8 +55,14 @@ body.v-etf #meta { display: none; }
 .et-more { margin-top: 10px; }
 .et-note { margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: var(--ink-2); }
 
-@media (max-width: 860px) { .et-en { display: none; } }
-@media (max-width: 700px) {
+/* 폴드 펼친 화면(820px 안팎): 기간 7개가 카드 안에 들어가게 그래프와 칸 사이를 좁힌다 */
+@media (max-width: 960px) {
+  .et-en { display: none; }
+  .et-table th, .et-row > td { padding-left: 5px; padding-right: 5px; }
+  .et-row td.c { font-size: 13.5px; }
+  .et-spc { width: 86px; } .et-sp { width: 80px; height: 30px; }
+}
+@media (max-width: 760px) {
   #viewEtf { padding: 10px 10px 32px; }
   .et-table .c { display: none; }
   .et-table .c[data-c="d1"], .et-table .c[data-c="ytd"], .et-table .c.on { display: table-cell; }
@@ -69,10 +75,13 @@ body.v-etf #meta { display: none; }
   .et-box { margin: 0; padding: 12px 10px; }
   .et-dh h3 span { display: block; }
   .et-hn small { display: block; margin-left: 0; }
-  .et-hn em { margin-left: 0; }
-  .et-w { width: 24%; }
+  .et-hn em { display: inline-block; margin-left: 0; white-space: normal; }
+  .et-w { width: 17%; } .et-w b { font-size: 13px; }
+  .et-hold td { padding: 6px 3px; font-size: 13px; } .et-hold th { padding: 4px 3px; } .et-hold th small { display: none; }
+  .et-hn { word-break: break-word; }
 }
 /* 한국 ETF는 이름이 길어 코드보다 앞에 두고, 좁은 화면에서 줄을 바꾼다 */
 .et-nm.kr { flex-direction: column; gap: 1px; }
 .et-nm.kr .et-cd { font-size: 12px; color: var(--muted); }
-@media (max-width: 700px) { .et-nm.kr b { font-size: 14px; letter-spacing: -0.03em; overflow-wrap: anywhere; } }
+@media (max-width: 760px) { .et-nm.kr b { font-size: 14px; letter-spacing: -0.03em; overflow-wrap: anywhere; } }
+@media (max-width: 380px) { .et-spc { width: 60px; } .et-sp { width: 56px; } .et-row td.c { font-size: 13px; } .et-hold td { font-size: 12.5px; } }

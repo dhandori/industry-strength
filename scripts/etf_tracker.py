@@ -92,7 +92,7 @@ def returns(px, adj, sessions):
     ses = sessions[sessions <= last]
     out, since = {}, []
     out["d1"] = pct(px.iloc[-2], px.iloc[-1]) if len(px) > 1 and len(ses) > 1 and px.index[-2] == ses[-2] else None
-    for key, n in (("d5", 5), ("d20", 20)):
+    for key, n in (("d5", 5), ("d20", 20), ("d60", 60)):
         base = adj[:ses[-1 - n]] if len(ses) > n else adj[:0]
         out[key] = pct(base.iloc[-1], adj.iloc[-1]) if len(base) else None
     for key, start in (("ytd", pd.Timestamp(last.year - 1, 12, 31)), ("y1", last - pd.DateOffset(years=1)), ("y3", last - pd.DateOffset(years=YEARS))):

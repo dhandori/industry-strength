@@ -100,6 +100,17 @@ def check(page, base, market, view, label):
             page.wait_for_timeout(200)
             if page.locator(".et-dt svg.et-big").count() != 1:
                 problems.append(f"{etf} 를 눌러도 그래프가 안 보임")
+            # 카드가 넘친 부분을 가려서 페이지 폭 검사로는 안 잡힌다. 표가 카드 안에 들어가는지 폴드 폭(820px)까지 직접 잰다
+            for width in (page.viewport_size["width"], 820) if label == "pc" else (page.viewport_size["width"], 360):
+                size = page.viewport_size
+                page.set_viewport_size({"width": width, "height": size["height"]})
+                page.wait_for_timeout(350)
+                over = page.evaluate("""() => Math.max(...[...document.querySelectorAll('#etfBody .et-card')].flatMap((c) => {
+                    const r = c.getBoundingClientRect().right; return [...c.querySelectorAll('table, .et-box > *')].map((t) => t.getBoundingClientRect().right - r); }))""")
+                if over > 0:
+                    problems.append(f"{etf} 표가 카드 밖으로 {over:.0f}px 넘침(폭 {width}px)")
+                page.set_viewport_size(size)
+            page.wait_for_timeout(300)
             target = page.locator(f'.et-dt [data-stock="{stock}"]')
             if target.count() != 1:
                 problems.append(f"{etf} 구성 종목에 {stock} 이 없음")

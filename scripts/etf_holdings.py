@@ -11,7 +11,7 @@ ETF마다 무엇을 얼마나 담고 있는지 모으고, 종목을 눌렀을 �
   깃허브 서버에서는 Defiance·VistaShares 사이트가 다른 페이지를 줄 때가 있다(2026-12-30).
   내용이 그대로면 파일을 고치지 않는다.
 
-  etf_holdings.json  {updated_at, etfs: {티커: {name, asof, src, full, n, sum, note, rows: [{k, mk, n, w, i}]}}, q: {"시장:코드": {d1, d5, d20, basis}}}
+  etf_holdings.json  {updated_at, etfs: {티커: {name, asof, src, full, n, sum, note, rows: [{k, mk, n, w, i}]}}, q: {"시장:코드": {d1, d5, d20, d60, basis}}}
   etf_stocks.json    {s: {"시장:코드": 산업 강도 구성 종목과 같은 칸 + basis, cur, mcap, ind}}
   etf_charts/<시장>.json  stock_charts.py 의 <시장>_stocks.json 과 같은 모양
 
@@ -662,7 +662,7 @@ def main() -> int:
             m, basis = board[k] if k in board else (stocks.get(k), None)
             if m:
                 row.update(n=m["name"].replace(" Class ", " "), k=code, mk=mk)
-                q[k] = {"d1": m.get("chg1"), "d5": m.get("ret5"), "d20": m.get("ret20"), "basis": basis or m["basis"]}
+                q[k] = {"d1": m.get("chg1"), "d5": m.get("ret5"), "d20": m.get("ret20"), "d60": m.get("ret60"), "basis": basis or m["basis"]}
             rows.append(row)
         e["rows"], e["name"] = rows, names[t]
         log(f"{t:5} {e['asof'] or '-':10} {e['src']:12} {e['n']:3}종목 상위 {len(rows)}개 {e['sum']}% · {rows[0]['n'] + ' ' + str(rows[0]['w']) if rows else e.get('note', '')[:20]}")
