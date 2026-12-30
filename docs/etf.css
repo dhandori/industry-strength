@@ -1,0 +1,74 @@
+/* 테마 ETF 탭 (2026-12-30) */
+body.v-etf #meta { display: none; }
+#viewEtf { max-width: 1180px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 14px; }
+#etfBody { display: grid; gap: 14px; min-width: 0; }
+.et-card { min-width: 0; }
+.et-sum { margin: 0 0 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+.et-sum b { color: var(--ink); }
+.et-table, .et-hold { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.et-table th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.et-table th.num, .et-hold th.num { text-align: right; }
+.et-table th.on { color: var(--ink); font-weight: 800; }
+.et-row { cursor: pointer; }
+.et-row > td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.et-row:hover > td { background: var(--surface-2); }
+.et-row.open > td { background: var(--accent-soft); border-bottom-color: transparent; }
+.et-nm { all: unset; cursor: pointer; display: inline-flex; align-items: baseline; gap: 7px; }
+.et-nm:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.et-nm b { font-size: 15px; font-weight: 800; }
+.et-nm span { font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.et-late { margin-left: 6px; font-size: 12px; color: var(--warn-ink); background: var(--warn-bg); border-radius: 5px; padding: 1px 5px; }
+.et-en { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+.et-row td.c { text-align: right; white-space: nowrap; font-size: 14px; }
+.et-row td.c b { font-weight: 600; }
+.et-row td.c.on b { font-weight: 800; }
+.et-row td.c small { display: block; font-size: 12px; color: var(--muted); }
+.et-spc { width: 128px; }
+.et-sp { width: 120px; height: 34px; display: block; }
+.et-sp polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.et-sp circle { fill: var(--accent); }
+
+.et-dt > td { padding: 0 0 14px; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.et-box { margin: 0 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.et-dh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.et-dh h3 { margin: 0; font-size: 17px; }
+.et-dh h3 span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.et-say { margin: 8px 0; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+.et-big { display: block; max-width: 100%; }
+.et-big polyline { fill: none; stroke-linejoin: round; }
+.et-px { stroke: var(--price); stroke-width: 1.9; } .et-m50 { stroke: var(--ma50); stroke-width: 1.4; } .et-m200 { stroke: var(--ma200); stroke-width: 1.4; }
+.et-dot { fill: var(--price); }
+.et-gl { stroke: var(--grid); stroke-width: 1; }
+.et-ax { font-size: 12px; fill: var(--muted); }
+.et-hh { margin: 18px 0 6px; font-size: 15px; }
+.et-hh span { display: inline-block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.et-hold th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.et-hold th small { font-weight: 500; }
+.et-hold td { padding: 6px; border-bottom: 1px solid var(--grid); font-size: 14px; vertical-align: middle; }
+.et-hold td.num { text-align: right; white-space: nowrap; }
+.et-no { width: 22px; color: var(--muted); font-size: 12px !important; text-align: right; }
+.et-hn small { margin-left: 6px; font-size: 12px; color: var(--muted); }
+.et-hn em { margin-left: 6px; font-style: normal; font-size: 12px; color: var(--ink-2); background: var(--surface-2); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.et-w { width: 26%; }
+.et-w b { font-weight: 700; font-size: 13.5px; }
+.et-w i { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--accent); }
+.et-more { margin-top: 10px; }
+.et-note { margin: 10px 0 0; font-size: 13px; line-height: 1.65; color: var(--ink-2); }
+
+@media (max-width: 860px) { .et-en { display: none; } }
+@media (max-width: 700px) {
+  #viewEtf { padding: 10px 10px 32px; }
+  .et-table .c { display: none; }
+  .et-table .c[data-c="d1"], .et-table .c[data-c="ytd"], .et-table .c.on { display: table-cell; }
+  .et-table th, .et-row > td { padding-left: 4px; padding-right: 4px; }
+  .et-nm { flex-direction: column; gap: 1px; }
+  .et-nm span { font-size: 13px; white-space: normal; }
+  .et-late { margin-left: 0; }
+  .et-spc { width: 76px; } .et-sp { width: 72px; height: 28px; }
+  .et-sort { width: 100%; } .et-sort button { flex: 1; padding-left: 2px; padding-right: 2px; }
+  .et-box { margin: 0; padding: 12px 10px; }
+  .et-dh h3 span { display: block; }
+  .et-hn small { display: block; margin-left: 0; }
+  .et-hn em { margin-left: 0; }
+  .et-w { width: 24%; }
+}

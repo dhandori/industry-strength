@@ -23,6 +23,9 @@
     // ai-market.yml: 매일 09:20·18:20
     ai: { all: [{ h: 9, m: 20, d: [0, 1, 2, 3, 4, 5, 6] }, { h: 18, m: 20, d: [0, 1, 2, 3, 4, 5, 6] }],
       src: "data/ai_market.json", key: "updated_at", note: "매일 09:20 · 18:20" },
+    // etf_tracker.py·etf_holdings.py 도 update.yml 안에서 돈다. ETF 가격은 미국장이 끝난 뒤에 바뀐다
+    etf: { all: [{ tz: NY, h: 16, m: 12, d: WK }],
+      src: "data/etf_tracker.json", key: "updated_at", note: "평일 뉴욕 16:12(한국 05:12, 서머타임 해제 땐 06:12)" },
     // pairs.py 는 update.yml 안에서 돈다(산업 강도와 같은 시각)
     pairs: { all: [{ h: 15, m: 52, d: WK }, { tz: NY, h: 16, m: 12, d: WK }],
       src: "data/pairs.json", key: "updated_at", note: "산업 강도와 같이: 한국 평일 15:52 · 미국 뉴욕 16:12" },

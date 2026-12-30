@@ -129,6 +129,20 @@ jobs:
         timeout-minutes: 3
         run: python scripts/stock_charts.py
 
+      # 테마 ETF 탭: 미국 상장 ETF 39개의 3년 일봉과 수익률(docs/data/etf_tracker.json)
+      - name: 테마 ETF 수집
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python scripts/etf_tracker.py
+
+      # 테마 ETF 구성 종목과 종목 상세 자료. 산업 강도 탭 자료(위 '종목 차트 자료'까지)를 읽으므로 그 뒤에 둔다.
+      - name: 테마 ETF 구성 종목
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python scripts/etf_holdings.py
+
       - name: 결과 저장 (실패해도 상태 기록)
         if: always()
         run: |

@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "test-results"
 VIEWS = [("KR", v) for v in ("strength", "highs", "macro")] + \
-        [("US", v) for v in ("strength", "highs", "macro", "ai", "pairs", "positioning")] + [("JP", v) for v in ("strength", "highs", "macro")]
+        [("US", v) for v in ("strength", "highs", "macro", "ai", "etf", "pairs", "positioning")] + [("JP", v) for v in ("strength", "highs", "macro")]
 SIZES = [("pc", 1440, 900), ("phone", 390, 844)]
 MAIN = {"strength": "#viewStrength"}
 BAD = re.compile(r"undefined|NaN|\bnull\b|Infinity|\[object Object\]")
@@ -91,6 +91,37 @@ def check(page, base, market, view, label):
             tiptext = page.evaluate("() => { const t = document.querySelector('#tip'); return t && !t.hidden ? t.textContent : ''; }")
             if "등락주선" not in tiptext:
                 problems.append(f"마켓 브레스 ADL을 눌러도 풀이가 안 뜸: {tiptext[:40]!r}")
+    # 테마 ETF(2026-12-30): ETF를 누르면 그래프와 구성 종목이, 종목을 누르면 상세 창과 차트가 나온다.
+    # LYTE 의 이노라이트는 산업 강도 탭에 없는 중국 종목이라 따로 만든 자료(etf_stocks.json·etf_charts)로 열린다.
+    if view == "etf":
+        for etf, stock in (("DRAM", "MU"), ("LYTE", "300308.SZ")):
+            page.locator(f'.et-row[data-t="{etf}"] .et-nm').click()
+            page.wait_for_timeout(200)
+            if page.locator(".et-dt svg.et-big").count() != 1:
+                problems.append(f"{etf} 를 눌러도 그래프가 안 보임")
+            target = page.locator(f'.et-dt [data-stock="{stock}"]')
+            if target.count() != 1:
+                problems.append(f"{etf} 구성 종목에 {stock} 이 없음")
+                continue
+            target.click()
+            try:
+                page.wait_for_selector("#skPrice canvas", timeout=8000)
+            except Exception:
+                problems.append(f"{stock} 상세 창에 차트가 안 보임")
+            detail = page.evaluate("() => document.querySelector('.sk .sk-panel')?.innerText || ''")
+            if BAD.search(detail) or etf not in detail:
+                problems.append(f"{stock} 상세 창 내용이 이상함: {(BAD.search(detail) or [''])[0]!r}")
+            wide = page.evaluate("() => { const p = document.querySelector('.sk .sk-panel'); return p.scrollWidth - p.clientWidth; }")
+            if wide > 2:
+                problems.append(f"{stock} 상세 창 가로 넘침 {wide}px")
+            page.screenshot(path=str(SHOTS / f"US-etf-{stock}-{label}.png"))
+            page.locator(f'#skEtf [data-etf="{etf}"]').click()   # 상세 창에서 ETF로 돌아가기
+            page.wait_for_timeout(300)
+            if page.locator(".sk").is_visible() or page.locator(f'.et-row.open[data-t="{etf}"]').count() != 1:
+                problems.append(f"{stock} 상세 창에서 {etf} 로 돌아가지 못함")
+                page.keyboard.press("Escape")
+        if errors:
+            problems.append("누른 뒤 스크립트 오류: " + " | ".join(errors[:3]))
     selected = page.evaluate("() => [...document.querySelectorAll('.view-tabs [aria-selected=\"true\"]')].map(b => b.dataset.view)")
     if selected != [view]:
         problems.append(f"선택된 탭이 {selected} (기대 {view})")

@@ -7,10 +7,11 @@
 <meta name="description" content="한국·미국 세부 산업의 강도를 매일 순위로 보여 주는 추세추종용 대시보드">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M7 22l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=3542714c30">
+<link rel="stylesheet" href="style.css?v=7bef2ee375">
 <link rel="stylesheet" href="macro.css?v=37130fbe0b">
 <link rel="stylesheet" href="ai.css?v=63d63d76c6">
 <link rel="stylesheet" href="pairs.css?v=20aaadff0e">
+<link rel="stylesheet" href="etf.css?v=e453507931">
 <link rel="stylesheet" href="positioning.css?v=eeca02e414">
 <link rel="stylesheet" href="supply.css?v=2ff10a6c5d">
 <link rel="stylesheet" href="grouppop.css?v=eb2691dad8">
@@ -43,6 +44,7 @@
     <button role="tab" data-view="highs" aria-selected="false"><span class="vt-ico" aria-hidden="true">🚀</span>52주 신고가</button>
     <button role="tab" data-view="macro" aria-selected="false"><span class="vt-ico" aria-hidden="true">🌐</span>매크로 지수</button>
     <button role="tab" data-view="ai" aria-selected="false"><span class="vt-ico" aria-hidden="true">🤖</span>AI 시장</button>
+    <button role="tab" data-view="etf" aria-selected="false"><span class="vt-ico" aria-hidden="true">🧭</span>테마 ETF</button>
     <button role="tab" data-view="pairs" aria-selected="false"><span class="vt-ico" aria-hidden="true">⚖️</span>페어</button>
     <button role="tab" data-view="positioning" aria-selected="false" title="매주 수요일 갱신"><span class="vt-ico" aria-hidden="true">💰</span>포지셔닝</button>
   </nav>
@@ -436,6 +438,11 @@
   </details>
 </main>
 
+<main id="viewEtf" hidden>
+  <p class="pr-meta" id="etfMeta">불러오는 중…</p>
+  <div id="etfBody"></div>
+</main>
+
 <main id="viewPairs" hidden>
   <p class="pr-meta" id="pairsMeta">불러오는 중…</p>
   <div id="pairsBody" style="display:grid;gap:14px"></div>
@@ -518,9 +525,9 @@
 <script src="flow.js?v=80a8d19a48"></script>
 <script src="monthly.js?v=5b19229af7"></script>
 <script src="rsbox.js?v=8b61023d32"></script>
-<script src="stock.js?v=5af3cd16a2"></script>
+<script src="stock.js?v=89918d34e0"></script>
 <script src="supply.js?v=913d2f654d"></script>
-<script src="app.js?v=c81c2666bc"></script>
+<script src="app.js?v=18581c68bc"></script>
 <script src="sectorflow.js?v=0a8e46490a"></script>
 <script src="highs.js?v=350039ac0c"></script>
 <script src="econ.js?v=e1cfbfcf7b"></script>
@@ -535,9 +542,10 @@
 <script src="infra.js?v=4e03c919e8"></script>
 <script src="chips.js?v=2698da89b4"></script>
 <script src="monkey.js?v=19b3f6efe8"></script>
+<script src="etf.js?v=f099e91066"></script>
 <script src="pairs.js?v=c518b26821"></script>
 <script src="positioning.js?v=f2ea696609"></script>
-<script src="tabtimes.js?v=780ecd6981"></script>
-<script src="ui.js?v=a32b1a6a38"></script>
+<script src="tabtimes.js?v=eb6daa1c19"></script>
+<script src="ui.js?v=b8ad89897f"></script>
 </body>
 </html>

@@ -47,11 +47,11 @@
 
   // ---------- 화면 전환: 산업 강도 / 52주 신고가 (2026-10-21)
   state.view = "strength";
-  // 시장별로 의미 있는 탭만 (2026-11-12 사용자 결정): 한국은 산업 강도·52주 신고가·매크로 3개, 미국은 6개 모두.
-  // AI 시장(세계 공통)·페어(미국 ETF 위주)·포지셔닝(미국 CTA·S&P500·CFTC)은 미국에서만 보인다.
+  // 시장별로 의미 있는 탭만 (2026-11-12 사용자 결정): 한국은 산업 강도·52주 신고가·매크로 3개, 미국은 7개 모두(2026-12-30 테마 ETF 추가).
+  // AI 시장(세계 공통)·테마 ETF(미국 상장)·페어(미국 ETF 위주)·포지셔닝(미국 CTA·S&P500·CFTC)은 미국에서만 보인다.
   // 한국인 채로 이 탭 주소(#KR-ai 등)로 들어오면 시장을 미국으로 바꿔 연다(옛 링크가 깨지지 않게).
   // 일본(2026-11-16 추가)은 한국처럼 산업 강도·52주 신고가·매크로 지수 3개.
-  const US_ONLY = ["ai", "pairs", "positioning"];
+  const US_ONLY = ["ai", "etf", "pairs", "positioning"];
   const JP_VIEWS = ["strength", "highs", "macro"];
   const viewOk = (v, mk = state.market) => mk === "US" || (mk === "JP" ? JP_VIEWS.includes(v) : !US_ONLY.includes(v));
   function marketTabs() {
@@ -73,17 +73,20 @@
     $("#viewHighs").hidden = v !== "highs";
     $("#viewMacro").hidden = v !== "macro";
     $("#viewAi").hidden = v !== "ai";
+    $("#viewEtf").hidden = v !== "etf";
     $("#viewPairs").hidden = v !== "pairs";
     $("#viewPositioning").hidden = v !== "positioning";
     document.body.classList.toggle("v-highs", v === "highs");
     document.body.classList.toggle("v-macro", v === "macro");
     document.body.classList.toggle("v-ai", v === "ai");
+    document.body.classList.toggle("v-etf", v === "etf");
     document.body.classList.toggle("v-pairs", v === "pairs");
     document.body.classList.toggle("v-positioning", v === "positioning");
     setHash();
     if (v === "highs") window.__highs && window.__highs.show(state.market);
     else if (v === "macro") window.__macro && window.__macro.show();
     else if (v === "ai") window.__ai && window.__ai.show();
+    else if (v === "etf") window.__etf && window.__etf.show();
     else if (v === "pairs") window.__pairs && window.__pairs.show();
     else if (v === "positioning") window.__positioning && window.__positioning.show();
     else requestAnimationFrame(rerenderCharts);
@@ -1106,6 +1109,6 @@
   }
   marketTabs();
   load();
-  window.__isRefresh && window.__isRefresh.init(() => { reloadData(); window.__highs && window.__highs.reload(); window.__macro && window.__macro.reload(); window.__ai && window.__ai.reload(); window.__pairs && window.__pairs.reload(); });
-  if (hv === "highs" || hv === "macro" || hv === "ai" || hv === "pairs" || hv === "positioning") addEventListener("DOMContentLoaded", () => setView(hv), { once: true });
+  window.__isRefresh && window.__isRefresh.init(() => { reloadData(); window.__highs && window.__highs.reload(); window.__macro && window.__macro.reload(); window.__ai && window.__ai.reload(); window.__pairs && window.__pairs.reload(); window.__etf && window.__etf.reload(); });
+  if (hv === "highs" || hv === "macro" || hv === "ai" || hv === "etf" || hv === "pairs" || hv === "positioning") addEventListener("DOMContentLoaded", () => setView(hv), { once: true });
 })();

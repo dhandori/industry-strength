@@ -1,0 +1,56 @@
+{
+  "_note": "테마 ETF 탭 목록(2026-12-30 사용자 요청). name은 화면에 쓰는 이름, en은 정식 이름. 추가·삭제 후 main에 올리면 자동 갱신이 다시 계산한다. 새로 상장한 ETF는 상장 첫날 종가부터 그린다.",
+  "groups": [
+    {
+      "id": "theme",
+      "name": "테마",
+      "items": [
+        {"t": "BOAT", "name": "해운공급망", "en": "SonicShares Global Shipping"},
+        {"t": "BUG", "name": "사이버보안", "en": "Global X Cybersecurity"},
+        {"t": "CAPA", "name": "MLCC", "en": "Defiance AI Capacitors & MLCC"},
+        {"t": "TAN", "name": "태양광", "en": "Invesco Solar"},
+        {"t": "IGV", "name": "소프트웨어", "en": "iShares Expanded Tech-Software Sector"},
+        {"t": "SKYY", "name": "클라우드", "en": "First Trust Cloud Computing"},
+        {"t": "SHLD", "name": "방산테크", "en": "Global X Defense Tech"},
+        {"t": "ARKG", "name": "유전자편집", "en": "ARK Genomic Revolution"},
+        {"t": "GASZ", "name": "가스발전", "en": "Corgi Natural Gas Power & Turbines"},
+        {"t": "QTUP", "name": "양자", "en": "Defiance Pure Quantum"},
+        {"t": "NASA", "name": "우주항공", "en": "Tema Space Innovators"},
+        {"t": "PHO", "name": "수자원", "en": "Invesco Water Resources"},
+        {"t": "HUMN", "name": "로봇", "en": "Roundhill Humanoid Robotics"},
+        {"t": "LYTE", "name": "광통신", "en": "Roundhill Photonics & Optics"},
+        {"t": "HYDR", "name": "수소(BE)", "en": "Global X Hydrogen"},
+        {"t": "VOLT", "name": "전력설비", "en": "Tema Electrification"},
+        {"t": "OZEM", "name": "비만치료", "en": "Roundhill GLP-1 & Weight Loss"},
+        {"t": "ZAP", "name": "전력설비", "en": "Global X U.S. Electrification"},
+        {"t": "DRNZ", "name": "드론", "en": "REX Drone"},
+        {"t": "MAGS", "name": "M7", "en": "Roundhill Magnificent Seven"},
+        {"t": "LIT", "name": "2차전지", "en": "Global X Lithium & Battery Tech"},
+        {"t": "RACK", "name": "데이터센터", "en": "VanEck Data Center Supply Chain"},
+        {"t": "KWEB", "name": "중국인터넷", "en": "KraneShares CSI China Internet"},
+        {"t": "SOXX", "name": "반도체", "en": "iShares Semiconductor"},
+        {"t": "AIS", "name": "AI인프라", "en": "VistaShares Artificial Intelligence Supercycle"},
+        {"t": "STBQ", "name": "스테이블코인", "en": "Amplify Stablecoin Technology Leaders"},
+        {"t": "NCLD", "name": "네오클라우드", "en": "Roundhill Neocloud"},
+        {"t": "DRAM", "name": "디램", "en": "Roundhill Memory"},
+        {"t": "NUKZ", "name": "원자력", "en": "Range Nuclear Renaissance"}
+      ]
+    },
+    {
+      "id": "sector",
+      "name": "섹터",
+      "items": [
+        {"t": "XLE", "name": "에너지", "en": "Energy Select Sector SPDR"},
+        {"t": "XLB", "name": "소재", "en": "Materials Select Sector SPDR"},
+        {"t": "XLV", "name": "헬스케어", "en": "Health Care Select Sector SPDR"},
+        {"t": "XLF", "name": "금융", "en": "Financial Select Sector SPDR"},
+        {"t": "XLP", "name": "필수소비재", "en": "Consumer Staples Select Sector SPDR"},
+        {"t": "XLY", "name": "경기소비재", "en": "Consumer Discretionary Select Sector SPDR"},
+        {"t": "XLU", "name": "유틸리티", "en": "Utilities Select Sector SPDR"},
+        {"t": "XLI", "name": "산업재", "en": "Industrial Select Sector SPDR"},
+        {"t": "XLK", "name": "기술", "en": "Technology Select Sector SPDR"},
+        {"t": "XLC", "name": "커뮤니케이션", "en": "Communication Services Select Sector SPDR"}
+      ]
+    }
+  ]
+}

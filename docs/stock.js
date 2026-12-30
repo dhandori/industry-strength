@@ -6,6 +6,8 @@
    - 차트: data/{시장}_stocks.json(scripts/stock_charts.py) — 2년 종가·거래량. 이동평균 20·50·150·200일, 52주 최고 종가선,
      52주 신고가 기록일 표시, 거래량과 50일 평균. 같은 기간 속한 산업 바구니 지수·시장 지수와 비교, RS선.
      이 파일에 없는 종목(신고가 탭·외국인 보유 변화에만 있는 종목)은 한국은 네이버 차트 그림, 미국은 TradingView 차트로 대신한다.
+     테마 ETF 구성 종목 가운데 산업 강도 탭에 없는 종목(홍콩·중국·대만·유럽 종목 포함)은 data/etf_stocks.json(지표)과
+     data/etf_charts/{시장}.json(차트, 같은 모양)을 쓴다(scripts/etf_holdings.py, 2026-12-30).
    - 가격 지표: data/{시장}.json 의 구성 종목 값 — 당일·5·20·60·200일 수익률, 52주 고점 대비, RS 지수, 추세 상태, ADR·ATR·손절
    - 추세 점검(미너비니 템플릿): 차트 자료로 계산
    - 52주 신고가 기록: data/highs.json
@@ -48,12 +50,17 @@
   try { const r = localStorage.getItem("sk-range"); if (RANGES.some(([k]) => k === r)) range = r; } catch (e) {}
 
   // ---------- 자료 모으기
+  const HOME = ["KR", "US", "JP"];   // 산업 강도 탭이 있는 시장. 나머지 시장은 테마 ETF 구성 종목으로만 들어온다
+  const CUR = { KRW: "원", JPY: "엔", USD: "달러", HKD: "홍콩달러", CNY: "위안", TWD: "대만달러", EUR: "유로", GBP: "파운드", SEK: "스웨덴 크로나", DKK: "덴마크 크로네", NOK: "노르웨이 크로네",
+    CHF: "스위스프랑", CAD: "캐나다달러", AUD: "호주달러", ILS: "셰켈", PLN: "즈워티", SGD: "싱가포르달러", INR: "루피" };
   async function board(market) {
+    if (!HOME.includes(market)) return null;
     const b = window.__isBoard && window.__isBoard();
     if (b && b.data[market]) return b.data[market];
     try { return await getJSON(`${market}.json`); } catch (e) { return null; }
   }
   async function series(market) {
+    if (!HOME.includes(market)) return null;
     const b = window.__isBoard && window.__isBoard();
     if (b && b.series && b.series[market]) return b.series[market];
     try { return await getJSON(`${market}_series.json`); } catch (e) { return null; }
@@ -107,6 +114,16 @@
     const T = String(tick).toUpperCase(), out = [];
     for (const g of P.groups) for (const p of g.pairs || []) if (String(p.a).toUpperCase() === T || String(p.b).toUpperCase() === T) out.push({ g, p });
     return out;
+  }
+
+  // 테마 ETF 탭의 ETF 가운데 이 종목을 비중 상위로 담은 곳
+  function etfHits(E, code, market) {
+    const C = String(code).toUpperCase(), out = [];
+    for (const [t, e] of Object.entries((E && E.etfs) || {})) {
+      const k = e.rows.findIndex((r) => r.mk === market && String(r.k).toUpperCase() === C);
+      if (k >= 0) out.push({ t, k: k + 1, w: e.rows[k].w, name: e.name });
+    }
+    return out.sort((a, b) => b.w - a.w);
   }
 
   // ---------- 계산 도우미
@@ -182,13 +199,15 @@
       board(market),
       highsAll(),
       KR ? getJSON("KR_supply.json").catch(() => null) : Promise.resolve(null),
-      getJSON(`${market}_sectorflow.json`).catch(() => null),
+      HOME.includes(market) ? getJSON(`${market}_sectorflow.json`).catch(() => null) : Promise.resolve(null),
       getJSON("pairs.json").catch(() => null),
     ]);
+    const [ES, EH] = await Promise.all([findInBoard(d, code).m ? null : getJSON("etf_stocks.json").catch(() => null), getJSON("etf_holdings.json").catch(() => null)]);
     if (token !== open._t) return;
-    const ctx = render(code, market, nameHint, d, H, S, F, P);
+    const ext = ES && ES.s ? ES.s[`${market}:${String(code).toUpperCase()}`] || null : null;
+    const ctx = render(code, market, nameHint, d, H, S, F, P, ext, etfHits(EH, code, market));
     // 차트 자료(종목 2년치)는 크므로 글자 부분을 먼저 보여 주고 받는다
-    const [X, SE] = await Promise.all([getJSON(`${market}_stocks.json`).catch(() => null), series(market)]);
+    const [X, SE] = await Promise.all([getJSON(ext ? `etf_charts/${market}.json` : `${market}_stocks.json`).catch(() => null), series(market)]);
     if (token !== open._t || box.hidden) return;
     $$("#skRange button", box).forEach((b) => b.addEventListener("click", () => {
       range = b.dataset.r;
@@ -200,8 +219,8 @@
     drawCharts(ctx, X, SE);
   }
 
-  function render(code, market, nameHint, d, H, S, F, P) {
-    const { m, inds } = findInBoard(d, code);
+  function render(code, market, nameHint, d, H, S, F, P, ext, etfs) {
+    const { m: bm, inds } = findInBoard(d, code), m = bm || ext;
     const hx = highsOf(H, market, code);
     const sup = S && S.stocks ? S.stocks[String(code)] || null : null;
     const rk = rankHits(S, code);
@@ -214,13 +233,14 @@
     const lastHit = hx && hx.list.length ? hx.hit[hx.list.at(-1)] : null;
     const close = m && m.close != null ? m.close : lastHit ? lastHit.close : null;
     const JP = market === "JP";
-    const money = (v) => v == null ? "–" : KR ? Math.round(v).toLocaleString("ko-KR") + "원" : JP ? Math.round(v).toLocaleString("ko-KR") + "엔" : "$" + v.toFixed(2);
+    const cur = m && m.cur ? CUR[m.cur] || m.cur : KR ? "원" : JP ? "엔" : "달러";
+    const money = (v) => v == null ? "–" : !HOME.includes(market) ? (v >= 1000 ? Math.round(v).toLocaleString("ko-KR") : v.toFixed(2)) + " " + cur : KR ? Math.round(v).toLocaleString("ko-KR") + "원" : JP ? Math.round(v).toLocaleString("ko-KR") + "엔" : "$" + v.toFixed(2);
     const price = close == null ? "" : money(close);
     const mcap = lastHit ? lastHit.mcap : sup && sup.mcap != null ? sup.mcap : rk[0] ? rk[0].r.mcap : null;
-    const capTxt = mcap == null ? "" : KR ? (mcap >= 10000 ? `${(mcap / 10000).toFixed(1)}조` : `${Math.round(mcap).toLocaleString("ko-KR")}억`) + " 원" : `${Math.round(mcap).toLocaleString("en-US")}억 달러`;
+    const capTxt = ext && ext.mcap ? `${moneyFmt(ext.mcap)} ${cur}` : mcap == null ? "" : KR || JP ? (mcap >= 10000 ? `${(mcap / 10000).toFixed(1)}조` : `${Math.round(mcap).toLocaleString("ko-KR")}억`) + (JP ? " 엔" : " 원") : `${Math.round(mcap).toLocaleString("en-US")}억 달러`;
     $("#skTitle", box).textContent = name;
     $("#skSub", box).innerHTML = [esc(KR ? code : tick), price && `${price}${m && m.chg1 != null ? ` <b class="ret ${cls(m.chg1)}">${pct(m.chg1, 2)}</b>` : ""}`,
-      capTxt && `시가총액 ${capTxt}`, d && m ? `${esc(d.basis_date)} 종가` : ""].filter(Boolean).join(" · ");
+      capTxt && `시가총액 ${capTxt}`, ext ? `${esc(ext.basis)} 종가` : d && m ? `${esc(d.basis_date)} 종가` : ""].filter(Boolean).join(" · ");
 
     // 꼬리표: 이 종목의 지금 상태를 한 줄로
     const badges = [];
@@ -360,9 +380,19 @@
           <span>비율 20일 <b class="ret ${cls(p.chg20)}">${pct(p.chg20)}</b> · 60일 <b class="ret ${cls(p.chg60)}">${pct(p.chg60)}</b>${p.pos52 != null ? ` · 52주 범위 ${Math.round(p.pos52)}% 위치` : ""} → ${esc((p.chg20 ?? 0) >= 0 ? p.up : p.down)}</span></div>`).join("")}</div></section>`;
     }
 
+    // 이 종목을 담은 ETF (테마 ETF 탭)
+    let etfHtml = "";
+    if (etfs.length) etfHtml = `<section class="sk-sec" id="skEtf"><h4>🧭 이 종목을 담은 ETF <span class="sub">테마 ETF 탭에 있는 ETF 중에서 · 누르면 그 ETF</span></h4><div class="sk-inds">${etfs.map((e) =>
+      `<button class="sk-ind sk-etf" type="button" data-etf="${esc(e.t)}"><b>${esc(e.t)} <small class="muted">${esc(e.name || "")}</small></b><span>비중 ${e.w.toFixed(2)}% · ETF 안에서 ${e.k}위</span></button>`).join("")}</div></section>`;
+
     // 바깥 링크
     const L = window.__links;
-    const links = JP ? [
+    const YF = `https://finance.yahoo.com/quote/${encodeURIComponent(tick)}`;
+    const links = !HOME.includes(market) ? [
+      ...(["HK", "CN"].includes(market) ? [["네이버 증권", `https://m.stock.naver.com/worldstock/stock/${encodeURIComponent(tick)}/total`]] : []),
+      ["야후 파이낸스", YF],
+      ["야후 뉴스", `${YF}/news`],
+    ] : JP ? [
       ["네이버 증권", L.naverJP(tick)],
       ["TradingView 차트", L.tvChart(tick, "JP")],
       ["야후 재팬 파이낸스", L.yahooJP(tick)],
@@ -382,15 +412,15 @@
     ].filter(([, u]) => u);
 
     const nav = [["skChartSec", "차트"], m && ["skRet", "수익률"], m && ["skTrend", "추세 점검"], m && ["skStat", "위험 관리"], hx && ["skHigh", "신고가"],
-      supHtml && ["skSup", "수급"], inds.length && ["skInd", "산업"], secs.length && ["skSec", "섹터"], prs.length && ["skPair", "페어"], ["skLinks", "링크"]].filter(Boolean);
+      supHtml && ["skSup", "수급"], inds.length && ["skInd", "산업"], secs.length && ["skSec", "섹터"], etfs.length && ["skEtf", "ETF"], prs.length && ["skPair", "페어"], ["skLinks", "링크"]].filter(Boolean);
     $("#skNav", box).innerHTML = nav.map(([id, t]) => `<button type="button" data-go="${id}">${t}</button>`).join("");
 
     const none = !m && !hx?.list.length && !sup && !rk.length;
     $("#skBody", box).innerHTML = `
       ${badges.length ? `<div class="sk-bds">${badges.join("")}</div>` : ""}
       ${lines.length ? `<div class="sk-sum">${lines.map((l) => `<p>${l}</p>`).join("")}</div>` : ""}
-      ${m && window.__rsbox ? window.__rsbox.html({ d, kind: "stock", b2: !!m.rs_b2, score: m.rs_rating, up: m.rs_up, who: "이 종목" }) : ""}
-      ${m && m.path ? `<p class="sk-path">하는 일: ${esc(m.path)}</p>` : ""}
+      ${bm && window.__rsbox ? window.__rsbox.html({ d, kind: "stock", b2: !!m.rs_b2, score: m.rs_rating, up: m.rs_up, who: "이 종목" }) : ""}
+      ${m && m.path ? `<p class="sk-path">하는 일: ${esc(m.path)}</p>` : ext && ext.ind ? `<p class="sk-path">업종: ${esc(ext.ind)}</p>` : ""}
       <section class="sk-sec" id="skChartSec">
         <div class="sk-ch-head"><h4>📈 주가 차트</h4><div class="seg small" id="skRange" role="group" aria-label="차트 기간">${RANGES.map(([k, t]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${t}</button>`).join("")}</div></div>
         <div class="chart-legend sk-lg" id="skLgPrice"></div>
@@ -412,7 +442,8 @@
       ${m ? `<section class="sk-sec" id="skRet"><h4>수익률</h4>${retHtml}<div id="skRetCmp"></div></section>` : ""}
       ${m ? `<section class="sk-sec" id="skTrend"><h4>✅ 추세 점검 <span class="sub">미너비니 추세 템플릿 · 종가 기준</span></h4><div id="skChecks"><p class="sk-load">계산 중…</p></div></section>` : ""}
       ${m ? `<section class="sk-sec" id="skStat"><h4>🛡️ 상태와 위험 관리</h4>${statHtml}${useHtml}</section>` : ""}
-      ${hxHtml}${supHtml}${indHtml}${secHtml}${prHtml}
+      ${hxHtml}${supHtml}${indHtml}${secHtml}${etfHtml}${prHtml}
+      ${ext ? `<p class="sk-note">산업 강도 탭에 없는 종목이라 RS 지수는 매기지 않았습니다. 시장보다 강한지는 위 RS선으로 확인하실 수 있습니다.</p>` : ""}
       ${!m ? `<p class="sk-note">이 종목은 산업 강도 탭의 세부 산업에 들어 있지 않아 수익률, 추세, RS 수치가 없습니다.${KR ? " 수급 표도 세부 산업에 속한 종목만 집계합니다." : ""}</p>` : ""}
       ${none ? `<p class="sk-none">상황판에는 이 종목 정보가 많지 않습니다. 아래 링크에서 더 확인하실 수 있습니다.</p>` : ""}
       <section class="sk-sec" id="skLinks"><h4>🔗 외부 사이트에서 더 보기</h4><div class="sk-links">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`).join("")}</div></section>`;
@@ -423,8 +454,9 @@
       if (window.__isMarket && window.__isMarket() !== market) return;
       bd.open(b.dataset.ind);
     }));
+    $$(".sk-etf", box).forEach((b) => b.addEventListener("click", () => { window.__stock.close(); window.__etf && window.__etf.open(b.dataset.etf); }));
     $$(".sk-peer", box).forEach((b) => b.addEventListener("click", () => { if (!b.classList.contains("me")) open(b.dataset.code, market, b.dataset.name); }));
-    return { code, key, tick, market, KR, JP, m, inds, hx, d, name, money };
+    return { code, key, tick, market, KR, JP, m, inds, hx, d, name, money, cur };
   }
 
   // ---------- 차트
@@ -454,6 +486,8 @@
     const last = () => draw(items.map((it) => it.last), null);
     last();
     ch.subscribeCrosshairMove((p) => {
+      // 날짜가 들어가 한 줄 늘었다가 줄면 차트가 밀려 마우스가 벗어났다 들어오기를 되풀이한다. 늘어난 높이를 유지한다
+      el.style.minHeight = `${Math.ceil(el.offsetHeight)}px`;
       if (!p || !p.time) { last(); return; }
       draw(items.map((it) => { const v = p.seriesData.get(it.s); return v ? v.value : null; }), p.time);
     });
@@ -522,7 +556,7 @@
       // 거래대금 = 종가 × 거래량(그 나라 통화)
       const tv = c.map((x, k) => x != null && v[k] != null ? x * v[k] : null);
       const tma = sma(tv, 20);
-      const cur = KR ? "원" : JP ? "엔" : "달러";
+      const cur = ctx.cur;
       const mf = (x) => moneyFmt(x) + " " + cur;
       const cval = baseChart($("#skVal", box), { fmt: (x) => x < 0 ? "" : moneyFmt(x), priceScale: { scaleMargins: { top: 0.1, bottom: 0 } } });
       const ts = cval.addHistogramSeries({ lastValueVisible: false, priceLineVisible: false, priceFormat: { type: "custom", formatter: moneyFmt } });
@@ -540,7 +574,7 @@
 
     // 2) 산업·시장과 비교 (기간 시작 = 100)
     const useB2 = rec.b && X.bench2;
-    const bench = useB2 ? X.bench2 : X.bench, bName = useB2 ? X.bench_name2 : X.bench_name;
+    const bench = (useB2 ? X.bench2 : X.bench) || [], bName = useB2 ? X.bench_name2 : X.bench_name;
     const it0 = inds[0], ss = it0 && SE && SE.items && SE.items[it0.id];
     let ind = null;
     if (ss) { const pos = {}; SE.dates.forEach((t, k) => { pos[t] = k; }); ind = ffill(dates.map((t) => pos[t] != null ? ss.close[pos[t]] : null)); }

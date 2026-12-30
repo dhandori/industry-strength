@@ -1,0 +1,46 @@
+{
+  "_note": "테마 ETF 탭의 구성 종목 출처(scripts/etf_holdings.py). sources 에 없는 ETF는 야후 파이낸스의 상위 10개를 쓴다. ids 는 스왑으로만 들고 있어 운용사 파일에 티커가 없는 종목의 식별자(CUSIP·SEDOL) → 야후 티커. names 는 네이버 이름이 어색하거나 없는 종목의 화면 이름.",
+  "sources": {
+    "HUMN": "roundhill", "LYTE": "roundhill", "OZEM": "roundhill", "MAGS": "roundhill", "NCLD": "roundhill", "DRAM": "roundhill", "CAPA": "defiance",
+    "QTUP": "defiance", "XLE": "ssga", "XLB": "ssga", "XLV": "ssga", "XLF": "ssga", "XLP": "ssga", "XLY": "ssga", "XLU": "ssga", "XLI": "ssga",
+    "XLK": "ssga", "XLC": "ssga", "ARKG": "ark", "VOLT": "tema", "NASA": "tema", "AIS": "vistashares"
+  },
+  "issuers": {
+    "roundhill": "Roundhill", "defiance": "Defiance", "ssga": "State Street", "ark": "ARK", "tema": "Tema", "vistashares": "VistaShares"
+  },
+  "ark_files": {
+    "ARKG": "ARK_GENOMIC_REVOLUTION_ETF_ARKG_HOLDINGS.csv"
+  },
+  "ids": {
+    "BFFJRM7": "300308.SZ", "BD761B9": "300502.SZ", "BL5P4J3": "300394.SZ", "BD5C8C9": "002281.SZ", "BL61LC2": "300570.SZ", "BPXYTJ5": "688498.SS",
+    "BTMTQT8": "688825.SS", "BSHRRF3": "688836.SS", "SPACEX SPV": "SPCX"
+  },
+  "notes": {
+    "CAPA": "CAPA는 종목을 직접 사지 않고, MLCC 기업 주가를 묶은 지수의 수익률을 스왑으로 따라갑니다. 운용사도 지수 이름만 공개해서 종목별 비중은 알 수 없습니다."
+  },
+  "names": {
+    "CN:300308.SZ": "이노라이트", "CN:300502.SZ": "이옵토링크", "CN:688825.SS": "CXMT", "CN:688836.SS": "유니트리", "CN:300394.SZ": "TFC옵티컬", "CN:002281.SZ": "액셀링크",
+    "CN:300570.SZ": "T&S커뮤니케이션즈", "CN:688498.SS": "위안제반도체", "US:QNT": "퀀티뉴엄", "US:BRK-B": "버크셔 해서웨이 B", "US:SOLS": "솔스티스 어드밴스드 머티리얼즈", "US:ET": "에너지 트랜스퍼",
+    "AU:DRO.AX": "드론실드", "CA:CCO.TO": "카메코(토론토)", "CA:VNP.TO": "5N플러스", "CH:ROP.SW": "로슈", "DE:AIXA.DE": "엑시트론", "DE:F3C.DE": "SFC에너지", "DE:OHB.DE": "OHB",
+    "DK:GUBRA.CO": "구브라", "DK:MAERSK-B.CO": "머스크 B", "DK:ZEAL.CO": "질랜드 파마", "ES:ELE.MC": "엔데사", "ES:SLR.MC": "솔라리아", "FI:NOKIA.HE": "노키아",
+    "FI:SENSO.HE": "센소퓨전", "FR:HO.PA": "탈레스", "FR:LR.PA": "르그랑", "GB:BA.L": "BAE시스템스", "GB:CWR.L": "세레스 파워", "GB:FTC.L": "필트로닉", "GB:ITM.L": "ITM파워",
+    "GB:RR.L": "롤스로이스", "IL:DORL.TA": "도랄 에너지", "IL:ENLT.TA": "인라이트 에너지", "IL:NXSN.TA": "넥스트비전", "IT:LDO.MI": "레오나르도", "NO:NEL.OL": "넬",
+    "NO:WAWI.OL": "발레니우스 빌헬름센", "SE:SAAB-B.ST": "사브 B", "SE:HEXA-B.ST": "헥사곤 B", "TW:2049.TW": "하이윈", "TW:2344.TW": "윈본드", "TW:2408.TW": "난야테크놀로지",
+    "TW:3081.TW": "랜드마크 옵토일렉트로닉스", "TW:3105.TW": "윈세미컨덕터스", "TW:3491.TW": "유니버설 마이크로웨이브"
+  },
+  "tickers": {
+    "HEXAB SS": "HEXA-B.ST"
+  },
+  "industries": {
+    "aerospace-defense": "항공우주·방산", "uranium": "우라늄", "specialty-chemicals": "특수화학", "drug-manufacturers-general": "대형 제약", "computer-hardware": "컴퓨터 하드웨어",
+    "semiconductor-equipment-materials": "반도체 장비·소재", "semiconductors": "반도체", "electrical-equipment-parts": "전기장비", "biotechnology": "바이오",
+    "marine-shipping": "해운", "utilities-regulated-electric": "전력 유틸리티", "utilities-renewable": "재생에너지 발전", "communication-equipment": "통신장비",
+    "software-infrastructure": "인프라 소프트웨어", "software-application": "응용 소프트웨어", "specialty-industrial-machinery": "산업기계", "tools-accessories": "공구·부품",
+    "advertising-agencies": "광고 기술", "insurance-diversified": "종합 보험", "electronic-components": "전자부품", "scientific-technical-instruments": "계측기기",
+    "auto-parts": "자동차 부품", "auto-manufacturers": "완성차", "solar": "태양광", "medical-devices": "의료기기"
+  },
+  "sectors": {
+    "technology": "기술", "industrials": "산업재", "healthcare": "헬스케어", "energy": "에너지", "utilities": "유틸리티", "basic-materials": "소재",
+    "financial-services": "금융", "consumer-cyclical": "경기소비재", "consumer-defensive": "필수소비재", "communication-services": "커뮤니케이션", "real-estate": "부동산"
+  }
+}
