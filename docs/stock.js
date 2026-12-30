@@ -287,6 +287,8 @@
       if (m.dist_high != null) stat.push(["52주 고점 대비", `<b>${m.dist_high.toFixed(1)}%</b>`, m.dist_high >= -5 ? "주가가 고점 근처(신고가권)에 있습니다." : m.dist_high >= -15 ? "고점에서 크게 멀지 않습니다." : "고점에서 꽤 내려와 있습니다."]);
       if (m.rs_up != null) stat.push(["시장 대비", m.rs_up ? '<span class="ok">강함</span>' : '<span class="no">약함</span>', "주가를 시장 지수로 나눈 선(RS선)이 50일 평균 위에 있으면 강함으로 표시합니다."]);
     }
+    // ADR·ATR 사용법: 차트북(GUIDE_ADR)·레이더(RISK_USE)와 같은 글. 고칠 때 셋을 같이 고친다
+    const useHtml = `<details class="nf sk-use"><summary>ADR·ATR 사용법</summary><p class="sk-note"><b>① 두 숫자의 뜻</b><br>ADR은 하루 고가와 저가의 차이를 최근 20거래일 동안 평균한 값이고, ATR은 여기에 전날 종가에서 갭으로 뜨거나 빠진 폭까지 넣어 최근 14거래일로 계산한 값입니다. 종목을 고르고 비중을 정할 때는 ADR을, 손절가를 잡을 때는 ATR을 보면 됩니다.</p><p class="sk-note"><b>② 종목을 고를 때</b><br>X에서 추세 매매를 하는 Venu는 ADR 3~7%인 종목을 가장 선호합니다. 3%가 안 되면 움직임이 둔해서 피하는 편이고, 10%를 넘으면 피하거나 비중을 줄입니다. ADR이 높으면 빨리 오를 수도 있지만 그만큼 빨리 빠질 수도 있어서, 높을수록 좋은 종목이라는 뜻은 아닙니다.</p><p class="sk-note"><b>③ 비중을 정할 때</b><br>ADR이 두 배인 종목은 비중을 절반으로 줄여야 계좌가 비슷하게 흔들립니다. 예를 들어 ADR 4%인 종목에 10%를 싣는다면 5%인 종목에는 8%, 8%인 종목에는 5%, 10%인 종목에는 4%만 싣습니다. ADR이 아주 낮은 종목은 이 계산대로 하면 비중이 너무 커지니, 한 종목에 실을 최대 비중을 미리 정해 두는 편이 낫습니다.</p><p class="sk-note"><b>④ 손절가를 잡을 때</b><br>이 화면은 ATR의 2배와 8% 가운데 좁은 쪽을 손절폭으로 잡고, 손실이 계좌의 2%를 넘지 않는 최대 비중까지 계산해 줍니다. ③에서 구한 비중이 이보다 크면 최대 비중까지만 싣습니다. 손절폭이 ADR이나 ATR보다 좁으면 평소처럼 오르내리기만 해도 손절에 걸리기 쉽습니다.</p></details>`;
     const statHtml = stat.length ? `<div class="sk-stats">${stat.map(([k, v, h]) => `<div title="${esc(h)}"><div class="k">${k}</div><div class="v">${v}</div><div class="h">${esc(h)}</div></div>`).join("")}</div>` : "";
 
     // 52주 신고가 기록
@@ -409,7 +411,7 @@
       </section>
       ${m ? `<section class="sk-sec" id="skRet"><h4>수익률</h4>${retHtml}<div id="skRetCmp"></div></section>` : ""}
       ${m ? `<section class="sk-sec" id="skTrend"><h4>✅ 추세 점검 <span class="sub">미너비니 추세 템플릿 · 종가 기준</span></h4><div id="skChecks"><p class="sk-load">계산 중…</p></div></section>` : ""}
-      ${m ? `<section class="sk-sec" id="skStat"><h4>🛡️ 상태와 위험 관리</h4>${statHtml}</section>` : ""}
+      ${m ? `<section class="sk-sec" id="skStat"><h4>🛡️ 상태와 위험 관리</h4>${statHtml}${useHtml}</section>` : ""}
       ${hxHtml}${supHtml}${indHtml}${secHtml}${prHtml}
       ${!m ? `<p class="sk-note">이 종목은 산업 강도 탭의 세부 산업에 들어 있지 않아 수익률, 추세, RS 수치가 없습니다.${KR ? " 수급 표도 세부 산업에 속한 종목만 집계합니다." : ""}</p>` : ""}
       ${none ? `<p class="sk-none">상황판에는 이 종목 정보가 많지 않습니다. 아래 링크에서 더 확인하실 수 있습니다.</p>` : ""}

@@ -282,6 +282,11 @@ def check_signals(b, url, label, w, h):
     pg.click(".card[data-y=UPCO] .kv span >> nth=1")
     if "올투 기준 손절폭은 7~10%" not in pg.inner_text("#tip"):
         problems.append(f"{label} 숫자 줄: 10일 저점 풀이가 안 뜸")
+    # 도움말에 ADR·ATR 사용법이 펼쳐져 나온다
+    pg.evaluate("openPanel('help')")
+    if "비중을 절반으로" not in pg.inner_text("#panel"):
+        problems.append(f"{label} 도움말에 ADR·ATR 사용법 없음")
+    pg.evaluate("openPanel('help')")
     pg.click("main > h2 >> nth=0")
     if "포켓 피봇" not in pg.inner_text(".card[data-y=UPCO] .lg"):
         problems.append(f"{label} 범례에 포켓 피봇 없음")
