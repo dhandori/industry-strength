@@ -273,12 +273,13 @@ main > h2 small{display:block;margin:4px 0 0;font-size:12.5px;font-weight:500;co
 .er b{font-weight:700}
 .er .pu{color:#c4161c}.er .pd{color:#1450b8}
 canvas.ixc{height:86px;margin-top:2px}
-/* 숫자 줄(종목만): 하루 변동폭, 10일 저점·50일선까지 거리, 거래대금. 누르면 풀이가 나온다 */
+/* 숫자 줄(종목만): ADR(하루 변동폭), 10일 저점·50일선까지 거리, 거래대금. 누르면 풀이가 나온다 */
 .kv{display:flex;flex-wrap:wrap;gap:2px 12px;margin:6px 0 0;font-size:12.5px;color:#4b5563;font-variant-numeric:tabular-nums}
 .kv span{white-space:nowrap;cursor:help;text-decoration:underline dotted;text-decoration-color:rgba(55,65,81,.4);text-underline-offset:3px}
 .kv b{font-weight:700;color:var(--text)}
 .kv .far b{color:#c2410c}
 .kv .hv b{color:#c4161c}
+.kv .mid b{color:#15803d}
 /* 52주 범위 막대: 왼쪽 끝이 52주 최저 종가, 오른쪽 끝이 최고 종가, 점이 지금 */
 canvas{display:block;width:100%;height:300px;margin-top:4px}
 @media (min-width:900px){ canvas{height:345px} }
@@ -926,7 +927,7 @@ const SORTS = [
   {id:"ald", g:"추세", name:"정배열 며칠째", lab:"정배열", key:it => it.m.ald, val:it => it.m.ald + "일째"},
   {id:"hid", g:"추세", name:"신고가 후 며칠", lab:"신고가", key:it => it.m.hid, val:it => it.m.hid ? it.m.hid + "일 전" : "오늘", dd:"asc"},
   // 변동·손절(2026-11-23). 10일 저점까지는 처음 누르면 가까운 순(낮은 순)
-  {id:"adr", g:"변동·손절", name:"하루 변동폭(ADR)", lab:"하루 변동", key:it => it.m.adr, val:it => it.m.adr.toFixed(1) + "%"},
+  {id:"adr", g:"변동·손절", name:"ADR(하루 변동폭)", lab:"ADR", key:it => it.m.adr, val:it => it.m.adr.toFixed(1) + "%"},
   {id:"sd", g:"변동·손절", name:"10일 저점까지", lab:"10일 저점", key:it => it.m.sd, val:it => it.m.sd.toFixed(1) + "% 아래", dd:"asc"}];
 // 거래대금 원화 환산에 쓰는 환율(달러당 그 통화). 거래대금 정렬을 처음 고를 때 매크로 탭 자료에서 마지막 값을 한 번만 받는다.
 // 홍콩달러는 달러에 묶여 있어(달러당 7.75~7.85) 7.8로 두고, 유로·스위스프랑은 매크로 탭에 환율이 없어 환산하지 않는다.
@@ -948,6 +949,10 @@ const has = (x, it) => { const v = x.key(it); return v != null && isFinite(v); }
 
 // ── 걸러 보기: 조건은 모두 만족(교집합), 국가는 하나라도(합집합). 넷째 칸은 함께 켤 수 없는 반대 조건 ──
 const lastOf = a => a[a.length - 1];
+// ADR 구간(시장상황판 종목 상세·레이더 종목 팝업과 같은 기준). 화면에 보이는 소수 첫째 자리로 나눠 숫자와 구간이 어긋나지 않게 한다
+const adrBand = v => { const a = +v.toFixed(1);
+  return a < 3 ? ["둔함", "", "3% 미만이라 움직임이 둔한 종목입니다."] : a <= 7 ? ["적당", "mid", "3~7% 구간이라 너무 둔하지도, 너무 크게 흔들리지도 않는 종목입니다."]
+    : a <= 10 ? ["큼", "", "7~10% 구간이라 하루에도 꽤 크게 오르내리는 종목입니다."] : ["아주 큼", "far", "10%를 넘어 하루에도 아주 크게 오르내리는 종목입니다. 같은 비중을 실어도 계좌가 훨씬 크게 흔들립니다."]; };
 const CONDS = [
   ["al","정배열",it => it.al],
   ["tt","미너비니 템플릿",it => it.m.tt === 8],
@@ -965,6 +970,7 @@ const CONDS = [
   ["ac","실적 가속",it => !!(it.er && it.er.ac)],
   ["ia","인더스트리 액션",it => !!it.ia],
   ["v2","거래량 2배 이상",it => it.m.vr >= 2],
+  ["adr37","ADR 3~7%",it => !!it.k && it.m.adr != null && adrBand(it.m.adr)[0] === "적당"],
   ["up","5% 급등",it => !isBp(it) && it.chg >= 5,"dn"],["dn","5% 급락",it => !isBp(it) && it.chg <= -5,"up"],
   // 마지막 거래일에 새로 생긴 신호(다섯째 칸 1): 걸러 보기 판에 '오늘 새로 생긴 신호' 묶음으로 따로 보인다
   ...SIGS.map(([k, name]) => [k, name, it => sig(it, k), {n_al:"x_al", x_al:"n_al", n_tt:"x_tt", x_tt:"n_tt"}[k], 1])];
@@ -990,6 +996,7 @@ const DEF = {
   es: "최근 분기 매출이 1년 전 같은 분기보다 몇 % 늘거나 줄었는지 보여 줍니다.",
   ia: "이 종목이 속한 업종이 시장 상황판의 산업 강도 순위(한국·미국·일본)에서 상위 25% 안에 들었습니다. 상황판은 차트북보다 많은 종목을 모아 업종별로 5일, 20일, 60일 수익률을 비교하고 순위를 매깁니다. 딱지에는 업종 이름과 순위, 상위권에 며칠째 머물고 있는지를 적고, 들어온 지 5거래일이 안 넘은 업종에는 '새로'를 붙입니다. 상황판에 없는 종목(중국·대만 전부, 미국 일부)은 판정하지 않습니다.",
   v2: "오늘 거래량이 직전 20거래일 평균의 2배 이상인 종목입니다.",
+  adr37: "최근 20거래일 동안 하루 고가가 저가보다 평균 3~7% 높았던 종목만 봅니다. 3%가 안 돼 움직임이 둔한 종목과, 7%를 넘어 하루에도 크게 오르내리는 종목은 뺐습니다. 3~7%는 X에서 추세 매매를 하는 Venu가 가장 선호한다고 밝힌 구간입니다.",
   up: "오늘 종가가 직전 거래일보다 5% 이상 오른 종목입니다.",
   dn: "오늘 종가가 직전 거래일보다 5% 이상 내린 종목입니다.",
   base: "같은 하부섹터에 속한 종목끼리 모아 둔 순서입니다.",
@@ -1032,7 +1039,7 @@ const DEF = {
   x_al: "어제까지 정배열이었는데 오늘 깨졌습니다. 대부분 종가가 20일선(EMA20) 아래로 내려온 경우입니다. 잠깐 쉬었다가 다시 오르는 일도 흔하지만, 추세가 꺾이기 시작한 것일 수도 있습니다.",
   x_tt: "어제까지 미너비니 템플릿 8조건을 모두 통과했는데 오늘 하나 이상 놓쳤습니다. 딱지를 누르면 어떤 조건이 빠졌는지 볼 수 있습니다. 어제 RS 등급은 저장해 두지 않아서, RS 조건은 어제 것도 오늘 등급으로 판정합니다.",
   // 변동·손절과 거래대금(2026-11-23)
-  adr: "최근 20거래일 동안 하루 고가가 저가보다 평균 몇 % 높았는지 보여 줍니다(ADR%). 높은 순으로 정렬하면 하루에 크게 오르내리는 종목부터, 낮은 순으로 정렬하면 변동성이 낮은 종목부터 나옵니다. 손절폭을 이 값보다 좁게 잡으면 평소 오르내리는 폭만으로도 손절에 걸리기 쉽습니다.",
+  adr: "최근 20거래일 동안 하루 고가가 저가보다 평균 몇 % 높았는지 보여 줍니다(ADR%). 높은 순으로 정렬하면 하루에 크게 오르내리는 종목부터, 낮은 순으로 정렬하면 변동성이 낮은 종목부터 나옵니다. 손절폭을 이 값보다 좁게 잡으면 평소 오르내리는 폭만으로도 손절에 걸리기 쉽습니다. 카드에는 3% 미만이면 '둔함', 3~7%면 '적당', 7~10%면 '큼', 10%를 넘으면 '아주 큼'이라고 함께 적습니다.",
   sd: "최근 10거래일 가운데 가장 낮은 가격(저가)이 오늘 종가보다 몇 % 아래에 있는지 보여 줍니다. 낮은 순으로 정렬하면 손절선을 가까이 둘 수 있어 틀렸을 때 적게 잃는 종목부터 나옵니다. 올투 기준 손절폭은 7~10%입니다.",
   tv: "오늘 종가에 거래량을 곱해 어림한 거래대금입니다. 나라마다 통화가 달라서 모두 원화로 바꿔 비교합니다. 달러·엔·위안·대만달러는 매크로 탭의 마지막 환율로, 홍콩달러는 달러당 7.8(고정 환율)로 계산합니다. 유로와 스위스프랑으로 거래되는 종목은 환율 자료가 없어 맨 뒤로 보냅니다."};
 const KORDER = ["미국","한국","중국","일본","대만","기타"];
@@ -1100,7 +1107,7 @@ const TIP = {
   vr: it => `오늘 거래량이 직전 20거래일 평균의 ${it.m.vr.toFixed(1)}배로 늘었습니다.`,
   // 새 신호·숫자 줄(2026-11-23). 숫자 뒤 조사가 받침에 따라 갈리지 않게 '입니다'나 괄호로 끝맺는다
   pp: it => "오늘 포켓 피봇이 나왔습니다.\n\n" + DEF.pp,
-  adr: it => `이 종목은 최근 20거래일 동안 하루 평균 ${it.m.adr.toFixed(1)}%씩 오르내렸습니다(고가 ÷ 저가 − 1). ` +
+  adr: it => `이 종목은 최근 20거래일 동안 하루 평균 ${it.m.adr.toFixed(1)}%씩 오르내렸습니다(고가 ÷ 저가 − 1). ${adrBand(it.m.adr)[2]}\n\n` +
     "손절폭을 이보다 좁게 잡으면 평소처럼 오르내리기만 해도 손절에 걸리기 쉽습니다.",
   sd: it => { const m = it.m, x = m.adr ? m.sd / m.adr : null;
     return `최근 10거래일 최저가(${px(it, m.lo10)})는 오늘 종가보다 ${m.sd.toFixed(1)}% 낮습니다.` +
@@ -1197,13 +1204,13 @@ function fillCard(el){
   if (it.rsh && it.bw) bd.appendChild(span("iw", "지수 약세 속 RS 신고가", DEF.rsw));
   if (it.m.vr >= 2 && EFF !== "vr") bd.appendChild(span("vh", "거래량 " + it.m.vr.toFixed(1) + "배", TIP.vr(it)));
   if (it.stale) bd.appendChild(span("st", "갱신 실패, 이전 자료", "이번 갱신 때 이 종목의 일봉을 받지 못해 직전 회차 자료를 그대로 보여 줍니다."));
-  // 숫자 줄(종목만): 하루 변동폭, 10일 저점·50일선까지 거리, 거래대금. 누르면 그 종목 값이 든 풀이가 나온다
+  // 숫자 줄(종목만): ADR(하루 변동폭), 10일 저점·50일선까지 거리, 거래대금. 누르면 그 종목 값이 든 풀이가 나온다
   if (it.k){
     const kv = document.createElement("div"), m = it.m; kv.className = "kv";
     const add = (lab, val, tip, cls) => { const s = span(cls, lab + " ", tip), b = document.createElement("b"); b.textContent = val; s.appendChild(b); kv.appendChild(s); };
     if (it.rp) add("RS 1·3·6·12개월", it.rp.map(v => v == null ? "–" : v).join("·"), TIP.rp(it));
     if (it.plr != null) add("저점 대비", pct(it.pl) + " · 상위 " + it.plr + "%", TIP.pl(it));
-    if (m.adr != null) add("하루 변동", m.adr.toFixed(1) + "%", TIP.adr(it));
+    if (m.adr != null) { const b = adrBand(m.adr); add("ADR", m.adr.toFixed(1) + "% · " + b[0], TIP.adr(it), b[1]); }
     if (m.sd != null) add("10일 저점", m.sd.toFixed(1) + "% 아래", TIP.sd(it), m.sd > 10 ? "far" : "");
     if (m.s50){ const d = (m.s50 / lastOf(it.c) - 1) * 100; add("50일선", Math.abs(d).toFixed(1) + "% " + (d <= 0 ? "아래" : "위"), TIP.d50(it)); }
     if (m.vr50 != null) add("거래량", "50일 평균 " + m.vr50.toFixed(1) + "배", TIP.v50(it), m.vr50 >= 1.4 ? "hv" : "");
@@ -1833,7 +1840,7 @@ function panel(){
       const [k, , f, , sg] = cd;
       if (sg) return;   // 새로 생긴 신호는 아래 묶음에
       // RS·거래량이 없는 탭(매크로)에서는 그 단추를 숨긴다. 인더스트리 액션은 매크로만 빼고 늘 보인다(0개여도)
-      if (!all.some(f) && !ST.c.includes(k) && (k === "rs8" || k === "rs895" || k === "r20" || k === "r50" || k === "rsh" || k === "rsw" || k === "ac" || k === "v2" || k === "tt" || k === "hi" || k === "hz")) return;
+      if (!all.some(f) && !ST.c.includes(k) && (k === "rs8" || k === "rs895" || k === "r20" || k === "r50" || k === "rsh" || k === "rsw" || k === "ac" || k === "v2" || k === "tt" || k === "hi" || k === "hz" || k === "adr37")) return;
       if (k === "ia" && CUR === "macro" && !ST.c.includes(k)) return;
       one(wc, cd);
     });
