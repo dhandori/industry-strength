@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "test-results"
 VIEWS = [("KR", v) for v in ("strength", "highs", "macro", "etf")] + \
-        [("US", v) for v in ("strength", "highs", "macro", "ai", "etf", "pairs", "positioning")] + [("JP", v) for v in ("strength", "highs", "macro")]
+        [("US", v) for v in ("strength", "highs", "macro", "ai", "etf", "pairs", "positioning")] + [("JP", v) for v in ("strength", "highs", "macro", "etf", "pairs")]
 SIZES = [("pc", 1440, 900), ("phone", 390, 844)]
 MAIN = {"strength": "#viewStrength"}
 BAD = re.compile(r"undefined|NaN|\bnull\b|Infinity|\[object Object\]")
@@ -96,11 +96,23 @@ def check(page, base, market, view, label):
             tiptext = page.evaluate("() => { const t = document.querySelector('#tip'); return t && !t.hidden ? t.textContent : ''; }")
             if "등락주선" not in tiptext:
                 problems.append(f"마켓 브레스 ADL을 눌러도 풀이가 안 뜸: {tiptext[:40]!r}")
+    # 페어(2026-12-31): 일본 화면에는 일본 페어만, 미국 화면에는 나머지만 나온다
+    if view == "pairs":
+        ids = page.evaluate("() => [...document.querySelectorAll('#pairsBody .pr-card[data-id]')].map((b) => b.dataset.id)")
+        if not ids or any(i.startswith("jp_") != (market == "JP") for i in ids):
+            problems.append(f"다른 나라 페어가 섞이거나 비었음: {ids}")
+        else:
+            page.locator(f'#pairsBody .pr-card[data-id="{ids[0]}"]').click()
+            page.wait_for_timeout(200)
+            if page.locator("#pairsBody .pr-detail svg").count() < 1:
+                problems.append(f"{ids[0]} 페어를 눌러도 큰 차트가 안 보임")
+    if view == "macro" and market == "JP" and page.locator("#mxEcon .mx-chart svg").count() != 3:
+        problems.append("일본 외국인 매매 그래프 3개가 다 보이지 않음")
     # 테마 ETF(2026-12-30): ETF를 누르면 그래프와 구성 종목이, 종목을 누르면 상세 창과 차트가 나온다.
     # LYTE 의 이노라이트는 산업 강도 탭에 없는 중국 종목이라 따로 만든 자료(etf_stocks.json·etf_charts)로 열린다.
     if view == "etf":
-        # 한국은 산업 강도 탭에 있는 삼성전자와 없는 한진칼을 연다.
-        for etf, stock in ((("069500", "005930"), ("307520", "180640")) if market == "KR" else (("DRAM", "MU"), ("LYTE", "300308.SZ"))):
+        # 한국은 산업 강도 탭에 있는 삼성전자와 없는 한진칼을, 일본은 도쿄일렉트론과 신포니아테크놀로지를 연다.
+        for etf, stock in ({"KR": (("069500", "005930"), ("307520", "180640")), "JP": (("200A", "8035.T"), ("513A", "6507.T"))}.get(market, (("DRAM", "MU"), ("LYTE", "300308.SZ")))):
             page.locator(f'.et-row[data-t="{etf}"] .et-nm').click()
             page.wait_for_timeout(200)
             if page.locator(".et-dt svg.et-big").count() != 1:

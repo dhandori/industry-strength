@@ -44,6 +44,7 @@
     if (state.view === "highs") window.__highs && window.__highs.show(state.market);
     if (state.view === "macro") window.__macro && window.__macro.rerender();
     if (state.view === "etf") window.__etf && window.__etf.show();
+    if (state.view === "pairs") window.__pairs && window.__pairs.show();
   }));
 
   // ---------- 화면 전환: 산업 강도 / 52주 신고가 (2026-10-21)
@@ -51,9 +52,9 @@
   // 시장별로 의미 있는 탭만 (2026-11-12 사용자 결정): 한국은 산업 강도·52주 신고가·매크로·테마 ETF 4개, 미국은 7개 모두(2026-12-30 테마 ETF 추가).
   // AI 시장(세계 공통)·페어(미국 ETF 위주)·포지셔닝(미국 CTA·S&P500·CFTC)은 미국에서만 보인다.
   // 한국인 채로 이 탭 주소(#KR-ai 등)로 들어오면 시장을 미국으로 바꿔 연다(옛 링크가 깨지지 않게).
-  // 일본(2026-11-16 추가)은 한국처럼 산업 강도·52주 신고가·매크로 지수 3개.
+  // 일본(2026-11-16 추가)은 산업 강도·52주 신고가·매크로 지수에 테마 ETF·페어까지 5개(2026-12-31). 페어는 일본 페어만 나온다.
   const US_ONLY = ["ai", "pairs", "positioning"];
-  const JP_VIEWS = ["strength", "highs", "macro"];
+  const JP_VIEWS = ["strength", "highs", "macro", "etf", "pairs"];
   const viewOk = (v, mk = state.market) => mk === "US" || (mk === "JP" ? JP_VIEWS.includes(v) : !US_ONLY.includes(v));
   function marketTabs() {
     $$(".view-tabs button").forEach((x) => { x.hidden = !viewOk(x.dataset.view); });

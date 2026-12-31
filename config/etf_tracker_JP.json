@@ -1,0 +1,48 @@
+{
+  "_note": "테마 ETF 탭의 일본 목록(2026-12-31 사용자 요청). t는 도쿄거래소 종목코드 4자리, name은 화면에 쓰는 이름, en은 운용사 상품군. 추가·삭제 후 main에 올리면 자동 갱신이 다시 계산한다.",
+  "groups": [
+    {
+      "id": "jp_theme",
+      "name": "지수·테마 ETF",
+      "items": [
+        {"t": "1306", "name": "TOPIX", "en": "NEXT FUNDS"},
+        {"t": "1321", "name": "닛케이225", "en": "NEXT FUNDS"},
+        {"t": "2516", "name": "도쿄 그로스250", "en": "Simplex"},
+        {"t": "1489", "name": "닛케이 고배당주50", "en": "NEXT FUNDS"},
+        {"t": "200A", "name": "닛케이 반도체주", "en": "NEXT FUNDS"},
+        {"t": "2644", "name": "일본 반도체", "en": "Global X"},
+        {"t": "2854", "name": "일본 테크 TOP20", "en": "Global X"},
+        {"t": "2638", "name": "일본 로봇·AI", "en": "Global X"},
+        {"t": "513A", "name": "일본 방산", "en": "Global X"},
+        {"t": "2640", "name": "일본 게임·애니메이션", "en": "Global X"},
+        {"t": "586A", "name": "닛케이 엔터·콘텐츠", "en": "NEXT FUNDS"},
+        {"t": "2646", "name": "일본 금속", "en": "Global X"},
+        {"t": "1615", "name": "TOPIX 은행업", "en": "NEXT FUNDS"},
+        {"t": "395A", "name": "일본 지방은행", "en": "Simplex"}
+      ]
+    },
+    {
+      "id": "jp_sector",
+      "name": "업종 ETF (TOPIX-17)",
+      "items": [
+        {"t": "1617", "name": "식품", "en": "NEXT FUNDS"},
+        {"t": "1618", "name": "에너지", "en": "NEXT FUNDS"},
+        {"t": "1619", "name": "건설·자재", "en": "NEXT FUNDS"},
+        {"t": "1620", "name": "소재·화학", "en": "NEXT FUNDS"},
+        {"t": "1621", "name": "의약품", "en": "NEXT FUNDS"},
+        {"t": "1622", "name": "자동차·운송장비", "en": "NEXT FUNDS"},
+        {"t": "1623", "name": "철강·비철", "en": "NEXT FUNDS"},
+        {"t": "1624", "name": "기계", "en": "NEXT FUNDS"},
+        {"t": "1625", "name": "전기·정밀", "en": "NEXT FUNDS"},
+        {"t": "1626", "name": "정보통신·서비스", "en": "NEXT FUNDS"},
+        {"t": "1627", "name": "전력·가스", "en": "NEXT FUNDS"},
+        {"t": "1628", "name": "운수·물류", "en": "NEXT FUNDS"},
+        {"t": "1629", "name": "상사·도매", "en": "NEXT FUNDS"},
+        {"t": "1630", "name": "소매", "en": "NEXT FUNDS"},
+        {"t": "1631", "name": "은행", "en": "NEXT FUNDS"},
+        {"t": "1632", "name": "금융(은행 제외)", "en": "NEXT FUNDS"},
+        {"t": "1633", "name": "부동산", "en": "NEXT FUNDS"}
+      ]
+    }
+  ]
+}

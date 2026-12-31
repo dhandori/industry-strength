@@ -1,12 +1,13 @@
-"""테마 ETF 탭 자료 → docs/data/etf_tracker.json(미국), etf_tracker_KR.json(한국) (2026-12-30 사용자 요청)
+"""테마 ETF 탭 자료 → docs/data/etf_tracker.json(미국), etf_tracker_KR.json(한국), etf_tracker_JP.json(일본) (2026-12-30 사용자 요청, 일본 12-31)
 
-config/etf_tracker.json 과 etf_tracker_KR.json 의 ETF마다 3년 일봉과 기간별 수익률을 만든다.
+config 의 같은 이름 파일에 적은 ETF마다 3년 일봉과 기간별 수익률을 만든다.
 - 당일 등락률은 종가끼리, 그 밖의 수익률과 그래프는 배당을 반영한 수정 종가로 계산한다(운용사·시세 사이트의 연초 대비와 같은 방식).
 - 연초 대비는 작년 마지막 거래일 종가가 기준이다. 상장한 지 얼마 안 된 ETF는 상장 첫날 종가부터 계산하고 since 에 그 기간을 적는다.
 - 장중에 돌면 아직 끝나지 않은 오늘 값은 버린다.
 - 야후가 하루를 빈칸으로 보내면 지난번에 저장한 값으로 채운다. 채우지 못하면 당일 등락률을 비운다(이틀 치를 하루로 적지 않게).
 - 받지 못한 ETF는 지난번 자료를 그대로 쓰고, 화면은 그 ETF에만 며칠 종가인지 적는다.
 - 한국 ETF도 야후 일봉을 쓴다. 네이버 일봉의 종가에는 정규장이 끝난 뒤 거래 가격이 섞인다.
+- 야후 일본 자료에는 하루이틀 1/10·1/100 로 찍힌 값과 반영되지 않은 분할이 있어 update.fix_price_glitches 로 고친다.
 - 내용이 그대로면 파일을 고치지 않는다(빈 커밋 방지).
 
 python scripts/etf_tracker.py            # 수집 + 저장
@@ -23,7 +24,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 # 시장: 파일 이름, 야후 접미사, 달력을 못 읽을 때 쓰는 시간대와 마감 확정 시각, 수정 종가 소수 자리, 같은 값으로 볼 차이
 MARKETS = {"US": {"file": "etf_tracker.json", "suffix": "", "tz": "America/New_York", "hm": (16, 20), "nd": 3, "tol": 0.0025},
-           "KR": {"file": "etf_tracker_KR.json", "suffix": ".KS", "tz": "Asia/Seoul", "hm": (15, 50), "nd": 1, "tol": 0.15}}
+           "KR": {"file": "etf_tracker_KR.json", "suffix": ".KS", "tz": "Asia/Seoul", "hm": (15, 50), "nd": 1, "tol": 0.15},
+           "JP": {"file": "etf_tracker_JP.json", "suffix": ".T", "tz": "Asia/Tokyo", "hm": (15, 50), "nd": 2, "tol": 0.015}}
 YEARS = 3
 WARMUP = 200   # 3년 그래프 첫날부터 200일선이 보이게 앞에 더 싣는 거래일 수
 
@@ -43,6 +45,14 @@ def fetch(tickers, tail=""):
         except Exception as e:  # noqa: BLE001  네트워크 일시 장애: 한 번 더
             last = e
     raise RuntimeError(f"가격 수집 실패: {last}")
+
+
+def repair_jp(close, adjc):
+    """야후 일본 종가의 잘못 찍힌 값·분할 미반영을 고치고, 수정 종가에도 같은 비율을 곱한다. 티커에 .T 가 없는 표를 받는다."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from update import fix_price_glitches
+    fixed, _ = fix_price_glitches("JP", close, pd.DataFrame(index=close.index), {t: f"{t}.T" for t in close.columns})
+    return fixed, adjc * (fixed / close)
 
 
 def last_closed(mk="US"):
@@ -167,6 +177,8 @@ def run(mk) -> bool:
     close = adjc = None
     try:
         close, adjc = fetch({x["t"] for g in cfg["groups"] for x in g["items"]}, m["suffix"])
+        if mk == "JP":
+            close, adjc = repair_jp(close, adjc)
     except RuntimeError as e:
         print(f"[etf {mk}] {e}")
     try:

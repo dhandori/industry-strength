@@ -24,11 +24,11 @@
     ai: { all: [{ h: 9, m: 20, d: [0, 1, 2, 3, 4, 5, 6] }, { h: 18, m: 20, d: [0, 1, 2, 3, 4, 5, 6] }],
       src: "data/ai_market.json", key: "updated_at", note: "매일 09:20 · 18:20" },
     // etf_tracker.py·etf_holdings.py 도 update.yml 안에서 돈다. 가격은 그 나라 장이 끝난 뒤에 바뀐다
-    etf: { KR: [{ h: 15, m: 52, d: WK }], US: [{ tz: NY, h: 16, m: 12, d: WK }],
-      src: "data/etf_tracker.json", srcKR: "data/etf_tracker_KR.json", key: "updated_at", note: "한국 평일 15:52 · 미국 뉴욕 16:12(한국 05:12, 서머타임 해제 땐 06:12)" },
+    etf: { KR: [{ h: 15, m: 52, d: WK }], US: [{ tz: NY, h: 16, m: 12, d: WK }], JP: [{ h: 15, m: 52, d: WK }],
+      src: "data/etf_tracker.json", srcKR: "data/etf_tracker_KR.json", srcJP: "data/etf_tracker_JP.json", key: "updated_at", note: "한국·일본 평일 15:52 · 미국 뉴욕 16:12(한국 05:12, 서머타임 해제 땐 06:12)" },
     // pairs.py 는 update.yml 안에서 돈다(산업 강도와 같은 시각)
-    pairs: { all: [{ h: 15, m: 52, d: WK }, { tz: NY, h: 16, m: 12, d: WK }],
-      src: "data/pairs.json", key: "updated_at", note: "산업 강도와 같이: 한국 평일 15:52 · 미국 뉴욕 16:12" },
+    pairs: { all: [{ h: 15, m: 52, d: WK }, { tz: NY, h: 16, m: 12, d: WK }], JP: [{ h: 15, m: 52, d: WK }],
+      src: "data/pairs.json", key: "updated_at", note: "산업 강도와 같이: 한국·일본 평일 15:52 · 미국 뉴욕 16:12" },
     // 06-1 예약 작업: 매주 수요일 07:14(늦으면 19:14 재시도). 지수 종가는 update.yml 이 매 거래일 넣는다(data/spx_close.json)
     positioning: { all: [{ h: 7, m: 20, d: [3] }],
       src: "data/positioning.json", key: "basis_date", note: "보고서 매주 수요일 07:20쯤(늦으면 19:20쯤 재시도) · 지수 종가는 매 거래일" },

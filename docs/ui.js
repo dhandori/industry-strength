@@ -44,9 +44,11 @@
       ], foot: "업종 분류는 산업 강도 탭과 기준이 다르며, 자세한 내용은 맨 아래 <b>기준</b>에 있습니다." },
     viewMacro: { noBands: true, noFold: true, groups: [
         { no: "", name: "경기", why: "물가, 고용, 금리로 경기가 어떤 상태인지 확인합니다.", cards: ["경기", "고통지수", "물가", "고용", "금리 (미국"] },
-        { no: "", name: "시장 지표", why: "신용, 변동성, 투자 심리 지표로 시장이 얼마나 긴장해 있는지 확인합니다.", cards: ["미국 시장 지표", "한국 시장 지표", "한국 공포탐욕", "신용", "변동성", "투자 심리"] },
+        { no: "", name: "시장 지표", why: "신용, 변동성, 투자 심리 지표로 시장이 얼마나 긴장해 있는지 확인합니다.", cards: ["미국 시장 지표", "한국 시장 지표", "일본 시장 지표", "한국 공포탐욕", "신용", "금리·환율", "주가", "변동성", "투자 심리"] },
+        { no: "", name: "외국인 매매", why: "외국인이 일본 주식을 사고 있는지 팔고 있는지 매주 확인합니다.", cards: ["외국인 매매"] },
         { no: "", name: "빚투", why: "투자자들이 빚을 내서 주식을 얼마나 샀는지 봅니다. 과열이나 급락 위험을 판단할 때 씁니다.", cards: ["빚투"] },
-      ], intro: "지금 시장이 <b>얼마나 위험한지</b> 점검합니다. 맨 위 종합 위험도를 먼저 보고, 왜 그렇게 나왔는지는 아래 경기, 시장 지표, 빚투에서 확인하시면 됩니다. 주식 비중을 얼마나 공격적으로 가져갈지 정할 때 참고합니다." },
+      ], intro: "지금 시장이 <b>얼마나 위험한지</b> 점검합니다. 맨 위 종합 위험도를 먼저 보고, 왜 그렇게 나왔는지는 아래 경기, 시장 지표, 빚투에서 확인하시면 됩니다. 주식 비중을 얼마나 공격적으로 가져갈지 정할 때 참고합니다.",
+      introJP: "지금 일본 시장이 <b>얼마나 위험한지</b> 점검합니다. 맨 위 종합 위험도를 먼저 보고, 왜 그렇게 나왔는지는 아래 금리, 환율, 주가 지표에서 확인하시면 됩니다. 외국인이 일본 주식을 사고 있는지는 맨 아래에서 볼 수 있습니다." },
     viewAi: { board: true, intro: "AI 투자 아이디어가 맞는지 <b>숫자로 확인</b>합니다. AI 회사 매출이 늘고 있는지, 어느 회사가 앞서는지, 그 돈이 설비투자로 이어지는지 차례로 봅니다.",
       groups: [
         { no: "①", name: "AI 매출", why: "AI 회사들의 매출이 계속 늘고 있는지 확인합니다. 새 보도가 나올 때만 갱신됩니다.", cards: ["전체 ARR", "실제로 번 돈"] },
@@ -86,7 +88,7 @@
       const cs = list.map((x, i) => ({ x, i })).filter((o) => o.x.g === gi);
       return cs.length ? `<div class="tg-row"><b>${g.no ? g.no + " " : ""}${esc(g.name)}</b>${cs.map((o) => `<button type="button" class="tg-card" data-i="${o.i}">${esc(o.x.t)}</button>`).join("")}</div>` : "";
     }).join("")}</div>` : "";
-    const html = `<p><b>📖 이 탭에서는</b> ${cfg.intro}${cfg.foot ? ` ${cfg.foot}` : ""}</p>${toc}`;
+    const html = `<p><b>📖 이 탭에서는</b> ${(cfg.introJP && window.__isMarket && window.__isMarket() === "JP" && cfg.introJP) || cfg.intro}${cfg.foot ? ` ${cfg.foot}` : ""}</p>${toc}`;
     if (box._h !== html) {
       box._h = html; box.innerHTML = html;
       box.querySelectorAll(".tg-card").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); go(+b.dataset.i); }));

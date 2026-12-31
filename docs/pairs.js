@@ -11,7 +11,9 @@
   const md = (s) => { const [, m, d] = s.split("-"); return `${+m}/${+d}`; };
   const sgn = (v, d = 1, u = "%") => v == null ? "–" : `${v > 0 ? "+" : ""}${v.toFixed(d)}${u}`;
   const cls = (v) => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
-  const tk = (t) => t.replace(/^\^KQ11$/, "코스닥").replace(/^\^KS11$/, "코스피");
+  const JP = () => (window.__isMarket && window.__isMarket()) === "JP";   // 일본 화면에는 일본 페어만, 미국 화면에는 나머지만(2026-12-31)
+  const shown = () => (st.data?.groups || []).map((g) => ({ ...g, pairs: g.pairs.filter((p) => (p.market === "JP") === JP()) })).filter((g) => g.pairs.length);
+  const tk = (t) => t.replace(/\.T$/, "").replace(/^\^KQ11$/, "코스닥").replace(/^\^KS11$/, "코스피");
   const fmtR = (v) => v == null ? "–" : v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(3) : v.toFixed(4);
 
   async function load(force) {
@@ -168,7 +170,7 @@
 
   // 카드를 눌러도 탭 전체를 다시 그리지 않는다(2026-11-13: 접어 둔 카드가 풀렸다 접히며 화면이 튀던 것).
   // 큰 차트는 누른 카드가 있는 줄의 끝 다음에 끼워, 카드 배치가 중간에서 갈라지지 않게 한다.
-  const findPair = (id) => st.data?.groups.flatMap((g) => g.pairs).find((x) => x.id === id);
+  const findPair = (id) => shown().flatMap((g) => g.pairs).find((x) => x.id === id);
   function placeDetail() {
     $$("#pairsBody .pr-detail").forEach((x) => x.remove());
     $$("#pairsBody .pr-card[data-id]").forEach((c) => { const on = c.dataset.id === st.open; c.classList.toggle("open", on); c.setAttribute("aria-expanded", on); });
@@ -190,12 +192,12 @@
 
   function render() {
     const d = st.data; if (!d) return;
-    const all = d.groups.flatMap((g) => g.pairs), basis = all.map((p) => p.basis_date).filter(Boolean).sort().at(-1);
-    $("#pairsMeta").textContent = `기준 ${basis || "–"} 종가 · 갱신 ${d.updated_at} · 페어 ${all.length}개${d.errors && d.errors.length ? ` · 확인 필요 ${d.errors.length}건` : ""}`;
+    const groups = shown(), all = groups.flatMap((g) => g.pairs), bad = all.filter((p) => !p.ok).length, basis = all.map((p) => p.basis_date).filter(Boolean).sort().at(-1);
+    $("#pairsMeta").textContent = `기준 ${basis || "–"} 종가 · 갱신 ${d.updated_at} · 페어 ${all.length}개${bad ? ` · 확인 필요 ${bad}건` : ""}`;
     const box = $("#pairsBody");
     // 오늘 눈여겨볼 페어: 신호가 있는 페어를 먼저, 극단(Z·RSI)이 큰 순
     const hot = all.filter((p) => (p.flags || []).length).sort((a, b) => Math.abs(b.z ?? 0) - Math.abs(a.z ?? 0));
-    const sum = `<section class="card pr-today"><div class="card-head"><h2>오늘 눈여겨볼 페어 <span class="sub">신호가 나온 페어 ${hot.length}개 · 누르면 큰 차트</span></h2></div>
+    const sum = `<section class="card pr-today"><div class="card-head"><h2>오늘 눈여겨볼 페어 <span class="sub">신호 ${hot.length}개 · 누르면 차트</span></h2></div>
       ${hot.length ? `<div class="pr-hot">${hot.map((p) => `<button class="pr-hotrow t-${verdict(p).tone}" type="button" data-id="${p.id}"><b>${esc(tk(p.a))} / ${esc(tk(p.b))}</b><span class="pr-hotv">${esc(verdict(p).head)}</span><span class="pr-hotc">${p.flags.map(chip).join("")}</span></button>`).join("")}</div>`
         : `<p class="pr-none">오늘은 추세 전환, 과매수, 과매도 신호가 나온 페어가 없습니다.</p>`}</section>`;
     box.innerHTML = sum + `<details class="card pr-help"><summary>이 탭 보는 법 <span class="sub">비율 · 추세 · RSI · Z점수 · 활용 예</span></summary>
@@ -204,10 +206,10 @@
         <div><h3>추세 (가장 먼저 볼 것)</h3><p>비율이 <b>50일선 위에, 50일선이 200일선 위에</b> 있으면 A 우위로 보고, 순서가 <b>반대</b>면 B 우위로 봅니다. 비율이 <b>200일선을 뚫거나 깨면</b> 둘의 우위가 바뀌는 첫 신호로 보는 경우가 많습니다.</p></div>
         <div><h3>RSI (단기 과매수·과매도)</h3><p>최근 14거래일 동안 비율이 얼마나 한 방향으로 쏠렸는지 봅니다. <b>70을 넘으면</b> A가 단기간에 너무 앞서 나갔고, <b>30을 밑돌면</b> 너무 급하게 밀렸다고 봅니다. 이럴 때는 되돌림이 자주 나오지만, 추세가 강하면 그 상태가 오래가기도 합니다.</p></div>
         <div><h3>Z점수 (평소 범위)</h3><p>비율이 최근 60일 평균에서 표준편차의 몇 배만큼 벗어나 있는지 계산합니다. 보통은 <b>±2 안</b>에서 움직이고 이 범위를 넘는 일은 드물어서, 그럴 때는 평균으로 돌아오는지 살펴봅니다. 페어 트레이딩에서 진입·청산 기준으로 많이 씁니다.</p></div>
-        <div><h3>활용 예</h3><p>SMH/IGV가 200일선 아래로 내려가고 RSI도 30을 밑돈다면, 반도체에서 소프트웨어로 자금이 옮겨 가고 있지만 단기로는 반도체가 너무 많이 밀렸다고 봅니다. 추세를 따라갈지 되돌림을 노릴지는 <b>추세(50·200일선)부터</b> 확인하고 정합니다.</p></div>
+        <div><h3>활용 예</h3><p>${JP() ? "반도체와 TOPIX를 비교한 200A/1306이 200일선 아래로 내려가고 RSI도 30을 밑돈다면, 반도체에서 다른 업종으로 자금이 옮겨 가고 있지만 단기로는 반도체가 너무 많이 밀렸다고 봅니다." : "SMH/IGV가 200일선 아래로 내려가고 RSI도 30을 밑돈다면, 반도체에서 소프트웨어로 자금이 옮겨 가고 있지만 단기로는 반도체가 너무 많이 밀렸다고 봅니다."} 추세를 따라갈지 되돌림을 노릴지는 <b>추세(50·200일선)부터</b> 확인하고 정합니다.</p></div>
         <div><h3>주의</h3><p class="pr-warn">이 탭은 상대강도만 보여 드리며 매매 신호는 내지 않습니다. 실제로 페어 트레이딩을 하려면 헤지 비율(각각 얼마씩 사고팔지)을 정하고, 두 가격이 벌어졌다가 다시 좁혀지는 관계인지도 확인해야 합니다. 종가끼리 나눠 그린 선이라 캔들은 없습니다.</p></div>
       </div></details>`;
-    for (const g of d.groups) {
+    for (const g of groups) {
       const sec = document.createElement("section"); sec.className = "card pr-group";
       sec.innerHTML = `<div class="card-head"><h2>${esc(g.name)} <span class="sub">${g.pairs.length}개 · 카드를 누르면 큰 차트와 해설</span></h2></div><div class="pr-grid">${g.pairs.map(card).join("")}</div>`;
       $$(".pr-card[data-id]", sec).forEach((b) => {

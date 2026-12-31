@@ -101,6 +101,13 @@ jobs:
         timeout-minutes: 5
         run: python scripts/macro_jp.py
 
+      # 외국인의 일본 주식 순매수와 일본 투자자의 해외 채권 순매수(docs/data/jp_flow.json). 재무성이 매주 목요일 발표한다.
+      - name: 일본 외국인 매매
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python scripts/jp_flow.py
+
       # 외국인·기관·개인 순매수. 새 거래일 자료가 없으면 한 종목만 확인하고 바로 끝난다.
       - name: 한국 수급 수집
         if: always()
@@ -129,7 +136,7 @@ jobs:
         timeout-minutes: 3
         run: python scripts/stock_charts.py
 
-      # 테마 ETF 탭: 미국 ETF 39개와 한국 ETF 24개의 3년 일봉과 수익률(docs/data/etf_tracker.json, etf_tracker_KR.json)
+      # 테마 ETF 탭: 미국 ETF 39개, 한국 24개, 일본 31개의 3년 일봉과 수익률(docs/data/etf_tracker*.json)
       - name: 테마 ETF 수집
         if: always()
         continue-on-error: true

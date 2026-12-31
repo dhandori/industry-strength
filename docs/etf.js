@@ -1,6 +1,6 @@
 /* 테마 ETF 탭 (2026-12-30 사용자 요청)
-   데이터: docs/data/etf_tracker.json·etf_tracker_KR.json(scripts/etf_tracker.py, 3년 일봉과 기간별 수익률), docs/data/etf_holdings.json(scripts/etf_holdings.py, 구성 종목).
-   미국과 한국에서 보이고, ETF 목록과 이름은 config/etf_tracker.json(미국)·etf_tracker_KR.json(한국). 줄을 누르면 3년 그래프와 구성 종목이 펼쳐지고, 종목을 누르면 종목 상세 창(stock.js)이 열린다. */
+   데이터: docs/data/etf_tracker.json·etf_tracker_KR.json·etf_tracker_JP.json(scripts/etf_tracker.py, 3년 일봉과 기간별 수익률), docs/data/etf_holdings.json(scripts/etf_holdings.py, 구성 종목).
+   미국·한국·일본(2026-12-31)에서 보이고, ETF 목록과 이름은 config 의 같은 이름 파일에 있다. 줄을 누르면 3년 그래프와 구성 종목이 펼쳐지고, 종목을 누르면 종목 상세 창(stock.js)이 열린다. */
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -16,15 +16,17 @@
   const MK = {
     US: { file: "etf_tracker.json", at: "미국장", cur: "달러", div: "배당", px: (v) => v.toFixed(v >= 100 ? 1 : 2) },
     KR: { file: "etf_tracker_KR.json", at: "한국장", cur: "원", div: "분배금", px: (v) => Math.round(v).toLocaleString("ko-KR") },
+    JP: { file: "etf_tracker_JP.json", at: "일본장", cur: "엔", div: "분배금", px: (v) => v >= 1000 ? Math.round(v).toLocaleString("ko-KR") : v.toFixed(1) },
   };
-  const isKR = (t) => /^\d/.test(t);   // 한국 ETF는 종목코드 6자리
-  const now = () => (window.__isMarket && window.__isMarket()) === "KR" ? "KR" : "US";
+  const mkOf = (t) => !/^\d/.test(t) ? "US" : t.length === 4 ? "JP" : "KR";   // 한국 ETF는 종목코드 6자리, 일본은 4자리
+  const byName = (t) => mkOf(t) !== "US";   // 한국·일본은 코드보다 이름을 앞에 쓴다
+  const now = () => { const m = window.__isMarket && window.__isMarket(); return MK[m] ? m : "US"; };
   const st = { mk: "US", all: {}, data: null, hold: null, sort: "d1", range: "3y", open: null, more: false };
 
   const get = (f) => fetch(`data/${f}?v=${Date.now()}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
   async function load(force) {
     const mk = st.mk = now();
-    if (st.open && isKR(st.open) !== (mk === "KR")) st.open = null;
+    if (st.open && mkOf(st.open) !== mk) st.open = null;
     if (force) st.all = {};
     if (!st.all[mk] || !st.hold || force) {
       try {
@@ -63,7 +65,7 @@
     if (!x.c) return `<tr><td><b>${esc(x.t)}</b> ${esc(x.name)}</td><td colspan="8" class="muted">가격을 아직 받지 못했습니다.</td></tr>`;
     const on = st.open === x.t, late = x.basis < st.data.basis_date ? `<small class="et-late">${md(x.basis)} 종가</small>` : "";
     return `<tr class="et-row${on ? " open" : ""}" data-t="${esc(x.t)}">
-      <td><button type="button" class="et-nm${isKR(x.t) ? " kr" : ""}" aria-expanded="${on}">${isKR(x.t) ? `<b>${esc(x.name)}</b><span class="et-cd">${esc(x.t)}</span>` : `<b>${esc(x.t)}</b><span>${esc(x.name)}</span>`}</button>${late}${x.en ? `<em class="et-en">${esc(x.en)}</em>` : ""}</td>
+      <td><button type="button" class="et-nm${byName(x.t) ? " kr" : ""}" aria-expanded="${on}">${byName(x.t) ? `<b>${esc(x.name)}</b><span class="et-cd">${esc(x.t)}</span>` : `<b>${esc(x.t)}</b><span>${esc(x.name)}</span>`}</button>${late}${x.en ? `<em class="et-en">${esc(x.en)}</em>` : ""}</td>
       <td class="et-spc">${spark(x)}</td>${COLS.map(([k]) => cell(x, k)).join("")}</tr>${on ? `<tr class="et-dt"><td colspan="9">${detail(x)}</td></tr>` : ""}`;
   }
   // 묶음 한 줄 요약: 오른 ETF 수와 가장 많이 움직인 둘
@@ -71,7 +73,7 @@
     const xs = g.items.filter((x) => x.d1 != null && x.basis === st.data.basis_date).sort((a, b) => b.d1 - a.d1);
     if (xs.length < 2) return "";
     const n = xs.length, up = xs.filter((x) => x.d1 > 0).length, dn = xs.filter((x) => x.d1 < 0).length, A = xs[0], Z = xs.at(-1);
-    const nm = (x) => `<b>${esc(x.name)}${isKR(x.t) ? "" : `(${esc(x.t)})`}</b> ETF`, v = (x) => `${Math.abs(x.d1).toFixed(2)}%`;
+    const nm = (x) => `<b>${esc(x.name)}${byName(x.t) ? "" : `(${esc(x.t)})`}</b> ETF`, v = (x) => `${Math.abs(x.d1).toFixed(2)}%`;
     const head = up === n ? `${n}개가 모두 올랐습니다.` : dn === n ? `${n}개가 모두 내렸습니다.` : `${n}개 가운데 ${up}개가 오르고 ${dn}개가 내렸습니다.`;
     const tail = up === n ? `${nm(A)}가 ${v(A)} 올라 상승률이 가장 높았고, ${nm(Z)}는 ${v(Z)} 오르는 데 그쳤습니다.`
       : dn === n ? `${nm(Z)}가 ${v(Z)} 내려 하락률이 가장 컸고, ${nm(A)}는 ${v(A)} 내리는 데 그쳤습니다.`
@@ -88,7 +90,7 @@
       <table class="et-table"><thead><tr><th>ETF</th><th class="et-spc">3년 그래프</th>${COLS.map(([k, t]) => `<th class="num c${k === st.sort ? " on" : ""}" data-c="${k}">${t}</th>`).join("")}</tr></thead>
       <tbody>${sorted(g.items).map(row).join("")}</tbody></table>
       <p class="foot-note">당일 등락률은 전날 종가와 비교했습니다. 나머지 수익률과 그래프는 ${MK[st.mk].div}을 반영한 수정 종가로 계산해서 증권사 앱에 나오는 숫자와 조금 다를 수 있습니다. 연초 대비는 작년 마지막 거래일 종가를 기준으로 합니다. ‘상장 후’라고 적힌 칸은 상장한 지 그 기간이 안 된 ETF라서 상장 첫날 종가부터 계산했고, 1년이나 3년 순으로 정렬하면 맨 아래에 둡니다.</p>
-      <p class="foot-note">줄 안의 작은 그래프는 모두 같은 3년을 그렸습니다. 최근에 상장한 ETF는 오른쪽에만 선이 있습니다.${st.mk === "US" ? " 하루에 몇백 주만 거래되는 ETF는 마지막으로 거래된 가격이 실제 가치와 벌어지기도 하니, 당일 등락률만 보고 판단하지 않는 편이 좋습니다." : ""}</p>
+      <p class="foot-note">줄 안의 작은 그래프는 모두 같은 3년을 그렸습니다. 최근에 상장한 ETF는 오른쪽에만 선이 있습니다.${st.mk === "US" ? " 하루에 몇백 주만 거래되는 ETF는 마지막으로 거래된 가격이 실제 가치와 벌어지기도 하니, 당일 등락률만 보고 판단하지 않는 편이 좋습니다." : st.mk === "JP" ? " 업종 ETF 중에는 하루 거래대금이 몇억 원밖에 안 되는 것도 많으니, 직접 매매하기보다 업종 흐름을 비교할 때 참고하는 편이 좋습니다." : ""}</p>
     </section>`).join("");
   }
 
@@ -173,7 +175,7 @@
     reload: () => { if (!$("#viewEtf").hidden) load(true); else st.all = {}; },
     // 종목 상세 창의 'ETF' 칸에서: 이 탭으로 옮겨 그 ETF를 펼친다
     open: async (t) => {
-      const mk = isKR(t) ? "KR" : "US";
+      const mk = mkOf(t);
       if (now() !== mk) $(`.seg[role=tablist] [data-market="${mk}"]`).click();
       st.open = t; st.more = false; $('.view-tabs [data-view="etf"]').click(); await load(false); $(`.et-row[data-t="${t}"]`)?.scrollIntoView({ block: "center" });
     },

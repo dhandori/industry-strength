@@ -360,6 +360,56 @@
     </section>`;
   }
 
+  // ---------- 일본 외국인 매매: 재무성 대내·대외 증권투자 (매주 목요일, scripts/jp_flow.py, 2026-12-31)
+  function jpFlow(J) {
+    const S = J.series || [], n = S.length;
+    if (n < 120) return "";
+    const amt = (x) => { const a = Math.abs(x); return a >= 10000 ? `${(a / 10000).toFixed(1)}조 엔` : `${a.toLocaleString("ko-KR")}억 엔`; };
+    const ax = (x) => x === 0 ? "0" : Math.abs(x) >= 10000 ? `${+(x / 10000).toFixed(1)}조` : `${Math.round(x / 1000) / 10}조`;
+    const tf = (x) => x === 0 ? "0" : `${amt(x)} ${x > 0 ? "순매수" : "순매도"}`;
+    const act = (x) => x >= 0 ? "순매수" : "순매도", cl = (x) => x > 0 ? "up" : x < 0 ? "down" : "";
+    const sum = (k, w, end = n) => S.slice(end - w, end).reduce((a, r) => a + r[k], 0);
+    const roll = (k, w) => S.slice(w - 1).map((r, i) => [r[0], sum(k, w, i + w)]);
+    const last = S.at(-1), e = new Date(last[0] + "T00:00:00Z"), b = new Date(e); b.setUTCDate(b.getUTCDate() - 6);
+    const wk = `${b.getUTCMonth() + 1}월 ${b.getUTCDate()}일~${e.getUTCMonth() === b.getUTCMonth() ? "" : `${e.getUTCMonth() + 1}월 `}${e.getUTCDate()}일`;
+    // 같은 방향이 이어진 주 수
+    const run = (end) => { let c = 0; while (end - c > 0 && (S[end - 1 - c][1] >= 0) === (S[end - 1][1] >= 0)) c++; return c; };
+    const r1 = run(n), r0 = run(n - r1), s4 = sum(1, 4), s52 = sum(1, 52), f4 = roll(1, 4).map((p) => p[1]).sort((x, y) => x - y);
+    const lv = s4 >= f4[Math.floor(f4.length * 0.8)] ? [5, "대량 순매수"] : s4 >= 0 ? [5, "순매수"] : s4 <= f4[Math.floor(f4.length * 0.1)] ? [1, "대량 순매도"] : [3, "순매도"];
+    const story = (r1 >= 2 ? `외국인은 일본 주식을 <b>${r1}주 연속 ${act(last[1])}</b>했습니다. ${r1}주 동안 ${act(last[1])}한 금액은 모두 ${amt(sum(1, r1))}입니다.`
+      : `외국인은 ${wk}에 일본 주식을 <b>${amt(last[1])} ${act(last[1])}</b>했습니다. ${r0 >= 2 ? `그 전에는 ${r0}주 연속 ${act(-last[1])}했습니다.` : `바로 전 주에는 ${amt(S[n - 2][1])} ${act(S[n - 2][1])}했습니다.`}`)
+      + ` 최근 1년을 모두 더하면 ${amt(s52)}을 ${act(s52)}했습니다.`;
+    const ch = (x, t) => `${t} <b class="${cl(x)}">${amt(x)} ${act(x)}</b>`;
+    const weekly = (key, def) => ({ ...spOpt(key, true, def), weekly: true, ax, tf });
+    const avg = S.map((_, i) => i < 3 ? null : sum(1, 4, i + 1) / 4);
+    const main = chart(S.map((r) => [r[0], r[1]]), { ...weekly("jp_stock", "m24"), bars: true, avg, name: "외국인", W: 1000, h: innerWidth < 640 ? 200 : 260 });
+    const y1 = roll(1, 52), b1 = roll(2, 52), bn = b1.at(-1)[1], b4 = sum(2, 4), dt = mdK(last[0]);
+    const ext = (a, f) => a.reduce((x, p) => f(p[1], x[1]) ? p : x);
+    const hi = ext(y1, (p, q) => p > q), lo = ext(y1, (p, q) => p < q);
+    return `<section class="mx-market ec-sec ec-kr" aria-label="일본 외국인 매매">
+      <div class="mx-market-h"><h2>🇯🇵 외국인 매매</h2><span class="sub">재무성 증권매매 통계 · ${wk} 주 기준 · 매주 목요일 발표</span></div>
+      <article class="card mx-card ec-mg" style="--c:${col(lv[0])}">
+        <div class="mx-head"><div><div class="mx-name">외국인 일본 주식 순매수 (주간)</div><div class="mx-dir">📉 순매도가 여러 주 이어지면 주의</div></div><span class="mx-chip" style="--c:${col(lv[0])}">최근 4주 ${lv[1]}</span></div>
+        <div class="mx-val"><b class="${cl(last[1])}">${last[1] > 0 ? "+" : last[1] < 0 ? "−" : ""}${amt(last[1])}</b><span class="ec-date">${wk}</span></div>
+        <div class="ec-chs"><span class="ec-ch">${ch(s4, "최근 4주")}</span><span class="ec-ch">${ch(sum(1, 13), "최근 13주")}</span><span class="ec-ch">${ch(s52, "최근 1년")}</span></div>
+        <p class="ec-story">${story}</p>
+        <div class="mx-chart">${pick("jp_stock", true, "m24")}<div class="mx-chart-t">매주 순매수 금액 <span>빨간 막대 = 순매수, 파란 막대 = 순매도, 검은 선 = 4주 평균</span></div>${main}</div>
+        <div class="mx-why"><b>지표 설명</b> 도쿄 증시는 거래대금의 절반 이상을 외국인이 차지해서, 외국인이 사고파는 방향에 따라 지수가 크게 움직입니다. 한 주만 봐서는 들쭉날쭉하니 4주 평균과 몇 주째 이어지는지를 함께 보는 편이 좋습니다. 재무성이 주요 금융회사의 보고를 모아 발표하는 금액이라 투자펀드가 들어 있고, 일본거래소가 발표하는 외국인 순매수와는 금액이 다릅니다.</div>
+      </article>
+      <div class="mx-grid">
+        ${miniCard({ n: "외국인 일본 주식 1년 누적 순매수", dir: "📈 늘어날수록 자금 유입", lv: s52 >= 0 ? [5, "1년간 순매수"] : [3, "1년간 순매도"], v: `${s52 > 0 ? "+" : s52 < 0 ? "−" : ""}${amt(s52)}`, date: dt,
+          chs: [`가장 많이 샀을 때 ${amt(hi[1])}(${ym(hi[0])})`, `${lo[1] < 0 ? "가장 많이 팔았을 때" : "가장 적게 샀을 때"} ${amt(lo[1])}(${ym(lo[0])})`],
+          pick: pick("jp_stock52", true, "m0"), svg: chart(y1, { ...weekly("jp_stock52", "m0"), ref: [0], dot: "var(--price)", W: 600, name: "1년 누적" }), title: "직전 52주 순매수를 더한 금액의 흐름",
+          why: "직전 52주 동안의 순매수를 모두 더한 금액입니다. 주간 숫자의 등락을 걷어 내고 외국인이 일본 주식 비중을 늘리는지 줄이는지 큰 흐름을 볼 수 있습니다." })}
+        ${miniCard({ n: "일본 투자자의 해외 채권 1년 누적 순매수", dir: "📉 순매도로 돌아서면 미국 금리와 엔화에 영향", lv: bn >= 0 ? [5, "1년간 순매수"] : [3, "1년간 순매도"], v: `${bn > 0 ? "+" : bn < 0 ? "−" : ""}${amt(bn)}`, date: dt,
+          chs: [ch(last[2], "최근 한 주"), ch(b4, "최근 4주")],
+          pick: pick("jp_bond52", true, "m0"), svg: chart(b1, { ...weekly("jp_bond52", "m0"), ref: [0], dot: "var(--price)", W: 600, name: "1년 누적" }), title: "직전 52주 순매수를 더한 금액의 흐름",
+          why: "일본의 생명보험사, 은행, 연기금 등이 해외 중장기 채권을 얼마나 사고팔았는지 보여 줍니다. 일본은 미국 국채를 가장 많이 들고 있는 나라입니다. 일본 금리가 올라 이들이 해외 채권을 팔고 자금을 일본으로 가져오면 미국 국채 금리가 오르고 엔화가 강세로 갈 수 있습니다." })}
+      </div>
+      <p class="foot-note">자료: 일본 재무성 ‘대외 및 대내 증권매매계약 등의 상황(주간, 지정 보고기관 기준)’을 가공했습니다. 투자펀드 분류가 바뀐 2014년부터 그렸습니다.</p>
+    </section>`;
+  }
+
   // ---------- 근원 CPI 해부 (2026-11-11 사용자: CPI가 나오면 근원 위주로 어디가 문제였고 지속될지 점검) — scripts/cpi_core.py
   function coreCard(c) {
     const o = c.official, LV = { hi: 1, mid: 3, lo: 5 }[c.level] || 0;
@@ -404,7 +454,12 @@
     const box = $("#mxEcon"), top = $("#mxTop");
     if (!box) return;
     if (top) top.innerHTML = "";
-    if (market === "JP") { box.innerHTML = ""; return; }   // 일본 경기·빚투 칸은 아직 없다
+    if (market === "JP") {
+      if (!st.jp) { loadJP(); box.innerHTML = ""; return; }
+      box.innerHTML = jpFlow(st.jp);
+      bindSpan(box, market);
+      return;
+    }
     if (market !== "US") {
       if (!st.kr) { loadKR(); box.innerHTML = ""; return; }
       box.innerHTML = krCredit(st.kr);
@@ -453,11 +508,18 @@
     st.krLoading = false;
     if (st.kr) render((window.__isMarket && window.__isMarket()) || "KR");
   }
+  async function loadJP() {
+    if (st.jpLoading) return;
+    st.jpLoading = true;
+    try { const r = await fetch("data/jp_flow.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) st.jp = await r.json(); } catch (e) {}
+    st.jpLoading = false;
+    if (st.jp) render((window.__isMarket && window.__isMarket()) || "KR");
+  }
   async function load() {
     if (!st.loading) st.loading = fetch("data/us_econ.json?v=" + Date.now(), { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     try { st.data = await st.loading; } catch (e) { const b = $("#mxEcon"); if (b) b.innerHTML = `<div class="mx-empty">미국 물가·고용 자료를 불러오지 못했습니다.</div>`; return; } finally { st.loading = null; }
     render((window.__isMarket && window.__isMarket()) || "KR");
   }
 
-  window.__econ = { render, reload: () => { st.data = null; st.kr = null; } };
+  window.__econ = { render, reload: () => { st.data = null; st.kr = null; st.jp = null; } };
 })();

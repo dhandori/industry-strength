@@ -2,7 +2,8 @@
 
 ETF마다 무엇을 얼마나 담고 있는지 모으고, 종목을 눌렀을 때 상세 창(docs/stock.js)이 쓸 지표와 2년 차트를 만든다.
 - 운용사가 전체 명세를 공개하고 자동으로 받을 수 있으면 그 파일을 쓴다(config/etf_holdings.json 의 sources).
-  한국 ETF는 네이버 증권이 보여 주는 전체 명세를 쓴다. 나머지는 야후 파이낸스의 상위 10개다. 봇 확인 화면을 띄우는 운용사 사이트는 돌아가지 않는다.
+  한국 ETF는 네이버 증권이 보여 주는 전체 명세를 쓴다. 나머지와 일본 ETF는 야후 파이낸스의 상위 10개다.
+  (일본거래소와 운용사 명세는 다시 게시할 수 없거나 평일 낮에만 열려 쓰지 않는다.) 봇 확인 화면을 띄우는 운용사 사이트는 돌아가지 않는다.
 - 스왑으로 든 몫은 원래 종목의 비중에 합치고, 간접 보유 비중을 i 에 따로 적는다. 국채·현금·머니마켓은 뺀다.
 - 산업 강도 탭에 있는 종목은 그 자료(<시장>.json, <시장>_stocks.json)를 그대로 쓴다. 없는 종목만 야후에서 받는다.
 - 이름·시가총액·업종은 네이버(미국·홍콩·중국·일본·한국), 없으면 야후에서 받아 data/etf_stock_meta.json 에 두고 7일마다 새로 받는다.
@@ -44,7 +45,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from stock_charts import DAYS, px as fmt_px, sig   # noqa: E402
 
 CFG = ROOT / "config" / "etf_holdings.json"
-TRACKERS = [ROOT / "config" / "etf_tracker.json", ROOT / "config" / "etf_tracker_KR.json"]
+TRACKERS = [ROOT / "config" / "etf_tracker.json", ROOT / "config" / "etf_tracker_KR.json", ROOT / "config" / "etf_tracker_JP.json"]
 KR_CODES = ROOT / "data" / "etf_kr_codes.json"   # 한국 종목 이름 → 코드
 DATA = ROOT / "docs" / "data"
 META = ROOT / "data" / "etf_stock_meta.json"
@@ -292,7 +293,7 @@ def fetch_vistashares(t, cfg):
 
 def fetch_yahoo(t, cfg):
     import yfinance as yf
-    h = yf.Ticker(t).funds_data.top_holdings
+    h = yf.Ticker(t + ".T" if re.fullmatch(r"\d[0-9A-Z]{3}", t) else t).funds_data.top_holdings   # 일본은 종목코드 4자리
     rows = [(s, s, r["Name"], float(r["Holding Percent"]) * 100, False) for s, r in h.iterrows()]
     if not rows:
         raise ValueError("빈 응답")
@@ -484,6 +485,21 @@ def fix_unit(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def fix_jp(out: dict) -> dict:
+    """야후 일본 자료의 하루이틀 1/10 로 찍힌 값과 반영되지 않은 분할을 고친다. 고·저가에도 종가와 같은 비율을 곱한다."""
+    import update as U
+    ys = [y for y in out if y.endswith(".T")]
+    if not ys:
+        return out
+    close = pd.DataFrame({y: out[y]["Close"] for y in ys})
+    fixed, _ = U.fix_price_glitches("JP", close, pd.DataFrame(index=close.index), {y: y for y in ys})
+    for y in ys:
+        k = (fixed[y] / close[y]).reindex(out[y].index)
+        for c in ("Open", "High", "Low", "Close"):
+            out[y][c] = out[y][c] * k
+    return out
+
+
 def fetch_prices(ys: list[str]) -> dict:
     """{야후 티커: 고가·저가·종가·거래량 표}"""
     import yfinance as yf
@@ -505,7 +521,7 @@ def fetch_prices(ys: list[str]) -> dict:
                         df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
                         out[y] = fix_unit(cut_today(df, y).copy())
             todo = [y for y in todo if y not in out]
-    return out
+    return fix_jp(out)
 
 
 def metric(y: str, df: pd.DataFrame, cal: pd.DatetimeIndex, bench: pd.Series | None, scale: float) -> dict:

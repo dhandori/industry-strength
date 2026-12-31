@@ -70,7 +70,16 @@ class Tracker(unittest.TestCase):
             items = [x for g in json.loads((T.ROOT / "config" / m["file"]).read_text(encoding="utf-8"))["groups"] for x in g["items"]]
             self.assertEqual(len({x["t"] for x in items}), len(items))
             for x in items:
-                self.assertRegex(x["t"], r"^\d[0-9A-Z]{5}$" if m["suffix"] else r"^[A-Z]{2,5}$")
+                self.assertRegex(x["t"], {".KS": r"^\d[0-9A-Z]{5}$", ".T": r"^\d[0-9A-Z]{3}$"}.get(m["suffix"], r"^[A-Z]{2,5}$"))
+
+    def test_japanese_misprint_is_repaired_in_both_columns(self):
+        close = pd.DataFrame({"1306": self.old * 4})
+        good = close["1306"].copy()
+        close.iloc[-30:-28, 0] /= 10   # 야후가 이틀을 1/10 로 찍은 경우
+        with patch("aux_sources.naver_foreign", return_value=None):
+            fixed, adj = T.repair_jp(close, close * 0.9)
+        self.assertLess(((fixed["1306"] / good) - 1).abs().max(), 0.001)
+        self.assertLess(((adj["1306"] / (good * 0.9)) - 1).abs().max(), 0.001)
 
     def test_missing_ticker_keeps_saved_and_same(self):
         df = frame({"OLD": self.old, "NEW": self.new})

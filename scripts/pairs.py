@@ -25,7 +25,7 @@ OUT = ROOT / "docs" / "data" / "pairs.json"
 KST = timezone(timedelta(hours=9))
 KEEP = 260                      # 화면에 보낼 거래일 수(약 1년)
 # 장 마감 + 여유. 이 시각 전에 돌면 그날 칸은 아직 종가가 아니다.
-CLOSE = {"KR": ("Asia/Seoul", 15, 50), "US": ("America/New_York", 16, 10)}
+CLOSE = {"KR": ("Asia/Seoul", 15, 50), "US": ("America/New_York", 16, 10), "JP": ("Asia/Tokyo", 15, 50)}
 LATE_CLOSE = {"KR": {"2026-11-19": (16, 50)}}   # 수능날 16:30 마감
 
 
@@ -85,6 +85,17 @@ def fill_kr_index(close):
         close = close.reindex(close.index.union(nv.index))
         close[ticker] = merged
     return close
+
+
+def fix_jp(close):
+    """야후 일본 종가의 잘못 찍힌 값(TOPIX ETF 2026-03-30 이 1/10)과 분할 미반영을 고친다."""
+    cols = [t for t in close if t.endswith(".T")]
+    if not cols:
+        return close
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from update import fix_price_glitches
+    fixed, _ = fix_price_glitches("JP", close[cols], pd.DataFrame(index=close.index), {t: t for t in cols})
+    return close.assign(**{t: fixed[t] for t in cols})
 
 
 def drop_unclosed(s, market, now_utc):
@@ -189,7 +200,7 @@ def main():
     now = datetime.now(timezone.utc)
     errors = []
     try:
-        close = fill_kr_index(fetch(tickers))
+        close = fix_jp(fill_kr_index(fetch(tickers)))
     except RuntimeError as e:
         close, errors = None, [str(e)]
     groups = []
