@@ -888,6 +888,8 @@
     s1.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
     s1.createPriceLine({ price: 50, color: css("--muted"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: "" });
     ch.timeScale().fitContent();
+    // 옆 카드 높이에 맞춰 그래프가 커지면 마지막 날이 화면 밖으로 밀려 꼬리표에 전날 값이 나온다. 크기가 바뀌면 다시 맞춘다
+    ch.timeScale().subscribeSizeChange(() => ch.timeScale().fitContent());
     let lg = el.previousElementSibling;
     if (!lg || !lg.classList.contains("chart-legend")) { lg = document.createElement("div"); lg.className = "chart-legend"; el.before(lg); }
     legend(lg, [

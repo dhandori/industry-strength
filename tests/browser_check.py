@@ -39,7 +39,10 @@ PROBE = """() => {
   const shown = [...document.querySelectorAll('main')].filter(m => !m.hidden && m.getBoundingClientRect().height > 0);
   const tiny = [...document.querySelectorAll('main *')].filter(e => e.children.length === 0 && e.textContent.trim()
     && !e.closest('svg') && e.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(e).fontSize) < 12).length;
-  return { scrollW: de.scrollWidth, vw, over, tiny, mains: shown.map(m => m.id), text: shown.map(m => m.innerText).join('\\n') };
+  // 묶음 제목이 두 칸 격자의 한 칸에 들어가 카드가 어긋나는지(2026-12-31 '시장 체력')
+  const band = [...document.querySelectorAll('main .grp-band')].filter(b => b.offsetParent && b.offsetWidth < b.parentElement.clientWidth * 0.9
+    && getComputedStyle(b.parentElement).display.includes('grid')).map(b => b.querySelector('b').textContent);
+  return { scrollW: de.scrollWidth, vw, over, tiny, band, mains: shown.map(m => m.id), text: shown.map(m => m.innerText).join('\\n') };
 }"""
 
 
@@ -68,6 +71,8 @@ def check(page, base, market, view, label):
         problems.append("받지 못한 파일: " + " | ".join(missing[:3]))
     if got["scrollW"] > got["vw"] + 2:
         problems.append(f"가로 넘침 {got['scrollW']}>{got['vw']}: " + " | ".join(got["over"]))
+    if got["band"]:
+        problems.append("묶음 제목이 한 줄을 다 쓰지 못해 카드가 어긋남: " + ", ".join(got["band"]))
     if len(got["mains"]) != 1:
         problems.append(f"보이는 화면이 {len(got['mains'])}개: {got['mains']}")
     if len(got["text"]) < 300:

@@ -239,7 +239,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 14p
 
 /* groups */
 .groups { display: grid; gap: 10px; }
-.grp { display: grid; grid-template-columns: 86px 1fr 92px; gap: 10px; align-items: center; font-size: 13px; }
+.grp { display: grid; grid-template-columns: 108px 1fr 92px; gap: 10px; align-items: center; font-size: 13px; }
 .grp .gn { font-weight: 650; }
 .grp .gb { height: 10px; background: var(--surface-2); border-radius: 5px; position: relative; overflow: hidden; }
 .grp .gb b { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 5px; }
@@ -916,6 +916,13 @@ section.card.cf-shut > .card-head .filters, section.card.cf-shut > .card-head .s
 @media (max-width: 640px) { .sec-nav.grouped { gap: 5px; } .sec-nav.grouped button[data-g] { font-size: 12.5px; padding: 5px 10px; } }
 .grp-band { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 14px 0 -4px; padding: 0 2px 6px; border-bottom: 2px solid var(--ink); scroll-margin-top: calc(var(--hdr-h, 120px) + 10px); }
 .grp-band:first-child { margin-top: 0; }
+/* 두 칸 격자 안에서는 묶음 제목이 한 줄을 다 쓴다. 안 그러면 한 칸을 차지해 카드가 서로 어긋난다(2026-12-31 '시장 체력') */
+.two-col > .grp-band { grid-column: 1 / -1; margin-top: 14px; }
+.two-col > .cf-shut { align-self: start; }
+@media (min-width: 821px) {
+  .two-col > .card:not(.cf-shut) { display: flex; flex-direction: column; }
+  .two-col > .card .chart.sm:not(.as-table) { flex: 1 1 190px; min-height: 190px; }
+}
 .grp-band b { font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
 .grp-band span { font-size: 13px; color: var(--muted); }
 .tab-guide { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 9px 14px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
