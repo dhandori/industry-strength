@@ -26,6 +26,7 @@
   const get = (f) => fetch(`data/${f}?v=${Date.now()}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
   async function load(force) {
     const mk = st.mk = now();
+    $("#krBuy").hidden = mk !== "US";   // 한국 투자자의 미국 주식 순매수 칸은 미국에서만
     if (st.open && mkOf(st.open) !== mk) st.open = null;
     if (force) st.all = {};
     if (!st.all[mk] || !st.hold || force) {

@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="macro.css?v=37130fbe0b">
 <link rel="stylesheet" href="ai.css?v=63d63d76c6">
 <link rel="stylesheet" href="pairs.css?v=20aaadff0e">
-<link rel="stylesheet" href="etf.css?v=7457314484">
-<link rel="stylesheet" href="positioning.css?v=edd5966149">
+<link rel="stylesheet" href="etf.css?v=540a9cb872">
+<link rel="stylesheet" href="positioning.css?v=eeca02e414">
 <link rel="stylesheet" href="supply.css?v=2ff10a6c5d">
 <link rel="stylesheet" href="grouppop.css?v=eb2691dad8">
 <link rel="stylesheet" href="monthly.css?v=7ed6889616">
@@ -440,6 +440,33 @@
 
 <main id="viewEtf" hidden>
   <p class="pr-meta" id="etfMeta">불러오는 중…</p>
+  <!-- 한국 투자자 순매수(2026-12-31 사용자 결정): 바깥 사이트 링크만 둔다. 세이브로는 해외 IP를 막아 깃허브에서 못 받고, 불마켓사이트 숫자는 허락 없이 옮겨 실을 수 없다. 미국을 골랐을 때만 보인다(etf.js).
+       표의 숫자는 머니투데이 '서학픽'의 월말 무렵 한 주 순매수 상위 10개(2024-01~2026-11, 35주)를 기사 난 날 종가에 샀다고 보고 SPY와 비교해 한 번 계산한 고정값이다(야후 수정종가, 중앙값). -->
+  <section class="card kb" id="krBuy" hidden>
+    <h2>한국 투자자가 많이 산 미국 주식</h2>
+    <p>한국 투자자가 많이 사고판 미국 주식과 ETF를 하루치와 최근 5거래일 합계로 볼 수 있습니다. 불마켓사이트가 예탁결제원 세이브로 자료를 매일 아침 정리해 올립니다.</p>
+    <a class="kb-go" href="https://www.bullmarketsite.com/seohak-net-buying/" target="_blank" rel="noopener" aria-label="순매수 순위 보기, 새 창에서 열림">순매수 순위 보기 <span aria-hidden="true">↗</span></a>
+    <details class="kb-more"><summary>이 순위의 의미와 사용법</summary>
+      <div class="kb-g"><div><h3>이 순위의 의미</h3>
+        <p>한국 투자자가 최근 며칠 동안 어떤 미국 주식을 집중적으로 샀는지 보여 줍니다. 앞으로 오를 종목을 골라 주는 순위는 아닙니다.</p>
+        <p>빅테크가 아닌 개별주는 이미 크게 오른 뒤에 추격 매수하는 경우가 많았고, 여섯 달쯤 지나면 S&amp;P500보다 덜 오른 종목이 더 많았습니다. 반대로 상승 레버리지 ETF는 주가가 떨어진 주에 저가 매수하는 경우가 많았습니다.</p>
+      </div><div><h3>이렇게 씁니다</h3>
+        <ol>
+          <li>빅테크, 그 밖의 개별주, 레버리지 ETF, 인버스 ETF로 나눠서 봅니다. 종류에 따라 그 뒤 주가가 많이 달랐습니다.</li>
+          <li>처음 보는 개별주가 상위에 올라오면 차트부터 확인합니다. 석 달 사이에 이미 급등했다면 추격 매수는 피하고, 들고 있는 종목이라면 손절가부터 정해 둡니다.</li>
+          <li>하루치 순위는 실적 발표나 뉴스 하나로도 크게 바뀝니다. 최근 5거래일 합계에도 올라 있는지 같이 봅니다.</li>
+          <li>날짜는 결제일 기준이어서 실제로 사고판 날보다 이틀쯤 늦습니다.</li>
+          <li>순위에 올랐다는 이유만으로 사거나 팔지는 않습니다.</li>
+        </ol></div></div>
+    </details>
+    <details class="kb-more"><summary>많이 산 뒤 주가는 어떻게 됐나</summary>
+      <p>2024년 1월부터 2026년 11월까지 매달 월말 무렵 한 주의 순매수 상위 10개를 모아, 순위 기사가 나온 날 종가에 샀다고 보고 S&amp;P500 ETF와 비교했습니다. 숫자는 S&amp;P500보다 얼마나 더 올랐는지를 %포인트로 적은 중앙값입니다.</p>
+      <table><thead><tr><th>종류</th><th>사기 전<br>60거래일</th><th>산 뒤<br>120거래일</th><th>S&amp;P500을<br>이긴 비율</th></tr></thead><tbody><tr><td>빅테크 7개</td><td>+0.7</td><td>+2.0</td><td>57%</td></tr><tr><td>그 밖의 개별주</td><td>+25.4</td><td>-8.5</td><td>39%</td></tr><tr><td>상승 레버리지 ETF</td><td>+7.7</td><td>+13.4</td><td>58%</td></tr><tr><td>인버스 ETF(11건)</td><td>-21.7</td><td>-50.3</td><td>9%</td></tr></tbody></table>
+      <p>빅테크가 아닌 개별주는 열에 여섯 가까이가 60거래일 안에 고점보다 30% 넘게 떨어졌습니다. 몇 배씩 오른 종목도 있어서 평균만 보면 성적이 좋아 보입니다.</p>
+      <p>상승 레버리지 ETF의 성적이 좋았던 데는 이 기간이 대체로 상승장이었던 덕이 큽니다. 한국 투자자가 사지 않은 급등주와는 비교하지 않았기 때문에, 한국 투자자가 많이 사서 주가가 떨어졌다고 볼 수는 없습니다.</p>
+      <p class="kb-src">순위는 <a href="https://www.mt.co.kr/world/2025/11/03/2025110312511137016" target="_blank" rel="noopener">머니투데이 서학픽</a> 기사, 주가는 야후 파이낸스에서 가져왔습니다. 2026년 12월 31일에 한 번 계산한 결과이고 자동으로 갱신하지 않습니다.</p>
+    </details>
+  </section>
   <div id="etfBody"></div>
 </main>
 
@@ -542,9 +569,9 @@
 <script src="infra.js?v=4e03c919e8"></script>
 <script src="chips.js?v=2698da89b4"></script>
 <script src="monkey.js?v=19b3f6efe8"></script>
-<script src="etf.js?v=d5317bfa01"></script>
+<script src="etf.js?v=21d7ac1d40"></script>
 <script src="pairs.js?v=519483b682"></script>
-<script src="positioning.js?v=fb378c4884"></script>
+<script src="positioning.js?v=f2ea696609"></script>
 <script src="tabtimes.js?v=aeaaee10a7"></script>
 <script src="ui.js?v=c0ada26b57"></script>
 </body>

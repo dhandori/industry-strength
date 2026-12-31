@@ -108,11 +108,18 @@ def check(page, base, market, view, label):
                 problems.append(f"{ids[0]} 페어를 눌러도 큰 차트가 안 보임")
     if view == "macro" and market == "JP" and page.locator("#mxEcon .mx-chart svg").count() != 3:
         problems.append("일본 외국인 매매 그래프 3개가 다 보이지 않음")
-    if view == "positioning" and page.locator('#po-sec-kr a[target="_blank"][href^="https://www.bullmarketsite.com/"]').count() != 1:
-        problems.append("한국 투자자 순매수 순위 링크가 없음")
     # 테마 ETF(2026-12-30): ETF를 누르면 그래프와 구성 종목이, 종목을 누르면 상세 창과 차트가 나온다.
     # LYTE 의 이노라이트는 산업 강도 탭에 없는 중국 종목이라 따로 만든 자료(etf_stocks.json·etf_charts)로 열린다.
     if view == "etf":
+        # 한국 투자자 순매수 칸은 미국에서만 보이고, 펼쳐도 카드 밖으로 넘치지 않는다
+        kb = page.locator('#krBuy a.kb-go[href^="https://www.bullmarketsite.com/"]')
+        if kb.is_visible() != (market == "US"):
+            problems.append("한국 투자자 순매수 칸이 미국에서만 보여야 함")
+        if market == "US":
+            page.locator("#krBuy summary").nth(1).click()
+            if page.evaluate("() => { const c = document.querySelector('#krBuy'); return c.scrollWidth > c.clientWidth || !c.querySelector('table').offsetHeight; }"):
+                problems.append("한국 투자자 순매수 표가 안 펼쳐지거나 넘침")
+            page.locator("#krBuy summary").nth(1).click()
         # 작은 그래프: 시작과 끝 시점이 적혀 있고, 1년을 누르면 모두 1년으로 바뀐다. 시점 글자끼리 겹치면 안 된다
         LAB = """() => [...document.querySelectorAll('#etfBody .et-sp')].map((s) => { const b = [...s.querySelectorAll('text')].map((x) => x.getBoundingClientRect()).sort((p, q) => p.left - q.left), r = s.getBoundingClientRect();
             return { n: s.querySelectorAll('text').length, a: s.getAttribute('aria-label'), bad: b.some((x, i) => i && x.left < b[i - 1].right) || b[0]?.left < r.left - 1 || b.at(-1)?.right > r.right + 1 }; })"""
