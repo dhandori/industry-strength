@@ -108,6 +108,8 @@ def check(page, base, market, view, label):
                 problems.append(f"{ids[0]} 페어를 눌러도 큰 차트가 안 보임")
     if view == "macro" and market == "JP" and page.locator("#mxEcon .mx-chart svg").count() != 3:
         problems.append("일본 외국인 매매 그래프 3개가 다 보이지 않음")
+    if view == "positioning" and page.locator('#po-sec-kr a[target="_blank"][href^="https://www.bullmarketsite.com/"]').count() != 1:
+        problems.append("한국 투자자 순매수 순위 링크가 없음")
     # 테마 ETF(2026-12-30): ETF를 누르면 그래프와 구성 종목이, 종목을 누르면 상세 창과 차트가 나온다.
     # LYTE 의 이노라이트는 산업 강도 탭에 없는 중국 종목이라 따로 만든 자료(etf_stocks.json·etf_charts)로 열린다.
     if view == "etf":

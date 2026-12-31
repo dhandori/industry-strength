@@ -438,6 +438,12 @@
       `${lead ? `<p class="po-lead">${esc(lead)}</p>` : ""}<div class="po-story">${S.map((r, i) => more(esc(r.title), paras(r.text), i === 0)).join("")}</div>${terms("story")}`);
   }
 
+  // ---------- 한국 투자자의 미국 주식 순매수: 바깥 사이트 링크만(2026-12-31 사용자 결정) ----------
+  // 원자료인 세이브로는 해외 IP를 막아 깃허브에서 못 받고, 불마켓사이트 숫자는 허락 없이 옮겨 실을 수 없어 링크로 둔다.
+  const krBuy = () => sec("po-sec-kr", "한국 투자자가 많이 산 미국 주식", "",
+    `<p class="po-link-p">한국 투자자가 많이 사고판 미국 주식을 하루치와 최근 5거래일 합계로 볼 수 있습니다. 불마켓사이트가 예탁결제원 세이브로 자료를 매일 아침 정리해 올립니다.</p>
+    <a class="po-link" href="https://www.bullmarketsite.com/seohak-net-buying/" target="_blank" rel="noopener" aria-label="순매수 순위 보기, 새 창에서 열림">순매수 순위 보기 <span aria-hidden="true">↗</span></a>`, "po-card");
+
   // ---------- 10. 일정 · 주의 · 참고 ----------
   function calendar() {
     const C = ds("calendar");
@@ -477,6 +483,7 @@
     el.innerHTML = `<div id="po">
       ${hero()}
       <div class="po-g2">${verdict()}${ladder()}</div>
+      ${krBuy()}
       ${notes()}
       ${parts()}
       <div class="po-g2">${flows()}${weekly()}</div>
