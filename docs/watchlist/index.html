@@ -22,7 +22,12 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--card);bord
 .ttl small.old{color:var(--dn);font-weight:600}
 .ic{display:flex;gap:2px}
 .ic button,#vbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:52px;padding:5px 0 4px;border:0;border-radius:10px;background:none;color:#4b5563;font-size:11.5px;white-space:nowrap}
-@media (max-width:360px){ .ic button,#vbtn{width:46px;font-size:11px} }
+/* 조건 초기화(검색 왼쪽): 풀 조건이 없으면 흐리게. 좁은 화면에서는 '초기화'로 줄이고 단추 폭도 줄여 제목과 겹치지 않게 한다 */
+#xbtn{width:66px}
+#xbtn:disabled{opacity:.38;cursor:default}
+@media (max-width:480px){ .ic{gap:0} .ic button,#vbtn,#xbtn{width:46px;font-size:11px} #xbtn em{display:none} }
+#xbtn em{font-style:normal}
+@media (max-width:380px){ .ic button,#vbtn,#xbtn{width:auto;min-width:36px;padding-left:3px;padding-right:3px} }
 .ic button svg,#vbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ic button.on{color:var(--up)}
 .ic button.open{background:var(--soft)}
@@ -357,7 +362,8 @@ canvas.rl.tv{height:398px}
   <div id="hide">
     <div class="top">
       <div class="ttl"><b>와모 차트북</b><small id="upd"></small><button id="rfb" aria-label="새로 받기" title="최신 화면과 자료를 다시 받습니다. 보던 탭과 설정은 그대로입니다."><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button><small id="cnt"></small></div>
-      <div class="ic"><button id="qbtn" aria-label="종목 검색" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>검색</span></button>
+      <div class="ic"><button id="xbtn" aria-label="조건 초기화" title="걸러보기·정렬·기간·고른 섹터를 모두 처음 상태로 되돌리고 맨 위부터 봅니다." disabled><svg viewBox="0 0 24 24"><path d="M13 5H4l6 7v6l4 2v-6"/><path d="M15.5 4.5l5 5M20.5 4.5l-5 5"/></svg><span><em>조건 </em>초기화</span></button>
+      <button id="qbtn" aria-label="종목 검색" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>검색</span></button>
       <button id="fbtn" aria-label="걸러 보기"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>걸러보기</span><i></i></button>
       <button id="sbtn" aria-label="정렬"><svg viewBox="0 0 24 24"><path d="M8 4v16M8 20l-3-3M8 20l3-3M16 20V4M16 4l-3 3M16 4l3 3"/></svg><span>정렬</span><i></i></button>
       <button id="vbtn" aria-label="보기 설정"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>보기</span></button></div>
@@ -1696,6 +1702,7 @@ function tools(data, shown, total){
   $("sbtn").classList.toggle("on", sorted); $("sbtn").querySelector("i").classList.toggle("dot", sorted);
   $("sbtn").title = sorted ? "정렬 · " + (EFF === "base" ? "탭 전체 한 줄" : SORT[EFF].lab + (ST.d === "asc" ? " ↑" : " ↓")) : "정렬";
   const add = (box, cls, txt, fn, tip) => { const b = document.createElement("button"); b.className = cls; b.textContent = txt; if (tip) b.title = tip; b.onclick = () => { fn(); apply(); }; box.appendChild(b); return b; };
+  $("xbtn").disabled = !(ST.c.length || ST.k.length || ST.s !== "base" || ST.g === "all" || period() !== autoPeriod() || ONE != null);
   LAST = [shown, total];
   $("cnt").textContent = total + "종목";
   perSeg();
@@ -1708,7 +1715,7 @@ function tools(data, shown, total){
   ch.hidden = !ch.children.length;
   if (!ch.hidden){
     const em = document.createElement("em"); em.innerHTML = n ? `<b>${shown}</b> / ${total}종목` : `${shown}종목`; ch.appendChild(em);
-    const cb = add(ch, "clr", "조건 초기화", () => { reset(); ST.p = ""; ONE = null; ONEG = null; }, "걸러보기·정렬·기간·고른 섹터를 모두 처음 상태로 되돌리고 맨 위부터 봅니다.");
+    const cb = add(ch, "clr", "조건 초기화", resetAll, $("xbtn").title);
     cb.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>');
   }
 }
@@ -1724,6 +1731,8 @@ function apply(){ save(); render(false); }
 function redraw(){ document.querySelectorAll("canvas").forEach(cv => { if (cv.width && cv.clientWidth && ITEMS[cv.dataset.i]) draw(cv, ITEMS[cv.dataset.i]); }); }
 // 모두 지우기: 조건·국가·정렬·묶음을 처음 상태로(보기 방식 차트/목록은 그대로)
 function reset(){ ST.c = []; ST.k = []; ST.s = "base"; ST.d = "desc"; ST.g = "sec"; }
+// 조건 초기화 단추(맨 위 검색 왼쪽, 걸린 조건 줄 끝): 기간과 고른 섹터까지 함께 푼다
+function resetAll(){ reset(); ST.p = ""; ONE = null; ONEG = null; }
 
 // ── 펼침 판 ──
 let PANEL = null;
@@ -2038,6 +2047,7 @@ function goStock(y){
   jumpTo(el);
   el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
 }
+$("xbtn").onclick = () => { resetAll(); apply(); };
 $("qbtn").onclick = sopen;
 $("sx").onclick = sclose;
 $("sq").addEventListener("input", sdraw);

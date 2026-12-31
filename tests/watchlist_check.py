@@ -728,6 +728,34 @@ def main():
                                   "Micron", "삼성전자", "Sony"])
                 if pg.locator("#chips .clr").count() or pg.locator("#chips .chip").count():
                     problems.append(f"{label} 모두 지우기 뒤에도 칩이 남음")
+                # 검색 왼쪽 '조건 초기화'(2026-12-30): 풀 조건이 없으면 흐리고, 정렬·고른 섹터·기간이 있으면 켜져 한 번에 푼다
+                pg.evaluate("setHidden(false)")
+                gap = pg.evaluate("""() => { const r = id => document.querySelector(id).getBoundingClientRect();
+                    return [r('#rfb').right - r('#xbtn').left, r('.ttl b').right - r('#xbtn').left, r('#xbtn').right - r('#qbtn').left, r('#vbtn').right - innerWidth]; }""")
+                rng = pg.evaluate("""() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.ttl b'));
+                    return g.getBoundingClientRect().right - document.querySelector('#xbtn').getBoundingClientRect().left; }""")
+                if gap[0] > 0 or rng > 0 or gap[2] > 1 or gap[3] > 0:
+                    problems.append(f"{label} 조건 초기화 단추가 제목이나 옆 단추와 겹침 {gap} {rng}")
+                if label == "phone":  # 360px 휴대폰에서도 '새로 받기'가 아랫줄로 밀리지 않는다
+                    hs = []
+                    for vw in (360, w):
+                        pg.set_viewport_size({"width": vw, "height": h})
+                        hs.append(pg.evaluate("document.querySelector('.top').offsetHeight"))
+                    if hs[0] != hs[1]:
+                        problems.append(f"360px 화면에서 제목 줄이 더 높아짐 {hs}")
+                if not pg.is_disabled("#xbtn"):
+                    problems.append(f"{label} 풀 조건이 없는데 조건 초기화가 켜져 있음")
+                for how, act in (("정렬", "ST.s = 'rs'; apply()"), ("걸러 보기", "ST.c = ['rs8']; apply()"),
+                                 ("섹터", "focusSec(TAB.sections[0].name)"), ("기간", "ST.p = PERIODS.find(x => x[0] !== autoPeriod())[0]; apply()")):
+                    pg.evaluate(act)
+                    if pg.is_disabled("#xbtn"):
+                        problems.append(f"{label} {how}을(를) 걸어도 조건 초기화가 꺼져 있음")
+                        continue
+                    pg.click("#xbtn")
+                    look(f"조건 초기화(위 단추, {how})", ["Taiwan Semiconductor", "NVIDIA", "Intel", "SK하이닉스", "Taiwan Semiconductor",
+                                                  "Micron", "삼성전자", "Sony"])
+                    if not pg.is_disabled("#xbtn") or pg.locator("#chips .chip").count() or pg.evaluate("ONE != null"):
+                        problems.append(f"{label} 위쪽 조건 초기화로 {how}이(가) 안 풀림")
                 # 추세 정렬: 미너비니 점수 높은 순(노란 딱지 'n/8'), 변동성 수축은 처음 누르면 낮은 순
                 pg.evaluate("setHidden(false)")
                 pg.click("#sbtn")
