@@ -13,6 +13,8 @@
    - 52주 신고가 기록: data/highs.json
    - 수급(한국): data/KR_supply.json(요약·외국인 보유 변화 순위) + KR_stocks.json 의 flows(일별 누적 순매수·외국인 보유율)
    - 속한 세부 산업·같은 바구니 종목, 섹터 워치 ETF(data/{시장}_sectorflow.json), 페어(data/pairs.json)
+   - 무엇으로 돈을 버는 회사인지: 레이더 저장소(wamo-choochoo-dashboard) taxonomy/company_biz/{시장}.json (2026-12-31).
+     글은 그 저장소에서만 고친다. 두 화면이 같은 파일을 읽고, 글이 없는 종목은 칸을 띄우지 않는다
    다른 탭 코드는 건드리지 않는다. 산업 상세 서랍은 window.__isBoard().open 으로 연다. */
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -58,6 +60,21 @@
     const b = window.__isBoard && window.__isBoard();
     if (b && b.data[market]) return b.data[market];
     try { return await getJSON(`${market}.json`); } catch (e) { return null; }
+  }
+  // 회사 설명: 레이더 저장소의 파일을 읽는다(같은 dhandori.github.io 주소). 종목코드는 꼬리표(.T .KS)를 떼고 찾는다
+  const BIZ_HOME = ["KR", "US", "JP", "TW"], bizCache = {};
+  function bizAll(market) {
+    const f = BIZ_HOME.includes(market) ? market : "ETC";
+    return bizCache[f] || (bizCache[f] = fetch(`/wamo-choochoo-dashboard/taxonomy/company_biz/${f}.json`, { cache: "no-cache" })
+      .then((r) => { if (!r.ok) throw Error("HTTP"); return r.json(); }).catch(() => { delete bizCache[f]; return null; }));
+  }
+  function bizOf(B, market, code) {
+    if (!B) return "";
+    let c = String(code).toUpperCase();
+    if (market === "US") c = c.replace("-", ".");
+    else if (["KR", "JP", "TW", "HK", "CN"].includes(market)) c = c.replace(/\.(KS|KQ|T|TW|TWO|HK|SS|SZ|SH)$/, "");
+    if (market === "HK") c = c.padStart(4, "0");
+    return B[BIZ_HOME.includes(market) ? c : `${market}:${c}`] || "";
   }
   async function series(market) {
     if (!HOME.includes(market)) return null;
@@ -195,17 +212,18 @@
     $(".sk-panel", box).scrollTop = 0;
     const token = (open._t = (open._t || 0) + 1);
     const KR = market === "KR";
-    const [d, H, S, F, P] = await Promise.all([
+    const [d, H, S, F, P, B] = await Promise.all([
       board(market),
       highsAll(),
       KR ? getJSON("KR_supply.json").catch(() => null) : Promise.resolve(null),
       HOME.includes(market) ? getJSON(`${market}_sectorflow.json`).catch(() => null) : Promise.resolve(null),
       getJSON("pairs.json").catch(() => null),
+      bizAll(market),
     ]);
     const [ES, EH] = await Promise.all([findInBoard(d, code).m ? null : getJSON("etf_stocks.json").catch(() => null), getJSON("etf_holdings.json").catch(() => null)]);
     if (token !== open._t) return;
     const ext = ES && ES.s ? ES.s[`${market}:${String(code).toUpperCase()}`] || null : null;
-    const ctx = render(code, market, nameHint, d, H, S, F, P, ext, etfHits(EH, code, market));
+    const ctx = render(code, market, nameHint, d, H, S, F, P, ext, etfHits(EH, code, market), bizOf(B, market, code));
     // 차트 자료(종목 2년치)는 크므로 글자 부분을 먼저 보여 주고 받는다
     const [X, SE] = await Promise.all([getJSON(ext ? `etf_charts/${market}.json` : `${market}_stocks.json`).catch(() => null), series(market)]);
     if (token !== open._t || box.hidden) return;
@@ -219,7 +237,7 @@
     drawCharts(ctx, X, SE);
   }
 
-  function render(code, market, nameHint, d, H, S, F, P, ext, etfs) {
+  function render(code, market, nameHint, d, H, S, F, P, ext, etfs, biz) {
     const { m: bm, inds } = findInBoard(d, code), m = bm || ext;
     const hx = highsOf(H, market, code);
     const sup = S && S.stocks ? S.stocks[String(code)] || null : null;
@@ -411,7 +429,7 @@
       ["SEC 공시", L.sec(tick)],
     ].filter(([, u]) => u);
 
-    const nav = [["skChartSec", "차트"], m && ["skRet", "수익률"], m && ["skTrend", "추세 점검"], m && ["skStat", "위험 관리"], hx && ["skHigh", "신고가"],
+    const nav = [biz && ["skBiz", "회사"], ["skChartSec", "차트"], m && ["skRet", "수익률"], m && ["skTrend", "추세 점검"], m && ["skStat", "위험 관리"], hx && ["skHigh", "신고가"],
       supHtml && ["skSup", "수급"], inds.length && ["skInd", "산업"], secs.length && ["skSec", "섹터"], etfs.length && ["skEtf", "ETF"], prs.length && ["skPair", "페어"], ["skLinks", "링크"]].filter(Boolean);
     $("#skNav", box).innerHTML = nav.map(([id, t]) => `<button type="button" data-go="${id}">${t}</button>`).join("");
 
@@ -419,8 +437,9 @@
     $("#skBody", box).innerHTML = `
       ${badges.length ? `<div class="sk-bds">${badges.join("")}</div>` : ""}
       ${lines.length ? `<div class="sk-sum">${lines.map((l) => `<p>${l}</p>`).join("")}</div>` : ""}
+      ${biz ? `<section class="sk-biz" id="skBiz"><h4>🏢 무엇으로 돈을 버는 회사인가</h4>${biz.split("\n").map((t) => `<p>${esc(t)}</p>`).join("")}</section>` : ""}
       ${bm && window.__rsbox ? window.__rsbox.html({ d, kind: "stock", b2: !!m.rs_b2, score: m.rs_rating, up: m.rs_up, who: "이 종목" }) : ""}
-      ${m && m.path ? `<p class="sk-path">하는 일: ${esc(m.path)}</p>` : ext && ext.ind ? `<p class="sk-path">업종: ${esc(ext.ind)}</p>` : ""}
+      ${m && m.path ? `<p class="sk-path">업종 분류: ${esc(m.path)}</p>` : ext && ext.ind ? `<p class="sk-path">업종: ${esc(ext.ind)}</p>` : ""}
       <section class="sk-sec" id="skChartSec">
         <div class="sk-ch-head"><h4>📈 주가 차트</h4><div class="seg small" id="skRange" role="group" aria-label="차트 기간">${RANGES.map(([k, t]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${t}</button>`).join("")}</div></div>
         <div class="chart-legend sk-lg" id="skLgPrice"></div>

@@ -10,6 +10,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import json
 import re
 import sys
 import threading
@@ -22,6 +23,9 @@ VIEWS = [("KR", v) for v in ("strength", "highs", "macro", "etf")] + \
         [("US", v) for v in ("strength", "highs", "macro", "ai", "etf", "pairs", "positioning")] + [("JP", v) for v in ("strength", "highs", "macro", "etf", "pairs")]
 SIZES = [("pc", 1440, 900), ("phone", 390, 844)]
 MAIN = {"strength": "#viewStrength"}
+# 테마 ETF 검사에서 여는 종목들. 꼬리표를 떼고 찾는지, 중국 종목은 시장을 앞에 붙여 찾는지까지 본다
+BIZ_TEXT = "시험용 회사 설명입니다. 제품을 팔아 돈을 법니다."
+BIZ_BODY = json.dumps({k: BIZ_TEXT for k in ("005930", "180640", "8035", "6507", "MU", "CN:300308")}, ensure_ascii=False)
 BAD = re.compile(r"undefined|NaN|\bnull\b|Infinity|\[object Object\]")
 
 PROBE = """() => {
@@ -149,6 +153,8 @@ def check(page, base, market, view, label):
             except Exception:
                 problems.append(f"{stock} 상세 창에 차트가 안 보임")
             detail = page.evaluate("() => document.querySelector('.sk .sk-panel')?.innerText || ''")
+            if BIZ_TEXT not in detail:
+                problems.append(f"{stock} 상세 창에 회사 설명이 없음")
             if BAD.search(detail) or etf not in detail:
                 problems.append(f"{stock} 상세 창 내용이 이상함: {(BAD.search(detail) or [''])[0]!r}")
             wide = page.evaluate("() => { const p = document.querySelector('.sk .sk-panel'); return p.scrollWidth - p.clientWidth; }")
@@ -190,6 +196,9 @@ def main(argv):
                               lambda route: route.fulfill(status=200, content_type="application/json", body=macro))
                 context.route("**/wamo-choochoo-dashboard/wamo_trend.json*",
                               lambda route: route.fulfill(status=200, content_type="application/json", body=trend))
+                # 회사 설명은 레이더 저장소 파일이라 어느 종목을 열어도 같은 시험 글을 준다
+                context.route("**/wamo-choochoo-dashboard/taxonomy/company_biz/*.json*",
+                              lambda route: route.fulfill(status=200, content_type="application/json", body=BIZ_BODY))
                 context.route("https://api.github.com/**", lambda route: route.fulfill(status=200, content_type="application/json", body='{"workflow_runs":[]}'))
                 context.route(re.compile(r"goatcounter|gc\.zgo\.at"), lambda route: route.fulfill(status=200, content_type="text/javascript", body=""))
                 page = context.new_page()
