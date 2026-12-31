@@ -61,6 +61,22 @@ class Tracker(unittest.TestCase):
         _, x = self.items(hole, hole)
         self.assertIsNone(x["OLD"]["d1"])   # 이틀 치를 하루로 적지 않는다
 
+    def test_blank_last_day_uses_regular_market_price(self):
+        day, before = self.days[-1], self.days[-2]
+        close = frame({"OLD": self.old, "NEW": self.new, "DIV": self.old, "STALE": self.old})
+        close.loc[day] = float("nan")
+        tk = {t: Mock(**{"history.return_value": frame({"Dividends": [0.0, 0.5 if t == "DIV" else 0.0]})},
+                      history_metadata={"regularMarketPrice": 250.0, "regularMarketVolume": 10,
+                                        "regularMarketTime": int((before if t == "STALE" else day).tz_localize("America/New_York").timestamp()) + 16 * 3600}) for t in close}
+        with patch("yfinance.Ticker", side_effect=tk.get):
+            c, a = T.fill_last(close, close * 0.9, day)
+        self.assertEqual((c.at[day, "OLD"], c.at[day, "NEW"]), (250.0, 250.0))
+        self.assertAlmostEqual(a.at[day, "OLD"], 225.0)
+        self.assertTrue(pd.isna(c.at[day, "DIV"]) and pd.isna(c.at[day, "STALE"]))   # 배당락일과 그날 거래가 없던 종목은 채우지 않는다
+        with patch("etf_tracker.last_closed", return_value=day), patch("yfinance.Ticker", side_effect=tk.get):
+            out = H.fill_us({"OLD": frame({k: self.old[:-1] for k in ("Open", "High", "Low", "Close", "Volume")})})
+        self.assertEqual(list(out["OLD"].loc[day]), [250.0, 250.0, 250.0, 250.0, 10.0])
+
     def test_korean_prices_are_rounded_and_config_codes_are_valid(self):
         df = frame({"OLD": self.old * 100 + 0.123, "NEW": self.new * 100})
         body = T.build(self.cfg, df, df, {}, pd.Timestamp("2026-12-29"), T.MARKETS["KR"]["nd"])

@@ -500,6 +500,22 @@ def fix_jp(out: dict) -> dict:
     return out
 
 
+def fill_us(out: dict) -> dict:
+    """야후가 마지막 거래일 일봉을 비워 보낸 미국 종목을 정규장 마지막 가격으로 채운다(etf_tracker.quotes)."""
+    from etf_tracker import last_closed, quotes
+    miss = [y for y in out if suffix(y) == "" and not y.startswith("^")]
+    if not miss:
+        return out
+    day = last_closed("US")
+    miss = [y for y in miss if out[y].index[-1] < day]
+    got = quotes(miss, day) if miss else {}
+    for y, (p, hi, lo, vol) in got.items():
+        out[y].loc[day, ["Open", "High", "Low", "Close", "Volume"]] = [p, hi, lo, p, vol]
+    if miss:
+        log(f"일봉에 {day:%Y-%m-%d} 값이 없는 미국 종목 {len(miss)}개 가운데 {len(got)}개를 정규장 마지막 가격으로 채움")
+    return out
+
+
 def fetch_prices(ys: list[str]) -> dict:
     """{야후 티커: 고가·저가·종가·거래량 표}"""
     import yfinance as yf
@@ -521,7 +537,7 @@ def fetch_prices(ys: list[str]) -> dict:
                         df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
                         out[y] = fix_unit(cut_today(df, y).copy())
             todo = [y for y in todo if y not in out]
-    return fix_jp(out)
+    return fill_us(fix_jp(out))
 
 
 def metric(y: str, df: pd.DataFrame, cal: pd.DatetimeIndex, bench: pd.Series | None, scale: float) -> dict:

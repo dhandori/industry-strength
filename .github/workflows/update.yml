@@ -136,7 +136,7 @@ jobs:
         timeout-minutes: 3
         run: python scripts/stock_charts.py
 
-      # 테마 ETF 탭: 미국 ETF 39개, 한국 24개, 일본 31개의 3년 일봉과 수익률(docs/data/etf_tracker*.json)
+      # 테마 ETF 탭: 미국 ETF 47개, 한국 24개, 일본 31개의 3년 일봉과 수익률(docs/data/etf_tracker*.json)
       - name: 테마 ETF 수집
         if: always()
         continue-on-error: true

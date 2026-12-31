@@ -4,7 +4,8 @@ config 의 같은 이름 파일에 적은 ETF마다 3년 일봉과 기간별 수
 - 당일 등락률은 종가끼리, 그 밖의 수익률과 그래프는 배당을 반영한 수정 종가로 계산한다(운용사·시세 사이트의 연초 대비와 같은 방식).
 - 연초 대비는 작년 마지막 거래일 종가가 기준이다. 상장한 지 얼마 안 된 ETF는 상장 첫날 종가부터 계산하고 since 에 그 기간을 적는다.
 - 장중에 돌면 아직 끝나지 않은 오늘 값은 버린다.
-- 야후가 하루를 빈칸으로 보내면 지난번에 저장한 값으로 채운다. 채우지 못하면 당일 등락률을 비운다(이틀 치를 하루로 적지 않게).
+- 야후가 마지막 거래일 일봉을 빈칸으로 보내면(2026-12-31 미국 전 종목) 같은 야후의 정규장 마지막 가격으로 채운다.
+- 그 전 하루가 비면 지난번에 저장한 값으로 채운다. 채우지 못하면 당일 등락률을 비운다(이틀 치를 하루로 적지 않게).
 - 받지 못한 ETF는 지난번 자료를 그대로 쓰고, 화면은 그 ETF에만 며칠 종가인지 적는다.
 - 한국 ETF도 야후 일봉을 쓴다. 네이버 일봉의 종가에는 정규장이 끝난 뒤 거래 가격이 섞인다.
 - 야후 일본 자료에는 하루이틀 1/10·1/100 로 찍힌 값과 반영되지 않은 분할이 있어 update.fix_price_glitches 로 고친다.
@@ -53,6 +54,46 @@ def repair_jp(close, adjc):
     from update import fix_price_glitches
     fixed, _ = fix_price_glitches("JP", close, pd.DataFrame(index=close.index), {t: f"{t}.T" for t in close.columns})
     return fixed, adjc * (fixed / close)
+
+
+def quotes(tickers, day):
+    """{티커: (정규장 마지막 가격, 고가, 저가, 거래량)}. 마지막 거래가 day(뉴욕 날짜)에 있었던 미국 종목만 돌려준다.
+    2026-12-30 미국 ETF 39개로 대조했을 때 일봉 종가와 모두 같았다. 그날 배당락이 있으면 수정 종가를 못 맞추므로 뺀다."""
+    import yfinance as yf
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(t):
+        try:
+            k = yf.Ticker(t)
+            h = k.history(period="5d", auto_adjust=False)
+            return t, k.history_metadata or {}, float(h["Dividends"].iloc[-1]) if len(h) else 0.0
+        except Exception:  # noqa: BLE001  한 종목이 안 되면 하루 전 값으로 둔다
+            return t, {}, 0.0
+    out = {}
+    with ThreadPoolExecutor(6) as ex:
+        for t, m, div in ex.map(one, tickers):
+            p, at = m.get("regularMarketPrice"), m.get("regularMarketTime")
+            if not p or not at or div:
+                continue
+            at = pd.Timestamp(at, unit="s", tz="UTC") if isinstance(at, (int, float)) else pd.Timestamp(at)
+            if pd.Timestamp(at.tz_convert("America/New_York").date()) == day:
+                out[t] = (float(p), max(float(m.get("regularMarketDayHigh") or p), p), min(float(m.get("regularMarketDayLow") or p), p), float(m.get("regularMarketVolume") or 0))
+    return out
+
+
+def fill_last(close, adjc, day):
+    """야후가 비워 보낸 마지막 거래일을 정규장 마지막 가격으로 채운다."""
+    row = close.loc[day] if day in close.index else pd.Series(index=close.columns, dtype=float)
+    miss = [t for t in close.columns if pd.isna(row[t]) and close[t].notna().any()]
+    got = quotes(miss, day) if miss else {}
+    if got:
+        close, adjc = close.copy(), adjc.copy()
+        for t, (p, *_) in got.items():
+            k = close[t].last_valid_index()
+            close.loc[day, t], adjc.loc[day, t] = p, p * adjc.at[k, t] / close.at[k, t]
+        close, adjc = close.sort_index(), adjc.sort_index()
+        print(f"[etf] 야후 일봉에 {day:%Y-%m-%d} 값이 없는 {len(miss)}개 가운데 {len(got)}개를 정규장 마지막 가격으로 채움")
+    return close, adjc
 
 
 def last_closed(mk="US"):
@@ -179,6 +220,8 @@ def run(mk) -> bool:
         close, adjc = fetch({x["t"] for g in cfg["groups"] for x in g["items"]}, m["suffix"])
         if mk == "JP":
             close, adjc = repair_jp(close, adjc)
+        if mk == "US":
+            close, adjc = fill_last(close, adjc, last_closed(mk))
     except RuntimeError as e:
         print(f"[etf {mk}] {e}")
     try:

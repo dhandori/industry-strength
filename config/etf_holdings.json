@@ -3,7 +3,7 @@
   "sources": {
     "HUMN": "roundhill", "LYTE": "roundhill", "OZEM": "roundhill", "MAGS": "roundhill", "NCLD": "roundhill", "DRAM": "roundhill", "CAPA": "defiance",
     "QTUP": "defiance", "XLE": "ssga", "XLB": "ssga", "XLV": "ssga", "XLF": "ssga", "XLP": "ssga", "XLY": "ssga", "XLU": "ssga", "XLI": "ssga",
-    "XLK": "ssga", "XLC": "ssga", "ARKG": "ark", "VOLT": "tema", "NASA": "tema", "AIS": "vistashares"
+    "XLK": "ssga", "XBI": "ssga", "KRE": "ssga", "XLC": "ssga", "ARKG": "ark", "VOLT": "tema", "NASA": "tema", "AIS": "vistashares"
   },
   "issuers": {
     "roundhill": "Roundhill", "defiance": "Defiance", "ssga": "State Street", "ark": "ARK", "tema": "Tema", "vistashares": "VistaShares", "naver": "네이버 증권"

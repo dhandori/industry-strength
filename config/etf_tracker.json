@@ -33,7 +33,15 @@
         {"t": "STBQ", "name": "스테이블코인", "en": "Amplify Stablecoin Technology Leaders"},
         {"t": "NCLD", "name": "네오클라우드", "en": "Roundhill Neocloud"},
         {"t": "DRAM", "name": "디램", "en": "Roundhill Memory"},
-        {"t": "NUKZ", "name": "원자력", "en": "Range Nuclear Renaissance"}
+        {"t": "NUKZ", "name": "원자력", "en": "Range Nuclear Renaissance"},
+        {"t": "XBI", "name": "바이오테크", "en": "State Street SPDR S&P Biotech"},
+        {"t": "GDX", "name": "금광", "en": "VanEck Gold Miners"},
+        {"t": "COPX", "name": "구리", "en": "Global X Copper Miners"},
+        {"t": "KRE", "name": "지역은행", "en": "State Street SPDR S&P Regional Banking"},
+        {"t": "ITB", "name": "주택건설", "en": "iShares U.S. Home Construction"},
+        {"t": "IHI", "name": "의료기기", "en": "iShares U.S. Medical Devices"},
+        {"t": "OIH", "name": "유전서비스", "en": "VanEck Oil Services"},
+        {"t": "JETS", "name": "항공", "en": "U.S. Global Jets"}
       ]
     },
     {

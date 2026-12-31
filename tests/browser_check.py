@@ -111,6 +111,15 @@ def check(page, base, market, view, label):
     # 테마 ETF(2026-12-30): ETF를 누르면 그래프와 구성 종목이, 종목을 누르면 상세 창과 차트가 나온다.
     # LYTE 의 이노라이트는 산업 강도 탭에 없는 중국 종목이라 따로 만든 자료(etf_stocks.json·etf_charts)로 열린다.
     if view == "etf":
+        # 작은 그래프: 시작과 끝 시점이 적혀 있고, 1년을 누르면 모두 1년으로 바뀐다. 시점 글자끼리 겹치면 안 된다
+        LAB = """() => [...document.querySelectorAll('#etfBody .et-sp')].map((s) => { const b = [...s.querySelectorAll('text')].map((x) => x.getBoundingClientRect()).sort((p, q) => p.left - q.left), r = s.getBoundingClientRect();
+            return { n: s.querySelectorAll('text').length, a: s.getAttribute('aria-label'), bad: b.some((x, i) => i && x.left < b[i - 1].right) || b[0]?.left < r.left - 1 || b.at(-1)?.right > r.right + 1 }; })"""
+        for key in ("1y", "3y"):
+            page.locator(f'#etfBody [data-p="{key}"]').first.click()
+            labs = page.evaluate(LAB)
+            years = {int(re.findall(r"(\d{4})년", x["a"])[1]) - int(re.findall(r"(\d{4})년", x["a"])[0]) for x in labs}
+            if not labs or any(x["n"] < 2 or x["bad"] for x in labs) or years != {int(key[0])}:
+                problems.append(f"작은 그래프 {key} 시점 표시가 이상함: {years} {[x for x in labs if x['n'] < 2 or x['bad']][:2]}")
         # 한국은 산업 강도 탭에 있는 삼성전자와 없는 한진칼을, 일본은 도쿄일렉트론과 신포니아테크놀로지를 연다.
         for etf, stock in ({"KR": (("069500", "005930"), ("307520", "180640")), "JP": (("200A", "8035.T"), ("513A", "6507.T"))}.get(market, (("DRAM", "MU"), ("LYTE", "300308.SZ")))):
             page.locator(f'.et-row[data-t="{etf}"] .et-nm').click()

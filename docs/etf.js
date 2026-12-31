@@ -21,7 +21,7 @@
   const mkOf = (t) => !/^\d/.test(t) ? "US" : t.length === 4 ? "JP" : "KR";   // 한국 ETF는 종목코드 6자리, 일본은 4자리
   const byName = (t) => mkOf(t) !== "US";   // 한국·일본은 코드보다 이름을 앞에 쓴다
   const now = () => { const m = window.__isMarket && window.__isMarket(); return MK[m] ? m : "US"; };
-  const st = { mk: "US", all: {}, data: null, hold: null, sort: "d1", range: "3y", open: null, more: false };
+  const st = { mk: "US", all: {}, data: null, hold: null, sort: "d1", range: "3y", sp: "3y", open: null, more: false };
 
   const get = (f) => fetch(`data/${f}?v=${Date.now()}`, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
   async function load(force) {
@@ -49,13 +49,31 @@
   const short = (x, k) => (x.since || []).includes(k) && k !== "ytd";
   const sorted = (items) => [...items].sort((a, b) => short(a, st.sort) - short(b, st.sort) || (b[st.sort] ?? -1e9) - (a[st.sort] ?? -1e9));
 
+  // 줄 안의 작은 그래프(1년·3년, 2026-12-31 사용자 요청): 모두 같은 기간을 그리고 아래에 시점을 적는다
+  const spW = () => innerWidth > 960 ? 168 : innerWidth > 760 ? 80 : innerWidth > 380 ? 72 : 68;
+  const ago = (d, m) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 - m, +d.slice(8, 10))).toISOString().slice(0, 10);
   function spark(x) {
-    const D = st.data, k0 = D.dates.indexOf(D.start), n = D.dates.length - k0, W = 120, H = 34;
-    const p = [];
-    for (let k = Math.max(k0, x.k); k < x.k + x.c.length; k++) if (x.c[k - x.k] != null && ((k - k0) % 5 === 0 || k === x.k + x.c.length - 1)) p.push([k - k0, x.c[k - x.k]]);
+    const D = st.data, one = st.sp === "1y", end = D.dates.length - 1, from = ago(D.dates[end], 12);
+    let k0 = D.dates.indexOf(D.start);
+    if (one) while (k0 < end - 1 && D.dates[k0 + 1] <= from) k0++;
+    const n = end - k0, W = spW(), H = 34, step = one ? 1 : 5, p = [], X = (k) => 2 + k / n * (W - 5);
+    for (let k = Math.max(k0, x.k); k < x.k + x.c.length; k++) if (x.c[k - x.k] != null && ((k - k0) % step === 0 || k === x.k + x.c.length - 1)) p.push([k - k0, x.c[k - x.k]]);
     if (p.length < 2) return "";
-    const lo = Math.min(...p.map((q) => q[1])), hi = Math.max(...p.map((q) => q[1])), X = (k) => 1 + k / (n - 1) * (W - 4), Y = (v) => 3 + (1 - (v - lo) / (hi - lo || 1)) * (H - 6);
-    return `<svg class="et-sp" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${p.map(([k, v]) => X(k).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/><circle cx="${X(p.at(-1)[0]).toFixed(1)}" cy="${Y(p.at(-1)[1]).toFixed(1)}" r="2"/></svg>`;
+    const lo = Math.min(...p.map((q) => q[1])), hi = Math.max(...p.map((q) => q[1])), Y = (v) => 3 + (1 - (v - lo) / (hi - lo || 1)) * (H - 6);
+    // 눈금: 3년은 해가 바뀐 날, 1년은 분기가 바뀐 날. 양 끝 시점과 겹치는 글자는 뺀다
+    const ym = (d) => `${d.slice(2, 4)}.${+d.slice(5, 7)}`, tw = (s) => [...s].reduce((a, c) => a + (/[0-9]/.test(c) ? 7.4 : c === "." ? 3.6 : 11.5), 0);
+    const L = ym(D.dates[k0]), R = ym(D.dates[end]);
+    let g = "", used = tw(L) + 3;
+    for (let k = k0 + 1; k <= end; k++) {
+      const a = D.dates[k - 1], b = D.dates[k], q = (d) => one ? d.slice(0, 4) + Math.ceil(+d.slice(5, 7) / 3) : d.slice(0, 4);
+      if (q(a) === q(b)) continue;
+      const m = X(k - k0), s = one && +b.slice(5, 7) !== 1 ? `${+b.slice(5, 7)}월` : `${b.slice(2, 4)}년`, w = tw(s) / 2;
+      if (m < 6 || m > W - 6) continue;
+      g += `<line x1="${m.toFixed(1)}" x2="${m.toFixed(1)}" y1="0" y2="${H}"/>`;
+      if (m - w > used && m + w < W - tw(R) - 3) { g += `<text x="${m.toFixed(1)}" y="${H + 13}" text-anchor="middle">${s}</text>`; used = m + w + 3; }
+    }
+    g += `<text x="0" y="${H + 13}">${L}</text><text x="${W}" y="${H + 13}" text-anchor="end">${R}</text>`;
+    return `<svg class="et-sp" viewBox="0 0 ${W} ${H + 16}" width="${W}" height="${H + 16}" role="img" aria-label="${esc(x.name)} ${kdy(D.dates[k0])}부터 ${kdy(D.dates[end])}까지 주가 흐름">${g}<polyline points="${p.map(([k, v]) => X(k).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/><circle cx="${X(p.at(-1)[0]).toFixed(1)}" cy="${Y(p.at(-1)[1]).toFixed(1)}" r="2"/></svg>`;
   }
   function cell(x, k) {
     const s = k === "d1" ? "" : (x.since || []).includes(k) ? `<small title="${esc(kdy(x.listed || x.basis))} 상장 첫날 종가부터 계산했습니다">상장 후</small>` : "";
@@ -87,10 +105,10 @@
     $("#etfBody").innerHTML = D.groups.map((g) => `<section class="card et-card" data-clip-open="1">
       <div class="card-head wrap"><h2>${esc(g.name)} <span class="sub">${g.items.length}개</span></h2>${seg}</div>
       ${summary(g)}
-      <table class="et-table"><thead><tr><th>ETF</th><th class="et-spc">3년 그래프</th>${COLS.map(([k, t]) => `<th class="num c${k === st.sort ? " on" : ""}" data-c="${k}">${t}</th>`).join("")}</tr></thead>
+      <table class="et-table"><thead><tr><th>ETF</th><th class="et-spc"><span class="et-spt">그래프</span><span class="seg small et-sps" role="group" aria-label="작은 그래프 기간">${[["1y", "1년"], ["3y", "3년"]].map(([k, t]) => `<button type="button" data-p="${k}" aria-pressed="${k === st.sp}">${t}</button>`).join("")}</span></th>${COLS.map(([k, t]) => `<th class="num c${k === st.sort ? " on" : ""}" data-c="${k}">${t}</th>`).join("")}</tr></thead>
       <tbody>${sorted(g.items).map(row).join("")}</tbody></table>
       <p class="foot-note">당일 등락률은 전날 종가와 비교했습니다. 나머지 수익률과 그래프는 ${MK[st.mk].div}을 반영한 수정 종가로 계산해서 증권사 앱에 나오는 숫자와 조금 다를 수 있습니다. 연초 대비는 작년 마지막 거래일 종가를 기준으로 합니다. ‘상장 후’라고 적힌 칸은 상장한 지 그 기간이 안 된 ETF라서 상장 첫날 종가부터 계산했고, 1년이나 3년 순으로 정렬하면 맨 아래에 둡니다.</p>
-      <p class="foot-note">줄 안의 작은 그래프는 모두 같은 3년을 그렸습니다. 최근에 상장한 ETF는 오른쪽에만 선이 있습니다.${st.mk === "US" ? " 하루에 몇백 주만 거래되는 ETF는 마지막으로 거래된 가격이 실제 가치와 벌어지기도 하니, 당일 등락률만 보고 판단하지 않는 편이 좋습니다." : st.mk === "JP" ? " 업종 ETF 중에는 하루 거래대금이 몇억 원밖에 안 되는 것도 많으니, 직접 매매하기보다 업종 흐름을 비교할 때 참고하는 편이 좋습니다." : ""}</p>
+      <p class="foot-note">줄 안의 작은 그래프는 모두 같은 기간을 그렸고, 표 머리의 1년이나 3년을 누르면 기간이 바뀝니다. 그래프 아래에는 시작한 달과 끝난 달을 적었습니다. 23.12는 2023년 12월입니다. 최근에 상장한 ETF는 오른쪽에만 선이 있습니다.${st.mk === "US" ? " 하루에 몇백 주만 거래되는 ETF는 마지막으로 거래된 가격이 실제 가치와 벌어지기도 하니, 당일 등락률만 보고 판단하지 않는 편이 좋습니다." : st.mk === "JP" ? " 업종 ETF 중에는 하루 거래대금이 몇억 원밖에 안 되는 것도 많으니, 직접 매매하기보다 업종 흐름을 비교할 때 참고하는 편이 좋습니다." : ""}</p>
     </section>`).join("");
   }
 
@@ -107,7 +125,7 @@
     const D = st.data, dates = [], c = [];
     x.c.forEach((v, k) => { if (v != null) { dates.push(D.dates[x.k + k]); c.push(v); } });
     const m50 = sma(c, 50), m200 = sma(c, 200), last = dates.at(-1), months = RANGES.find(([k]) => k === st.range)[2];
-    const from = new Date(Date.UTC(+last.slice(0, 4), +last.slice(5, 7) - 1 - months, +last.slice(8, 10))).toISOString().slice(0, 10);
+    const from = ago(last, months);
     let k0 = 0; while (k0 < dates.length - 2 && dates[k0 + 1] <= from) k0++;
     const cut = dates[k0] > from;   // 상장한 지 고른 기간이 안 된 ETF
     const d = dates.slice(k0), P = c.slice(k0), A = m50.slice(k0), B = m200.slice(k0);
@@ -161,14 +179,15 @@
   function toggle(t) { st.open = st.open === t ? null : t; st.more = false; render(); if (st.open) $(`.et-row[data-t="${t}"] .et-nm`)?.focus({ preventScroll: true }); }
   document.addEventListener("click", (e) => {
     const box = e.target.closest("#etfBody"); if (!box) return;
-    const s = e.target.closest("[data-s]"), r = e.target.closest("[data-r]");
+    const s = e.target.closest("[data-s]"), r = e.target.closest("[data-r]"), p = e.target.closest("[data-p]");
     if (s) { st.sort = s.dataset.s; render(); return; }
+    if (p) { st.sp = st.range = p.dataset.p; render(); return; }   // 펼친 큰 그래프도 같은 기간으로 맞춘다
     if (r) { st.range = r.dataset.r; const x = find(st.open); $(".et-chart", box).innerHTML = chart(x); $$(".et-rng button", box).forEach((b) => b.setAttribute("aria-pressed", b === r)); return; }
     if (e.target.closest(".et-more")) { st.more = true; render(); return; }
     const tr = e.target.closest(".et-row"); if (tr) toggle(tr.dataset.t);
   });
   let rt, lastW = innerWidth;
-  addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if (st.data && st.open && !$("#viewEtf").hidden) $("#etfBody .et-chart").innerHTML = chart(find(st.open)); }, 200); });
+  addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if (st.data && !$("#viewEtf").hidden) render(); }, 200); });
 
   window.__etf = {
     show: () => load(false),
